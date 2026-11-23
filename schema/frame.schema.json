@@ -1,0 +1,206 @@
+{
+  "type": "object",
+  "properties": {
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pts": {
+      "$ref": "#/$defs/rational"
+    },
+    "source_frame0": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_pts": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/rational"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "shot_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "position": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/vec3"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "speed": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sample_kind": {
+      "enum": [
+        "observed",
+        "estimated",
+        "interpolated",
+        "synthetic",
+        "missing"
+      ]
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "enum": [
+            "visible",
+            "partial",
+            "occluded",
+            "unknown",
+            "synthetic"
+          ]
+        },
+        "reprojection_error_px": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position_uncertainty": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/vec3"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uncertainty_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "visibility",
+        "reprojection_error_px",
+        "position_uncertainty",
+        "uncertainty_method"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "index",
+    "pts",
+    "source_frame0",
+    "source_pts",
+    "shot_id",
+    "position",
+    "speed",
+    "sample_kind",
+    "quality"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RinkSpace public frame sample v0.1",
+  "$defs": {
+    "rational": {
+      "type": "object",
+      "properties": {
+        "num": {
+          "type": "integer"
+        },
+        "den": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "num",
+        "den"
+      ],
+      "additionalProperties": false
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sample_kind": {
+            "const": "missing"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "position": {
+            "type": "null"
+          },
+          "speed": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "position": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "speed": {
+            "type": "null"
+          },
+          "sample_kind": {
+            "const": "missing"
+          }
+        }
+      }
+    }
+  ]
+}

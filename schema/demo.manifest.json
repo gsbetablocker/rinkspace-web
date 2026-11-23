@@ -1,0 +1,176 @@
+{
+  "$schema": "program.schema.json",
+  "schema_version": "0.1.0",
+  "data_kind": "synthetic",
+  "display_notice": "合成示例 · 不代表真实选手、比赛、测量精度或人体重建成果",
+  "program": {
+    "id": "synthetic-program-001",
+    "title": "A study in movement · 合成空间演示",
+    "performance_type": "synthetic",
+    "athlete": null,
+    "event": null,
+    "segment": "demo",
+    "discipline": "demo",
+    "venue_id": null
+  },
+  "release": {
+    "id": "synthetic-demo-v0.1.0",
+    "version": "0.1.0",
+    "published_at": null,
+    "supersedes": null,
+    "content_digest_note": "Asset SHA-256 hashes identify the exact delivered files; this does not certify measurement accuracy."
+  },
+  "reconstruction": {
+    "solver_version": null,
+    "scene_version": "synthetic-rink-60x30-v1",
+    "calibration_version": null,
+    "body_model_version": null,
+    "viewer_version": "prototype-0.1",
+    "joint_convention": null
+  },
+  "coordinates": {
+    "handedness": "right",
+    "axis_order": [
+      "x",
+      "y",
+      "z"
+    ],
+    "horizontal_plane": "xy",
+    "up_axis": "z",
+    "origin": "Centre of a synthetic rectangular rink. x along length; y along width.",
+    "position_unit": "m",
+    "scale_status": "synthetic_assumption",
+    "rink_dimensions": {
+      "length": 60,
+      "width": 30
+    },
+    "transform_to_gltf": null
+  },
+  "measurement": {
+    "trajectory_semantic": "synthetic_root_world_projection",
+    "definition": "Projection of a procedurally generated root point onto the ice plane; a UI demonstration.",
+    "is_body_center_of_mass": false,
+    "body_center_of_mass_method": null,
+    "speed_unit": "m/s",
+    "speed_method": "Viewer computes from the synthetic path. This incomplete schema fixture does not supply speed.",
+    "interpolation_policy": "Missing intervals remain null. Do not interpolate across missing observations or shot boundaries without an explicit approved segment.",
+    "metrics_limitations": [
+      "Synthetic dimensions and positions are assumptions, not surveyed venue data.",
+      "A pelvis/root point is not automatically the whole-body centre of mass.",
+      "Reprojection error is not world-space measurement uncertainty."
+    ]
+  },
+  "capabilities": {
+    "geometry": {
+      "available": true,
+      "status": "demonstration",
+      "asset_ids": [],
+      "note": "Procedural synthetic rink"
+    },
+    "trajectory": {
+      "available": true,
+      "status": "demonstration",
+      "asset_ids": [],
+      "note": "Procedural synthetic trajectory in the viewer; fixture is incomplete"
+    },
+    "body_pose": {
+      "available": true,
+      "status": "demonstration",
+      "asset_ids": [],
+      "note": "Schematic procedural joints; not a reconstructed body"
+    },
+    "body_mesh": {
+      "available": false,
+      "status": "unavailable",
+      "asset_ids": [],
+      "note": "No licensed body mesh supplied"
+    },
+    "source_video": {
+      "available": false,
+      "note": "Source video, audio, stills and broadcast textures are excluded."
+    }
+  },
+  "quality": {
+    "assessment_scope": "Interface and data-contract demonstration only",
+    "reviewed_coverage_fraction": null,
+    "reprojection_error_summary_px": null,
+    "world_position_uncertainty_summary": null,
+    "cross_shot_status": "synthetic_not_applicable",
+    "known_limitations": [
+      "No scientific validation claim.",
+      "This manifest accompanies a sparse fixture, not the full viewer trajectory."
+    ]
+  },
+  "review": {
+    "status": "demo_not_measurement",
+    "method": "not_applicable",
+    "reviewed_at": null,
+    "reviewer_public_alias": null,
+    "evidence_asset_ids": [],
+    "note": "No real performance has been accepted for public release in this prototype."
+  },
+  "rights": {
+    "status": "original_synthetic",
+    "summary": "Procedural geometry and schematic motion created for the prototype. No source media or third-party body model included.",
+    "records": [
+      {
+        "scope": "derived_data",
+        "basis": "original_synthetic_fixture",
+        "public_notice": "Synthetic illustrative samples only. No athlete likeness.",
+        "review_status": "not_applicable_synthetic"
+      }
+    ]
+  },
+  "provenance": {
+    "public_source_urls": [],
+    "public_method_url": null,
+    "private_evidence_retained": false,
+    "note": "No source footage was used to create these illustrative schema samples."
+  },
+  "assets": [
+    {
+      "id": "synthetic-sample-frames",
+      "kind": "illustrative_sample",
+      "path": "demo.frames.sample.json",
+      "media_type": "application/json",
+      "sha256": "19fac9f4c318bfe91af15e909bf269941b5d66b5ca55c31b318922559b025b6f",
+      "bytes": 3864,
+      "public": true,
+      "contains_source_media": false,
+      "license_notice": "Demonstration fixture; publication license for future real releases must be chosen explicitly.",
+      "review_status": "not_applicable_synthetic"
+    }
+  ],
+  "timeline": {
+    "clock": "program_pts",
+    "nominal_fps": {
+      "num": 50,
+      "den": 1
+    },
+    "frame_count": 4500,
+    "duration_seconds": 90,
+    "index_origin": 0,
+    "sampling": "constant_rate",
+    "data_scope": "illustrative_sample",
+    "source_identity_status": "synthetic_not_applicable",
+    "shots": [
+      {
+        "id": "synthetic-01",
+        "start_frame": 0,
+        "end_frame_exclusive": 4500,
+        "public_source_id": null,
+        "source_frame0": null,
+        "source_pts0": null,
+        "mapping": "synthetic",
+        "continuity_after": "not_applicable"
+      }
+    ],
+    "missing_intervals": [
+      {
+        "start_frame": 1400,
+        "end_frame_exclusive": 1550,
+        "reason": "Deliberate missing-data demonstration from 28.00 to 31.00 seconds."
+      }
+    ]
+  }
+}

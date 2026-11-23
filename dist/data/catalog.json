@@ -1,0 +1,33 @@
+[
+  {
+    "id": "synthetic-study-001",
+    "data_kind": "synthetic",
+    "title": {
+      "zh": "空间回放示例",
+      "en": "Spatial replay demo"
+    },
+    "description": {
+      "zh": "程序生成轨迹与示意人体；90 秒空间回放，不对应真实选手或赛事。",
+      "en": "A generated path and illustrative figure. A 90-second spatial replay, with no real athlete or event."
+    },
+    "tags": [
+      "synthetic",
+      "demo",
+      "空间",
+      "合成",
+      "演示",
+      "sample",
+      "RinkSpace"
+    ],
+    "duration_seconds": 90,
+    "fps": {
+      "num": 50,
+      "den": 1
+    },
+    "frame_count": 4500,
+    "release_version": "0.1.0",
+    "athlete_id": null,
+    "event_id": null,
+    "measurement_validity": "not_applicable_synthetic"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "name": "rinkscience-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "RinkScience Lab research website and RinkSpace archive framework",
+  "scripts": {"check": "node --check dist/assets/app.js && node --check dist/assets/content.js && node --check dist/assets/viewer.js"}
+}

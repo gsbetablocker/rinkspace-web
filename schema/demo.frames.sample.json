@@ -1,0 +1,177 @@
+{
+  "notice": "Illustrative schema samples only; not a complete replay and not a measured athlete. The interactive viewer generates its own deterministic trajectory.",
+  "frames": [
+    {
+      "index": 0,
+      "pts": {
+        "num": 0,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": [
+        -18,
+        0,
+        0
+      ],
+      "speed": null,
+      "sample_kind": "synthetic",
+      "quality": {
+        "visibility": "synthetic",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 1,
+      "pts": {
+        "num": 1,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": [
+        -17.98,
+        0.01,
+        0
+      ],
+      "speed": null,
+      "sample_kind": "synthetic",
+      "quality": {
+        "visibility": "synthetic",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 1399,
+      "pts": {
+        "num": 1399,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": [
+        5,
+        8,
+        0
+      ],
+      "speed": null,
+      "sample_kind": "synthetic",
+      "quality": {
+        "visibility": "synthetic",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 1400,
+      "pts": {
+        "num": 1400,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": null,
+      "speed": null,
+      "sample_kind": "missing",
+      "quality": {
+        "visibility": "unknown",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 1499,
+      "pts": {
+        "num": 1499,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": null,
+      "speed": null,
+      "sample_kind": "missing",
+      "quality": {
+        "visibility": "unknown",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 1549,
+      "pts": {
+        "num": 1549,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": null,
+      "speed": null,
+      "sample_kind": "missing",
+      "quality": {
+        "visibility": "unknown",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 1550,
+      "pts": {
+        "num": 1550,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": [
+        9,
+        6,
+        0
+      ],
+      "speed": null,
+      "sample_kind": "synthetic",
+      "quality": {
+        "visibility": "synthetic",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    },
+    {
+      "index": 4499,
+      "pts": {
+        "num": 4499,
+        "den": 50
+      },
+      "source_frame0": null,
+      "source_pts": null,
+      "shot_id": "synthetic-01",
+      "position": [
+        -18,
+        0,
+        0
+      ],
+      "speed": null,
+      "sample_kind": "synthetic",
+      "quality": {
+        "visibility": "synthetic",
+        "reprojection_error_px": null,
+        "position_uncertainty": null,
+        "uncertainty_method": null
+      }
+    }
+  ]
+}

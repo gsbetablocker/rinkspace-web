@@ -1,0 +1,1087 @@
+{
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "data_kind": {
+      "enum": [
+        "synthetic",
+        "research",
+        "released"
+      ]
+    },
+    "display_notice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "program": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/publicId"
+        },
+        "title": {
+          "type": "string"
+        },
+        "performance_type": {
+          "enum": [
+            "synthetic",
+            "competition",
+            "exhibition"
+          ]
+        },
+        "athlete": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/publicId"
+                },
+                "display_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "display_name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/publicId"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "season": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "display_name",
+                "season"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segment": {
+          "enum": [
+            "demo",
+            "short",
+            "free",
+            "rhythm",
+            "free_dance",
+            "exhibition"
+          ]
+        },
+        "discipline": {
+          "enum": [
+            "demo",
+            "women",
+            "men",
+            "pairs",
+            "ice_dance"
+          ]
+        },
+        "venue_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/publicId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "performance_type",
+        "athlete",
+        "event",
+        "segment",
+        "discipline",
+        "venue_id"
+      ],
+      "additionalProperties": false
+    },
+    "release": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/publicId"
+        },
+        "version": {
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/publicId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_digest_note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "published_at",
+        "supersedes",
+        "content_digest_note"
+      ],
+      "additionalProperties": false
+    },
+    "reconstruction": {
+      "type": "object",
+      "properties": {
+        "solver_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scene_version": {
+          "type": "string"
+        },
+        "calibration_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body_model_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "viewer_version": {
+          "type": "string"
+        },
+        "joint_convention": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "solver_version",
+        "scene_version",
+        "calibration_version",
+        "body_model_version",
+        "viewer_version",
+        "joint_convention"
+      ],
+      "additionalProperties": false
+    },
+    "coordinates": {
+      "type": "object",
+      "properties": {
+        "handedness": {
+          "const": "right"
+        },
+        "axis_order": {
+          "const": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "horizontal_plane": {
+          "const": "xy"
+        },
+        "up_axis": {
+          "const": "z"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "position_unit": {
+          "enum": [
+            "m",
+            "rink_normalized"
+          ]
+        },
+        "scale_status": {
+          "enum": [
+            "synthetic_assumption",
+            "calibrated",
+            "unverified"
+          ]
+        },
+        "rink_dimensions": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "length",
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        "transform_to_gltf": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 16,
+              "maxItems": 16
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "handedness",
+        "axis_order",
+        "horizontal_plane",
+        "up_axis",
+        "origin",
+        "position_unit",
+        "scale_status",
+        "rink_dimensions",
+        "transform_to_gltf"
+      ],
+      "additionalProperties": false
+    },
+    "timeline": {
+      "type": "object",
+      "properties": {
+        "clock": {
+          "const": "program_pts"
+        },
+        "nominal_fps": {
+          "$ref": "#/$defs/rational"
+        },
+        "frame_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "index_origin": {
+          "const": 0
+        },
+        "sampling": {
+          "enum": [
+            "constant_rate",
+            "irregular_pts"
+          ]
+        },
+        "data_scope": {
+          "enum": [
+            "illustrative_sample",
+            "complete"
+          ]
+        },
+        "source_identity_status": {
+          "enum": [
+            "synthetic_not_applicable",
+            "verified",
+            "unverified"
+          ]
+        },
+        "shots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shot"
+          }
+        },
+        "missing_intervals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start_frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_frame_exclusive": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "start_frame",
+              "end_frame_exclusive",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "clock",
+        "nominal_fps",
+        "frame_count",
+        "duration_seconds",
+        "index_origin",
+        "sampling",
+        "data_scope",
+        "source_identity_status",
+        "shots",
+        "missing_intervals"
+      ],
+      "additionalProperties": false
+    },
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "trajectory_semantic": {
+          "enum": [
+            "synthetic_root_world_projection",
+            "pelvis_center_world_vertical_projection",
+            "estimated_center_of_mass_projection"
+          ]
+        },
+        "definition": {
+          "type": "string"
+        },
+        "is_body_center_of_mass": {
+          "type": "boolean"
+        },
+        "body_center_of_mass_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "speed_unit": {
+          "enum": [
+            "m/s",
+            "rink_normalized/s"
+          ]
+        },
+        "speed_method": {
+          "type": "string"
+        },
+        "interpolation_policy": {
+          "type": "string"
+        },
+        "metrics_limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "trajectory_semantic",
+        "definition",
+        "is_body_center_of_mass",
+        "body_center_of_mass_method",
+        "speed_unit",
+        "speed_method",
+        "interpolation_policy",
+        "metrics_limitations"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "geometry": {
+          "$ref": "#/$defs/capability"
+        },
+        "trajectory": {
+          "$ref": "#/$defs/capability"
+        },
+        "body_pose": {
+          "$ref": "#/$defs/capability"
+        },
+        "body_mesh": {
+          "$ref": "#/$defs/capability"
+        },
+        "source_video": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "const": false
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "available",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "geometry",
+        "trajectory",
+        "body_pose",
+        "body_mesh",
+        "source_video"
+      ],
+      "additionalProperties": false
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "assessment_scope": {
+          "type": "string"
+        },
+        "reviewed_coverage_fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reprojection_error_summary_px": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "median": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "p95": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "median",
+                "p95",
+                "max"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "world_position_uncertainty_summary": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "unit": {
+                  "enum": [
+                    "m",
+                    "rink_normalized"
+                  ]
+                },
+                "method": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "unit",
+                "method",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cross_shot_status": {
+          "enum": [
+            "synthetic_not_applicable",
+            "verified",
+            "unverified",
+            "discontinuous"
+          ]
+        },
+        "known_limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "assessment_scope",
+        "reviewed_coverage_fraction",
+        "reprojection_error_summary_px",
+        "world_position_uncertainty_summary",
+        "cross_shot_status",
+        "known_limitations"
+      ],
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "demo_not_measurement",
+            "pending",
+            "accepted",
+            "rejected"
+          ]
+        },
+        "method": {
+          "enum": [
+            "not_applicable",
+            "manual"
+          ]
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer_public_alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_asset_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicId"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "method",
+        "reviewed_at",
+        "reviewer_public_alias",
+        "evidence_asset_ids",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "rights": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "original_synthetic",
+            "pending",
+            "cleared"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "enum": [
+                  "source_access",
+                  "derived_data",
+                  "scene_geometry",
+                  "body_asset",
+                  "model_and_code"
+                ]
+              },
+              "basis": {
+                "type": "string"
+              },
+              "public_notice": {
+                "type": "string"
+              },
+              "review_status": {
+                "enum": [
+                  "not_applicable_synthetic",
+                  "pending",
+                  "accepted"
+                ]
+              }
+            },
+            "required": [
+              "scope",
+              "basis",
+              "public_notice",
+              "review_status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "summary",
+        "records"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "public_source_urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "public_method_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "private_evidence_retained": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "public_source_urls",
+        "public_method_url",
+        "private_evidence_retained",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    }
+  },
+  "required": [
+    "$schema",
+    "schema_version",
+    "data_kind",
+    "display_notice",
+    "program",
+    "release",
+    "reconstruction",
+    "coordinates",
+    "timeline",
+    "measurement",
+    "capabilities",
+    "quality",
+    "review",
+    "rights",
+    "provenance",
+    "assets"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RinkSpace public program manifest v0.1",
+  "description": "Proposed public interchange contract; validity alone does not establish scientific accuracy or permission to publish.",
+  "$defs": {
+    "rational": {
+      "type": "object",
+      "properties": {
+        "num": {
+          "type": "integer"
+        },
+        "den": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "num",
+        "den"
+      ],
+      "additionalProperties": false
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "publicId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+    },
+    "nullableNumber": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unavailable",
+            "demonstration",
+            "experimental",
+            "validated"
+          ]
+        },
+        "asset_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicId"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "available",
+        "status",
+        "asset_ids",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "asset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/publicId"
+        },
+        "kind": {
+          "enum": [
+            "frame_data",
+            "illustrative_sample",
+            "scene_geometry",
+            "body_geometry",
+            "quality_report",
+            "license_notice"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))[A-Za-z0-9][A-Za-z0-9._/-]*$"
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "public": {
+          "const": true
+        },
+        "contains_source_media": {
+          "const": false
+        },
+        "license_notice": {
+          "type": "string"
+        },
+        "review_status": {
+          "enum": [
+            "not_applicable_synthetic",
+            "pending",
+            "accepted"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path",
+        "media_type",
+        "sha256",
+        "bytes",
+        "public",
+        "contains_source_media",
+        "license_notice",
+        "review_status"
+      ],
+      "additionalProperties": false
+    },
+    "shot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/publicId"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_frame_exclusive": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "public_source_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/publicId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_frame0": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_pts0": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rational"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mapping": {
+          "enum": [
+            "synthetic",
+            "exact_pts",
+            "frame_index_with_verified_rate",
+            "unverified"
+          ]
+        },
+        "continuity_after": {
+          "enum": [
+            "not_applicable",
+            "verified",
+            "unverified",
+            "discontinuity"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame_exclusive",
+        "public_source_id",
+        "source_frame0",
+        "source_pts0",
+        "mapping",
+        "continuity_after"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "data_kind": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "program": {
+            "properties": {
+              "performance_type": {
+                "const": "synthetic"
+              }
+            }
+          },
+          "review": {
+            "properties": {
+              "status": {
+                "const": "demo_not_measurement"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "data_kind": {
+            "const": "released"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "status": {
+                "const": "accepted"
+              },
+              "method": {
+                "const": "manual"
+              },
+              "evidence_asset_ids": {
+                "minItems": 1
+              }
+            }
+          },
+          "rights": {
+            "properties": {
+              "status": {
+                "const": "cleared"
+              }
+            }
+          },
+          "timeline": {
+            "properties": {
+              "data_scope": {
+                "const": "complete"
+              },
+              "source_identity_status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "measurement": {
+            "properties": {
+              "trajectory_semantic": {
+                "const": "estimated_center_of_mass_projection"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement": {
+            "properties": {
+              "is_body_center_of_mass": {
+                "const": true
+              },
+              "body_center_of_mass_method": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
