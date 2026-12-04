@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-root="../" data-route="/technical" data-page="other">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="description" content="How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Technical Architecture — RinkSpace | RinkScience Lab</title>
+  <link rel="canonical" href="https://rinksciencelab.org/technical/">
+  <link rel="alternate" hreflang="en" href="https://rinksciencelab.org/technical/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/technical/">
+  <link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/technical/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RinkSpace · RinkScience Lab">
+  <meta property="og:title" content="Technical Architecture — RinkSpace | RinkScience Lab">
+  <meta property="og:description" content="How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.">
+  <meta property="og:url" content="https://rinksciencelab.org/technical/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Technical Architecture — RinkSpace | RinkScience Lab">
+  <meta name="twitter:description" content="How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../assets/style.css?v=20261204p5">
+</head>
+<body data-page="other">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header id="site-header"><div class="wrap nav-row">
+    <a class="brand" href="../" aria-label="RinkScience Lab home">
+      <span><span class="brand-rink">Rink</span>Science <span class="brand-lab">Lab</span><small lang="la">Scientia in Glacie</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="../">Home</a><a href="../database/">Database</a><a href="../technical/" class="active" aria-current="page">Technical</a><a href="../about/">About</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+    <span class="lang-opt active" aria-current="true">EN</span><a class="lang-opt" href="../zh/technical/" hreflang="zh-Hans" lang="zh-CN" data-lang-switch="zh">中文</a>
+  </div>
+      <a class="header-cta" href="../database/">Open database<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="Open navigation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div></header>
+  <main id="main" tabindex="-1" data-prerendered="true"><div class="wrap info-page ed-page">
+      <header class="ed-header">
+        <div class="page-kicker">RINKSPACE / TECHNICAL ARCHITECTURE</div>
+        <h1>Reconstructing full 3D rink and skating motion from single-camera broadcast video</h1>
+        <p class="page-lead">Figure skating competitions have no multi-camera mocap rig and no wearable sensors—only broadcast video that continuously pans and zooms. Our custom geometric modelling and GPU numerical solver pipeline recovers a shared 3D rink, frame-accurate physical cameras, continuous 3D body motion and twin skate trajectories straight from broadcast footage for 60 fps interactive browser replay.</p>
+      </header>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">01 / RECONSTRUCTION PIPELINE</span>
+          <h2>Four-stage reconstruction pipeline</h2>
+        </div>
+        <div class="tech-pipeline">
+          <article class="tech-card">
+            <span class="tech-step">01</span>
+            <h3>Shared 3D rink geometry</h3>
+            <p>Builds a unified 3D arena model from ice markings, faceoff circles, continuous rink boards and board artwork so every shot and programme shares one spatial reference.</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-step">02</span>
+            <h3>Physical PTZ & rolling shutter</h3>
+            <p>Driven strictly by native source timestamps, solving continuous pan, tilt, zoom and rolling-shutter exposure per camera shot while breaking cleanly across cuts.</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-step">03</span>
+            <h3>Continuous body & twin skates</h3>
+            <p>Jointly solves full-programme continuous body kinematics and rigid ankle-mounted skates and blades under rink and camera constraints, alongside model centre-of-mass (COM) projection and speed.</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-step">04</span>
+            <h3>Verified browser delivery</h3>
+            <p>Packages verified joint motion, native skate geometry and COM paths into lightweight static glTF bundles checked across every frame, rendered live in the browser with an original smooth figure and textured ice.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">02 / CORE SOLVER STACK</span>
+          <h2>Custom GPU sparse optimization & software stack</h2>
+        </div>
+        <div class="tech-stack">
+          <article class="stack-card">
+            <div class="stack-tags"><span>C++17</span><span>CUDA</span><span>NVIDIA cuDSS</span></div>
+            <h3>GPU-resident sparse solver</h3>
+            <p>A custom C++ damped Levenberg–Marquardt controller drives GPU-resident CUDA kernels and NVIDIA cuDSS sparse solves—keeping projection, rolling-shutter derivatives, local elimination and linear solves entirely on the GPU.</p>
+          </article>
+          <article class="stack-card">
+            <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
+            <h3>Projection parity & source review</h3>
+            <p>Python orchestrates native-timestamp decoding, observation preparation, body/skate fitting and web export, sharing the exact same forward projection code between optimization residuals and source-video reprojection review.</p>
+          </article>
+          <article class="stack-card">
+            <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
+            <h3>Zero-backend static 3D delivery</h3>
+            <p>The site serves content-hashed static 3D assets directly with no server-side render stream. Automated checks verify scripts, asset integrity and full-frame coordinate parity on every build for smooth desktop and mobile playback.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">03 / DATA DEFINITIONS & SCOPE</span>
+          <h2>What each layer on screen represents</h2>
+        </div>
+        <div class="tech-table-wrap">
+          <table class="tech-table">
+            <thead>
+              <tr>
+                <th>Layer / Metric</th>
+                <th>Definition & Scope</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ice path & speed (km/h)</strong></td>
+                <td>Vertical ice projection and horizontal speed of the model centre of mass (approximated from body segment volumes and rigid skates, not measured subject mass), rendered continuously across camera cuts.</td>
+              </tr>
+              <tr>
+                <td><strong>3D skater & twin skates</strong></td>
+                <td>Native 3D joint rotations driving an original smooth skinned figure, paired with project-built rigid boot and steel blade geometry animated in independent world poses.</td>
+              </tr>
+              <tr>
+                <td><strong>Element timeline & downloads</strong></td>
+                <td>Element markers on the timeline follow official ISU protocols and source timing for quick jumps and slow-motion review; every programme page provides downloadable manifests, 3D models and frame-by-frame coordinates.</td>
+              </tr>
+              <tr>
+                <td><strong>Single-view scope & licensing</strong></td>
+                <td>Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. No broadcast footage or restricted third-party body templates are redistributed; see GitHub LICENSE.md for full terms.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">04 / CODE & DOCUMENTATION</span>
+          <h2>Explore full math, validation criteria and licensing on GitHub</h2>
+        </div>
+        <div class="tech-links">
+          <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace" target="_blank" rel="noreferrer">
+            <strong>RinkSpace Core Repository</strong>
+            <span>Python / C++17 / CUDA engine and event registrations</span>
+            <b>github.com ↗</b>
+          </a>
+          <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/docs/SOLVER.md" target="_blank" rel="noreferrer">
+            <strong>Solver & Camera Model</strong>
+            <span>GPU sparse LM, cuDSS, superellipse boards & rolling shutter</span>
+            <b>SOLVER.md ↗</b>
+          </a>
+          <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/docs/ARCHITECTURE.md" target="_blank" rel="noreferrer">
+            <strong>System Architecture</strong>
+            <span>Module boundaries, data ownership & native C ABI</span>
+            <b>ARCHITECTURE.md ↗</b>
+          </a>
+          <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/docs/VALIDATION.md" target="_blank" rel="noreferrer">
+            <strong>Validation Criteria</strong>
+            <span>Native PTS clock, source reprojection & full-blade review</span>
+            <b>VALIDATION.md ↗</b>
+          </a>
+          <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">
+            <strong>Licensing & Third-Party Rights</strong>
+            <span>Project terms and upstream open-source attributions</span>
+            <b>LICENSE.md ↗</b>
+          </a>
+        </div>
+      </section>
+
+      <div class="page-bottom-link">
+        <a class="button primary" href="../program/okada-mei-ankara-2026-sp/">Explore 3D replay <span>↗</span></a>
+        <a href="../about/" class="text-link">About RinkScience Lab →</a>
+      </div>
+    </div></main>
+  <footer id="site-footer"><div class="wrap footer-row">
+    <a href="../" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
+    <div class="footer-links">
+      <a href="../technical/">Technical & data notes</a>
+      <a href="../about/">About the lab</a>
+      <span>© 2026</span>
+    </div>
+  </div></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="../assets/nav.js?v=20261204p5"></script>
+</body>
+</html>

@@ -4,19 +4,110 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const vector = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const xyz = new THREE.Vector3();
+const glbCache = new Map();
+const iceCanvasCache = new Map();
 
-async function getGlb(base, file, signal) {
-  const response = await fetch(new URL(file.path, base), { signal });
-  if (!response.ok) throw new Error('Replay asset unavailable');
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength !== file.bytes) throw new Error('Incomplete replay asset');
-  return new GLTFLoader().parseAsync(bytes, '');
+function rememberGlb(key, buffer) {
+  if (glbCache.size >= 4) {
+    const oldest = glbCache.keys().next().value;
+    glbCache.delete(oldest);
+  }
+  glbCache.set(key, buffer);
 }
 
-export async function loadScene(canvas, manifest, base, signal) {
+async function fetchGlbBytes(base, file, signal, onBytes) {
+  const url = new URL(file.path, base);
+  const key = `${url.href}:${file.sha256 || file.bytes}`;
+  if (glbCache.has(key)) {
+    const cached = glbCache.get(key);
+    onBytes?.(cached.byteLength);
+    return cached;
+  }
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error('Replay asset unavailable');
+  let buffer;
+  if (response.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader();
+    const expected = Number(file.bytes) || 0;
+    let allocated = expected > 0 ? new Uint8Array(expected) : null;
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (allocated && received + value.byteLength <= allocated.byteLength) {
+        allocated.set(value, received);
+      } else {
+        if (allocated) {
+          chunks.push(allocated.subarray(0, received));
+          allocated = null;
+        }
+        chunks.push(value);
+      }
+      received += value.byteLength;
+      onBytes?.(received);
+    }
+    signal?.throwIfAborted();
+    if (allocated) {
+      if (received !== expected) throw new Error('Incomplete replay asset');
+      buffer = allocated.buffer;
+    } else {
+      if (expected && received !== expected) throw new Error('Incomplete replay asset');
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      buffer = merged.buffer;
+    }
+  } else {
+    buffer = await response.arrayBuffer();
+    if (file.bytes && buffer.byteLength !== file.bytes) throw new Error('Incomplete replay asset');
+    onBytes?.(buffer.byteLength);
+  }
+  rememberGlb(key, buffer);
+  return buffer;
+}
+
+const nextFrame = () =>
+  new Promise(resolve => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(resolve) : setTimeout(resolve, 0)));
+
+export async function loadScene(canvas, manifest, base, signal, options = {}) {
+  const { onProgress, buffers } = options;
+  const totalBytes = (manifest.replay?.bytes || 0) + (manifest.rink?.bytes || 0);
+  const received = { replay: 0, rink: 0 };
+  const reportDownload = () => {
+    onProgress?.({ stage: 'download', loaded: Math.min(totalBytes, received.replay + received.rink), total: totalBytes });
+  };
+
+  const getBuffer = async (slot, file, prefetched) => {
+    if (prefetched instanceof ArrayBuffer && (!file.bytes || prefetched.byteLength === file.bytes)) {
+      const url = new URL(file.path, base);
+      rememberGlb(`${url.href}:${file.sha256 || file.bytes}`, prefetched);
+      received[slot] = prefetched.byteLength;
+      reportDownload();
+      return prefetched;
+    }
+    return fetchGlbBytes(base, file, signal, bytes => {
+      received[slot] = bytes;
+      reportDownload();
+    });
+  };
+
+  const [motionBytes, rinkBytes] = await Promise.all([
+    getBuffer('replay', manifest.replay, buffers?.replay),
+    getBuffer('rink', manifest.rink, buffers?.rink),
+  ]);
+  signal.throwIfAborted();
+
+  onProgress?.({ stage: 'parse', loaded: totalBytes, total: totalBytes });
+  await nextFrame();
+  signal.throwIfAborted();
+
   const [motion, rink] = await Promise.all([
-    getGlb(base, manifest.replay, signal),
-    getGlb(base, manifest.rink, signal),
+    new GLTFLoader().parseAsync(motionBytes.slice(0), ''),
+    new GLTFLoader().parseAsync(rinkBytes.slice(0), ''),
   ]);
   signal.throwIfAborted();
   const extras = motion.parser.json.extras || {};
@@ -67,10 +158,11 @@ function createArenaEnv(renderer) {
   return tex;
 }
 
-function createIceTextureSet() {
+function getIceCanvases(size) {
+  if (iceCanvasCache.has(size)) return iceCanvasCache.get(size);
   // Synthesize synchronized, seamlessly-tiled Albedo + Roughness/Bump maps representing
   // real competition ice: cool layered glacial depth, Zamboni resurfacing passes, and fine carved arcs.
-  const size = 1024;
+  const scale = size / 1024;
   const albedoCanvas = document.createElement('canvas');
   albedoCanvas.width = size;
   albedoCanvas.height = size;
@@ -101,10 +193,11 @@ function createIceTextureSet() {
   ];
 
   // 2. Organic translucent ice-depth clouds (subtle cool/frosted density mottling)
-  for (let i = 0; i < 85; i++) {
+  const cloudCount = Math.round(85 * (scale < 1 ? 0.65 : 1));
+  for (let i = 0; i < cloudCount; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = 65 + rand() * 175;
+    const r = (65 + rand() * 175) * scale;
     const cool = rand() > 0.45;
     const col0 = cool ? 'rgba(174, 198, 219, 0.24)' : 'rgba(220, 232, 242, 0.22)';
     const col1 = cool ? 'rgba(174, 198, 219, 0)' : 'rgba(220, 232, 242, 0)';
@@ -147,23 +240,24 @@ function createIceTextureSet() {
 
     // Slight satin roughness difference between resurfacing passes
     rc.fillStyle = bright ? 'rgba(78,78,78,0.18)' : 'rgba(116,116,116,0.16)';
-    rc.fillRect(0, y0 + 6, size, laneH - 12);
+    rc.fillRect(0, y0 + 6 * scale, size, laneH - 12 * scale);
     // Faint seam line where Zamboni passes overlap
     rc.fillStyle = 'rgba(138,138,138,0.22)';
-    rc.fillRect(0, y0, size, 3);
+    rc.fillRect(0, y0, size, Math.max(1.5, 3 * scale));
   }
 
   // 4. Fine crisscrossing figure-skating blade carvings & frosted snow-dust arcs
   ac.lineCap = 'round';
   rc.lineCap = 'round';
-  for (let i = 0; i < 680; i++) {
+  const arcCount = Math.round(680 * (scale < 1 ? 0.55 : 1));
+  for (let i = 0; i < arcCount; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = 45 + rand() * 240;
+    const r = (45 + rand() * 240) * scale;
     const a0 = rand() * Math.PI * 2;
     const span = 0.22 + rand() * 0.95;
     const frosty = rand() > 0.32;
-    const w = frosty ? (0.55 + rand() * 1.15) : (0.7 + rand() * 1.1);
+    const w = (frosty ? (0.55 + rand() * 1.15) : (0.7 + rand() * 1.1)) * Math.max(0.75, scale);
     const alphaA = frosty ? (0.14 + rand() * 0.20) : (0.07 + rand() * 0.10);
     const strokeA = frosty ? `rgba(236, 244, 251, ${alphaA.toFixed(3)})` : `rgba(134, 160, 186, ${alphaA.toFixed(3)})`;
     const strokeR = frosty ? 'rgba(196, 196, 196, 0.42)' : 'rgba(150, 150, 150, 0.24)';
@@ -186,9 +280,10 @@ function createIceTextureSet() {
   }
 
   // 5. Subtle circular scuff/spin clusters & fine frosty snow flecks
-  for (let i = 0; i < 42; i++) {
+  const scuffCount = Math.round(42 * (scale < 1 ? 0.6 : 1));
+  for (let i = 0; i < scuffCount; i++) {
     const x = rand() * size, y = rand() * size;
-    const rad = 14 + rand() * 34;
+    const rad = (14 + rand() * 34) * scale;
     for (let s = 0; s < 5; s++) {
       const a0 = rand() * Math.PI * 2;
       const span = 0.6 + rand() * 1.6;
@@ -197,13 +292,13 @@ function createIceTextureSet() {
         const cx = x + ox, cy = y + oy;
         if (cx + rr < 0 || cx - rr > size || cy + rr < 0 || cy - rr > size) continue;
         ac.strokeStyle = 'rgba(232, 241, 249, 0.16)';
-        ac.lineWidth = 0.85;
+        ac.lineWidth = 0.85 * Math.max(0.8, scale);
         ac.beginPath();
         ac.arc(cx, cy, rr, a0, a0 + span);
         ac.stroke();
 
         rc.strokeStyle = 'rgba(188, 188, 188, 0.34)';
-        rc.lineWidth = 1.2;
+        rc.lineWidth = 1.2 * Math.max(0.8, scale);
         rc.beginPath();
         rc.arc(cx, cy, rr, a0, a0 + span);
         rc.stroke();
@@ -211,19 +306,30 @@ function createIceTextureSet() {
     }
   }
 
+  const pair = { albedoCanvas, roughCanvas };
+  iceCanvasCache.set(size, pair);
+  return pair;
+}
+
+function createIceTextureSet() {
+  const isCompactDevice =
+    typeof window !== 'undefined' &&
+    (window.innerWidth <= 680 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
+  const { albedoCanvas, roughCanvas } = getIceCanvases(isCompactDevice ? 512 : 1024);
+
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
   albedoMap.wrapS = THREE.RepeatWrapping;
   albedoMap.wrapT = THREE.RepeatWrapping;
-  // ShapeGeometry UVs are in metres -> 0.11 repeats/m puts each 1024px tile across ~9.1 m of ice.
+  // ShapeGeometry UVs are in metres -> 0.11 repeats/m puts each tile across ~9.1 m of ice.
   albedoMap.repeat.set(0.11, 0.11);
-  albedoMap.anisotropy = 8;
+  albedoMap.anisotropy = isCompactDevice ? 4 : 8;
 
   const roughMap = new THREE.CanvasTexture(roughCanvas);
   roughMap.wrapS = THREE.RepeatWrapping;
   roughMap.wrapT = THREE.RepeatWrapping;
   roughMap.repeat.set(0.11, 0.11);
-  roughMap.anisotropy = 8;
+  roughMap.anisotropy = isCompactDevice ? 4 : 8;
 
   return { albedoMap, roughMap };
 }

@@ -1,7 +1,9 @@
 const REPO = 'https://github.com/gsbetablocker/RinkSpace';
 const DOC = path => `${REPO}/blob/rebuild/${path}`;
 
-export function renderEditorial(route, tr) {
+export function renderEditorial(route, tr, ctx = {}) {
+  const link = ctx.routeHref || (r => `#${r}`);
+  const asset = ctx.assetHref || (p => `./${String(p).replace(/^\.\//, '')}`);
   if (route === '/technical' || route === '/method' || route === '/policy') {
     return `<div class="wrap info-page ed-page">
       <header class="ed-header">
@@ -169,8 +171,8 @@ export function renderEditorial(route, tr) {
       </section>
 
       <div class="page-bottom-link">
-        <a class="button primary" href="#/program/okada-mei-ankara-2026-sp">${tr('体验三维空间回放', 'Explore 3D replay')} <span>↗</span></a>
-        <a href="#/about" class="text-link">${tr('关于 RinkScience Lab', 'About RinkScience Lab')} →</a>
+        <a class="button primary" href="${link('/program/okada-mei-ankara-2026-sp')}">${tr('体验三维空间回放', 'Explore 3D replay')} <span>↗</span></a>
+        <a href="${link('/about')}" class="text-link">${tr('关于 RinkScience Lab', 'About RinkScience Lab')} →</a>
       </div>
     </div>`;
   }
@@ -186,8 +188,8 @@ export function renderEditorial(route, tr) {
             'RinkScience Lab is an independent research project focused on spatial movement analysis in figure skating. Using computer vision and 3D geometric reconstruction, we bring the skating paths, speed changes and body mechanics normally flattened inside moving broadcast shots into a unified 3D rink you can orbit, zoom and inspect frame by frame.'
           )}</p>
           <div class="about-cta-row">
-            <a class="button primary" href="#/program/okada-mei-ankara-2026-sp">${tr('体验三维空间回放', 'Explore 3D replay')} <span>↗</span></a>
-            <a class="text-link" href="#/technical">${tr('阅读技术架构与求解栈', 'Read the technical architecture')} →</a>
+            <a class="button primary" href="${link('/program/okada-mei-ankara-2026-sp')}">${tr('体验三维空间回放', 'Explore 3D replay')} <span>↗</span></a>
+            <a class="text-link" href="${link('/technical')}">${tr('阅读技术架构与求解栈', 'Read the technical architecture')} →</a>
           </div>
         </div>
 
@@ -235,7 +237,7 @@ export function renderEditorial(route, tr) {
           <p>${tr(
             '本站仅分发由研究管线派生的运动数据、冰场几何、自建鞋靴与原创简化人偶，不托管比赛原片视频，也不分发受限的第三方人体模板。完整的项目许可及第三方开源组件归属，请参阅 GitHub 上的',
             'This site distributes only derived motion data, rink geometry, project-built skate meshes and an original simplified figure—never broadcast video files or restricted third-party body templates. For complete project terms and upstream open-source attributions, see'
-          )} <a class="inline-link" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">LICENSE.md ↗</a>${tr('，前端渲染引擎 Three.js 许可见本站 ', ' on GitHub, and ')}<a class="inline-link" href="./assets/three-LICENSE.txt" target="_blank" rel="noreferrer">three-LICENSE.txt</a>${tr('。', ' for the bundled Three.js renderer.')}</p>
+          )} <a class="inline-link" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">LICENSE.md ↗</a>${tr('，前端渲染引擎 Three.js 许可见本站 ', ' on GitHub, and ')}<a class="inline-link" href="${asset('assets/three-LICENSE.txt')}" target="_blank" rel="noreferrer">three-LICENSE.txt</a>${tr('。', ' for the bundled Three.js renderer.')}</p>
         </article>
       </section>
 

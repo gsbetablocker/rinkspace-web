@@ -1,0 +1,674 @@
+/**
+ * Shared bilingual copy, metadata, route helpers, and static/client UI templates
+ * for RinkSpace (used by both scripts/build_site.mjs and browser runtime).
+ */
+
+export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
+export const ASSET_VERSION = '20261204p5';
+export const PLAYER_BUNDLE_VERSION = '20261204p5';
+export const LANG_STORAGE_KEY = 'rinkscience-language';
+
+export const esc = value =>
+  String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]));
+
+export const makeTr = lang => (zh, en) => (lang === 'zh' ? zh : en);
+
+export function fmtTime(seconds, precise = false) {
+  if (!Number.isFinite(seconds)) return '—';
+  const minutes = Math.floor(seconds / 60);
+  const whole = Math.floor(seconds % 60);
+  return (
+    `${String(minutes).padStart(2, '0')}:${String(whole).padStart(2, '0')}` +
+    (precise ? '.' + String(Math.floor((seconds % 1) * 100 + 1e-6)).padStart(2, '0') : '')
+  );
+}
+
+export function fmtShort(seconds) {
+  if (!Number.isFinite(seconds)) return '—';
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export function fmtMB(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0.0';
+  return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+export function normalizeRoute(route) {
+  if (!route || route === '/') return '/';
+  let clean = String(route).trim();
+  if (!clean.startsWith('/')) clean = '/' + clean;
+  clean = clean.replace(/\/+$/, '');
+  return clean || '/';
+}
+
+export function routeToRelPath(route, lang = 'en') {
+  const clean = normalizeRoute(route);
+  const suffix = clean === '/' ? '' : clean.slice(1) + '/';
+  return (lang === 'zh' ? 'zh/' : '') + suffix;
+}
+
+export function rootPrefixFor(route, lang = 'en') {
+  const rel = routeToRelPath(route, lang);
+  if (!rel) return './';
+  const depth = rel.split('/').filter(Boolean).length;
+  return '../'.repeat(depth);
+}
+
+export function routeHref(route, lang = 'en', root = './') {
+  return root + routeToRelPath(route, lang);
+}
+
+export function assetHref(relPath, root = './') {
+  return root + String(relPath || '').replace(/^\.\//, '');
+}
+
+const svg = (body, size = 20) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const UI_ICONS = {
+  play: svg('<path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/>'),
+  pause: svg('<path d="M8 5v14M16 5v14" stroke-width="4"/>'),
+  arrow: svg('<path d="M5 12h14m-6-6 6 6-6 6"/>'),
+  diagonal: svg('<path d="M6 18 18 6M6 6h12v12"/>'),
+  search: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  prev: svg('<path d="M5 5v14m14-14L8 12l11 7Z"/>'),
+  next: svg('<path d="M19 5v14M5 5l11 7-11 7Z"/>'),
+  reset: svg('<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>'),
+  download: svg('<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>'),
+  share: svg('<path d="M12 16V3m-5 5 5-5 5 5M6 12H4v9h16v-9h-2"/>'),
+  chevron: svg('<path d="m9 5 7 7-7 7"/>'),
+  check: svg('<path d="m5 12 4 4L19 6"/>'),
+  close: svg('<path d="m6 6 12 12M6 18 18 6"/>'),
+};
+
+const playerIcon = (body, size = 20) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const PLAYER_ICONS = {
+  play: playerIcon('<path d="M7.5 5.25 18.75 12 7.5 18.75Z" fill="currentColor" stroke="none"/>', 22),
+  playHero: playerIcon('<path d="M8.5 5.5 19.5 12 8.5 18.5Z" fill="currentColor" stroke="none"/>', 34),
+  pause: playerIcon(
+    '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
+    22
+  ),
+  prev: playerIcon('<path d="M6 6v12"/><path d="M18 6.5 9.5 12 18 17.5Z" fill="currentColor" stroke="none"/>', 18),
+  next: playerIcon('<path d="M18 6v12"/><path d="M6 6.5 14.5 12 6 17.5Z" fill="currentColor" stroke="none"/>', 18),
+  layers: playerIcon('<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>', 18),
+  help: playerIcon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.7.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>', 18),
+  share: playerIcon('<path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>', 18),
+  check: playerIcon('<path d="m5 12 4.5 4.5L19 7"/>', 18),
+  fsEnter: playerIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 19),
+  fsExit: playerIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', 19),
+  orbit: playerIcon('<path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3c2.5 2.4 4 5.6 4 9s-1.5 6.6-4 9"/><path d="M3 12h18"/><path d="m17 3 4 1-1 4"/>', 15),
+  pan: playerIcon('<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', 15),
+  zoom: playerIcon('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/>', 15),
+};
+
+export function pageMeta(route, lang, row = null) {
+  const tr = makeTr(lang);
+  const clean = normalizeRoute(route);
+  if (row) {
+    return {
+      title: `${row.title[lang]} (${row.event_name}) — RinkSpace`,
+      description: tr(
+        `${row.title.zh}（${row.event_name}）三维空间回放。${row.description.zh} 支持自由视角、逐帧检查与坐标下载。`,
+        `Interactive 3D spatial replay of ${row.title.en} (${row.event_name}). ${row.description.en} Orbit freely, step frame by frame, and download coordinates.`
+      ),
+      ogImage: row.poster,
+    };
+  }
+  if (clean === '/') {
+    return {
+      title: tr(
+        'RinkSpace — 花样滑冰三维空间回放数据库 | RinkScience Lab',
+        'RinkSpace — 3D Spatial Replay Database for Figure Skating | RinkScience Lab'
+      ),
+      description: tr(
+        'RinkScience Lab 出品的花样滑冰三维空间回放数据库。基于单机位比赛视频重建统一三维冰场、逐帧人体姿态、双鞋刀运动与冰面轨迹，支持自由视角交互回看。',
+        'Interactive 3D spatial replay database for figure skating by RinkScience Lab. Explore broadcast-reconstructed rink paths, 3D skater kinematics and twin skate blades frame by frame.'
+      ),
+    };
+  }
+  if (clean === '/database' || clean === '/archive') {
+    return {
+      title: tr('比赛数据库 — RinkSpace | RinkScience Lab', 'Competition Database — RinkSpace | RinkScience Lab'),
+      description: tr(
+        '按选手、赛事或节目检索 RinkSpace 花样滑冰三维空间重建记录，支持页面内快速预览与逐帧坐标下载。',
+        'Search and browse RinkSpace 3D figure skating reconstructions by athlete, competition, or programme with interactive replay and downloadable frame coordinates.'
+      ),
+    };
+  }
+  if (clean === '/technical' || clean === '/method' || clean === '/policy') {
+    return {
+      title: tr('技术架构 — RinkSpace | RinkScience Lab', 'Technical Architecture — RinkSpace | RinkScience Lab'),
+      description: tr(
+        '了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。',
+        'How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.'
+      ),
+    };
+  }
+  if (['/about', '/lab', '/vision', '/notes', '/rinkspace'].includes(clean)) {
+    return {
+      title: tr('关于 RinkScience Lab — Scientia in Glacie', 'About RinkScience Lab — Scientia in Glacie'),
+      description: tr(
+        'RinkScience Lab 是专注花样滑冰空间运动分析的独立研究项目，以计算机视觉与三维几何重建让冰上路线与滑行力学变得可自由探索。',
+        'RinkScience Lab is an independent research project focused on spatial movement analysis in figure skating through computer vision and 3D geometric reconstruction.'
+      ),
+    };
+  }
+  if (clean === '/program/synthetic-study-001') {
+    return {
+      title: tr('空间回放示例 — RinkSpace', 'Spatial Replay Demo — RinkSpace'),
+      description: tr(
+        'RinkSpace 合成轨迹交互演示，用于界面控制、缺测区间显示与数据导出格式验证。',
+        'Synthetic trajectory interaction fixture for testing RinkSpace controls, missing-interval display, and export formats.'
+      ),
+    };
+  }
+  return {
+    title: tr('页面未找到 — RinkSpace', 'Page Not Found — RinkSpace'),
+    description: tr(
+      '未找到该页面，返回 RinkSpace 花样滑冰三维空间回放数据库继续浏览。',
+      'The requested page could not be found. Continue exploring the RinkSpace 3D figure skating spatial replay database.'
+    ),
+  };
+}
+
+export function skipLinkText(lang) {
+  return lang === 'zh' ? '跳转到主要内容' : 'Skip to main content';
+}
+
+export function renderHeader(activeRoute, lang, root, querySuffix = '') {
+  const tr = makeTr(lang);
+  const clean = normalizeRoute(activeRoute);
+  const databaseActive = ['/database', '/archive'].includes(clean) || clean.startsWith('/program/');
+  const techActive = ['/technical', '/method', '/policy'].includes(clean);
+  const aboutActive = ['/about', '/lab', '/notes', '/vision', '/rinkspace'].includes(clean);
+
+  const nav = [
+    ['/', tr('首页', 'Home'), clean === '/'],
+    ['/database', tr('比赛数据库', 'Database'), databaseActive],
+    ['/technical', tr('技术', 'Technical'), techActive],
+    ['/about', tr('关于', 'About'), aboutActive],
+  ];
+
+  const enHref = routeHref(clean, 'en', root) + querySuffix;
+  const zhHref = routeHref(clean, 'zh', root) + querySuffix;
+
+  const langSwitcher = `<div class="lang-switch" role="group" aria-label="${tr('语言切换', 'Language')}">
+    ${
+      lang === 'en'
+        ? `<span class="lang-opt active" aria-current="true">EN</span><a class="lang-opt" href="${esc(zhHref)}" hreflang="zh-Hans" lang="zh-CN" data-lang-switch="zh">中文</a>`
+        : `<a class="lang-opt" href="${esc(enHref)}" hreflang="en" lang="en" data-lang-switch="en">EN</a><span class="lang-opt active" aria-current="true">中文</span>`
+    }
+  </div>`;
+
+  return `<div class="wrap nav-row">
+    <a class="brand" href="${esc(routeHref('/', lang, root))}" aria-label="RinkScience Lab ${tr('首页', 'home')}">
+      <span><span class="brand-rink">Rink</span>Science <span class="brand-lab">Lab</span><small lang="la">Scientia in Glacie</small></span>
+    </a>
+    <nav class="nav-links" aria-label="${tr('主导航', 'Main navigation')}">
+      ${nav
+        .map(
+          ([url, label, active]) =>
+            `<a href="${esc(routeHref(url, lang, root))}"${active ? ' class="active" aria-current="page"' : ''}>${label}</a>`
+        )
+        .join('')}
+    </nav>
+    <div class="nav-actions">
+      ${langSwitcher}
+      <a class="header-cta" href="${esc(routeHref('/database', lang, root))}">${tr('进入数据库', 'Open database')}${UI_ICONS.diagonal}</a>
+      <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="${tr('展开导航', 'Open navigation')}">${UI_ICONS.menu}</button>
+    </div>
+  </div>`;
+}
+
+export function renderFooter(lang, root) {
+  const tr = makeTr(lang);
+  return `<div class="wrap footer-row">
+    <a href="${esc(routeHref('/', lang, root))}" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
+    <div class="footer-links">
+      <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术与数据说明', 'Technical & data notes')}</a>
+      <a href="${esc(routeHref('/about', lang, root))}">${tr('关于研究室', 'About the lab')}</a>
+      <span>© 2026</span>
+    </div>
+  </div>`;
+}
+
+export function renderPlayerMarkup(row, lang, { compact = false, root = './', preloadBytes = 0, downloads = null } = {}) {
+  const tr = makeTr(lang);
+  const views = ['follow', 'full', 'top', 'side'];
+  const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
+  const posterSrc = assetHref(row.poster, root);
+  const programHref = routeHref(`/program/${row.id}`, lang, root);
+  const sizeHint = preloadBytes > 0 ? `${fmtMB(preloadBytes)} MB` : '';
+
+  const noscriptNotice = `<noscript>
+    <div class="motion-noscript" role="note">
+      <strong>${tr('交互式三维回放需要启用 JavaScript 与 WebGL2', 'Interactive 3D playback requires JavaScript & WebGL2')}</strong>
+      <p>${tr(
+        '你仍可查看上方的冰面质心轨迹俯视图，阅读下方重建说明，或前往技术架构与关于页面浏览项目文档。',
+        'You can still inspect the top-down ice path preview above, read the reconstruction notes below, or browse the Technical Architecture and About pages.'
+      )}</p>
+      ${
+        lang === 'en'
+          ? `<p class="motion-noscript-alt" lang="zh-CN">中文访客可访问 <a href="${esc(routeHref(compact ? '/' : `/program/${row.id}`, 'zh', root))}">中文版页面</a>。</p>`
+          : `<p class="motion-noscript-alt" lang="en">English version available at <a href="${esc(routeHref(compact ? '/' : `/program/${row.id}`, 'en', root))}">RinkSpace (EN)</a>.</p>`
+      }
+    </div>
+  </noscript>`;
+
+  const staticResearchLinks =
+    !compact && downloads
+      ? `<noscript><div class="motion-downloads motion-noscript-downloads">
+          <a href="${esc(assetHref(downloads.manifest, root))}" download>${tr('清单 JSON', 'Manifest JSON')}</a>
+          <a href="${esc(assetHref(downloads.replay, root))}" download>${tr('三维回放 GLB', 'Replay GLB')}</a>
+          <a href="${esc(assetHref(downloads.analysis, root))}" download>${tr('逐帧坐标 BIN', 'Analysis BIN')}</a>
+        </div></noscript>`
+      : '';
+
+  return `<section class="motion-player${compact ? ' motion-compact' : ''}" data-programme-id="${esc(row.id)}" tabindex="0" aria-label="${tr('三维空间回放播放器', '3D spatial replay player')}">
+    <div class="motion-stage">
+      <img class="motion-poster" src="${esc(posterSrc)}" alt="${tr('节目质心冰面轨迹预览图', 'Top view of the programme COM path')}" fetchpriority="high" decoding="async">
+      <canvas aria-label="${tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')}"></canvas>
+
+      <div class="motion-top-hud">
+        <div class="motion-top-left">
+          <div class="motion-speed-hud" data-speed-hud title="${tr('人体模型质心水平滑速', 'Model COM horizontal speed')}">
+            <span class="motion-speed-dot" data-speed-dot></span>
+            <strong class="motion-speed-val" data-speed>0.0</strong>
+            <span class="motion-speed-unit">km/h</span>
+          </div>
+          ${
+            compact
+              ? `<div class="motion-title-pill" data-title-pill><span>${esc(row.event_name)}</span><strong>${esc(row.title[lang])}</strong></div>`
+              : ''
+          }
+        </div>
+        <div class="motion-top-right">
+          ${
+            compact
+              ? `<a class="motion-open-pill" href="${esc(programHref)}" data-open><span data-open-label>${tr('完整节目页', 'Full view')}</span> ↗</a>`
+              : ''
+          }
+        </div>
+      </div>
+
+      <div class="motion-hero-overlay" data-hero-overlay>
+        <button class="motion-hero-play" type="button" data-action="hero-play" aria-label="${tr('播放回放', 'Play replay')}" disabled>
+          ${PLAYER_ICONS.playHero}
+        </button>
+
+        <div class="motion-guide-card" data-guide>
+          <div class="motion-guide-head">${PLAYER_ICONS.orbit}<span data-i18n="guideHead">${tr('3D 自由视角 · 可随时旋转缩放细看动作', 'Interactive 3D Rink · Orbit & Zoom Freely')}</span></div>
+          <div class="motion-guide-items motion-guide-mouse">
+            <span>${PLAYER_ICONS.orbit}<b data-i18n="gLeft">${tr('左键拖动', 'Left drag')}</b> <em data-i18n="gOrbit">${tr('旋转视角', 'Orbit')}</em></span>
+            <span>${PLAYER_ICONS.pan}<b data-i18n="gRight">${tr('右键拖动', 'Right drag')}</b> <em data-i18n="gPan">${tr('平移冰场', 'Pan')}</em></span>
+            <span>${PLAYER_ICONS.zoom}<b data-i18n="gScroll">${tr('滚轮', 'Scroll')}</b> <em data-i18n="gZoom">${tr('缩放远近', 'Zoom')}</em></span>
+            <span class="motion-guide-keys"><kbd>Space</kbd> <em data-i18n="gPlay">${tr('播放', 'Play')}</em> · <kbd>←</kbd><kbd>→</kbd> <em data-i18n="gStep">${tr('逐帧', 'Step')}</em> · <kbd>F</kbd> <em data-i18n="gFull">${tr('全屏', 'Full')}</em></span>
+          </div>
+          <div class="motion-guide-items motion-guide-touch">
+            <span>${PLAYER_ICONS.orbit}<b data-i18n="gTouch1">${tr('单指拖动', '1-finger drag')}</b> <em data-i18n="gTouchOrbit">${tr('旋转视角', 'Orbit')}</em></span>
+            <span>${PLAYER_ICONS.zoom}<b data-i18n="gTouch2">${tr('双指捏合 / 拖动', '2-finger pinch')}</b> <em data-i18n="gTouchZoom">${tr('缩放与平移', 'Zoom & pan')}</em></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="motion-loader is-indeterminate" data-loader role="status" aria-live="polite">
+        <div class="motion-loader-head">
+          <span class="motion-loader-label" data-loader-label>${tr('正在准备三维冰场…', 'Preparing 3D rink…')}</span>
+          <span class="motion-loader-meta mono" data-loader-meta>${sizeHint ? esc(sizeHint) : ''}</span>
+        </div>
+        <div class="motion-loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-loader-bar>
+          <div class="motion-loader-fill" data-loader-fill></div>
+        </div>
+        <div class="motion-loader-actions" data-loader-actions hidden></div>
+      </div>
+
+      ${noscriptNotice}
+
+      <div class="motion-popover" data-popover hidden role="dialog" aria-label="${tr('显示图层与动作', 'Display & elements')}">
+        <div class="motion-pop-section">
+          <div class="motion-pop-title" data-i18n="popDisplay">${tr('显示图层', 'Display')}</div>
+          <div class="motion-pop-toggles">
+            <label><input type="checkbox" data-layer="body" checked><span data-i18n="layerBody">${tr('人体', 'Skater')}</span></label>
+            <label><input type="checkbox" data-layer="shoes" checked><span data-i18n="layerShoes">${tr('冰鞋', 'Skates')}</span></label>
+            <label><input type="checkbox" data-layer="skeleton"><span data-i18n="layerSkel">${tr('骨架', 'Skeleton')}</span></label>
+            <label><input type="checkbox" data-layer="speed" checked><span data-i18n="layerSpeed">${tr('滑速显示', 'Speed HUD')}</span></label>
+          </div>
+        </div>
+        <div class="motion-pop-section">
+          <div class="motion-pop-title" data-i18n="popTrail">${tr('质心冰面轨迹', 'COM ice path')}</div>
+          <div class="motion-seg" role="group" aria-label="${tr('轨迹模式', 'Path mode')}">
+            <button type="button" data-trail-mode="full" aria-pressed="true" data-i18n="trailFull">${tr('全程', 'Full')}</button>
+            <button type="button" data-trail-mode="recent" aria-pressed="false" data-i18n="trailRecent">${tr('尾迹', 'Trail')}</button>
+            <button type="button" data-trail-mode="off" aria-pressed="false" data-i18n="trailOff">${tr('关闭', 'Off')}</button>
+          </div>
+        </div>
+        <div class="motion-pop-section" data-pop-elements hidden>
+          <div class="motion-pop-title" data-i18n="popElements">${tr('跳转技术动作', 'Jump to element')}</div>
+          <div class="motion-el-chips" data-el-chips></div>
+        </div>
+      </div>
+
+      <div class="motion-popover motion-help-popover" data-help-popover hidden role="dialog" aria-label="${tr('视角与快捷键指南', 'Controls & shortcuts')}">
+        <div class="motion-pop-section">
+          <div class="motion-pop-title" data-i18n="helpCamTitle">${tr('3D 视角操作', '3D Camera Controls')}</div>
+          <dl class="motion-help-list">
+            <div><dt data-i18n="helpLeftDt">${tr('左键按住拖动', 'Left-click drag')}</dt><dd data-i18n="helpLeftDd">${tr('360° 旋转视角', 'Orbit 360°')}</dd></div>
+            <div><dt data-i18n="helpRightDt">${tr('右键按住拖动', 'Right-click drag')}</dt><dd data-i18n="helpRightDd">${tr('平移冰场', 'Pan rink')}</dd></div>
+            <div><dt data-i18n="helpWheelDt">${tr('鼠标滚轮', 'Scroll wheel')}</dt><dd data-i18n="helpWheelDd">${tr('缩放拉近 / 拉远', 'Zoom in / out')}</dd></div>
+          </dl>
+        </div>
+        <div class="motion-pop-section">
+          <div class="motion-pop-title" data-i18n="helpKeyTitle">${tr('键盘快捷键', 'Keyboard Shortcuts')}</div>
+          <dl class="motion-help-list">
+            <div><dt><kbd>Space</kbd> / <kbd>K</kbd></dt><dd data-i18n="helpPlay">${tr('播放 / 暂停', 'Play / Pause')}</dd></div>
+            <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd data-i18n="helpStep">${tr('上一帧 / 下一帧', 'Previous / Next frame')}</dd></div>
+            <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd data-i18n="helpViews">${tr('跟随 / 全场 / 俯视 / 侧视', 'Follow / Rink / Top / Side')}</dd></div>
+            <div><dt><kbd>R</kbd></dt><dd data-i18n="helpReset">${tr('复位当前视角', 'Reset camera view')}</dd></div>
+            <div><dt><kbd>F</kbd></dt><dd data-i18n="helpFs">${tr('进入 / 退出全屏', 'Toggle fullscreen')}</dd></div>
+            <div><dt><kbd>?</kbd></dt><dd data-i18n="helpGuide">${tr('显示 / 隐藏操作说明', 'Toggle this guide')}</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="motion-chrome" data-chrome>
+        <div class="motion-scrub" data-scrub>
+          <div class="motion-scrub-tip" data-scrub-tip hidden></div>
+          <div class="motion-scrub-track">
+            <div class="motion-scrub-markers" data-markers></div>
+            <div class="motion-scrub-fill" data-fill></div>
+            <div class="motion-scrub-thumb" data-thumb></div>
+          </div>
+          <input class="motion-timeline" data-timebar type="range" min="0" max="${row.frame_count - 1}" value="0" aria-label="${tr('节目进度', 'Programme timeline')}">
+        </div>
+
+        <div class="motion-bar">
+          <div class="motion-bar-left">
+            <button class="motion-icon-btn motion-play-btn" type="button" data-action="play" aria-label="${tr('播放', 'Play')}" title="${tr('播放 / 暂停 (Space)', 'Play / Pause (Space)')}" disabled>${PLAYER_ICONS.play}</button>
+            <button class="motion-icon-btn" type="button" data-action="prev" aria-label="${tr('上一帧', 'Previous frame')}" title="${tr('上一帧 (←)', 'Previous frame (←)')}">${PLAYER_ICONS.prev}</button>
+            <button class="motion-icon-btn" type="button" data-action="next" aria-label="${tr('下一帧', 'Next frame')}" title="${tr('下一帧 (→)', 'Next frame (→)')}">${PLAYER_ICONS.next}</button>
+            <span class="motion-time"><output data-time>0:00.00</output> <span class="motion-time-sep">/</span> <span class="motion-duration">${fmtShort(row.duration_seconds)}</span></span>
+          </div>
+
+          <div class="motion-bar-right">
+            <div class="motion-views" role="group" aria-label="${tr('机位视角', 'Camera view')}">
+              ${views
+                .map(
+                  (v, i) =>
+                    `<button type="button" data-view="${v}" aria-pressed="${v === 'follow'}">${viewLabels[i]}</button>`
+                )
+                .join('')}
+            </div>
+            <button class="motion-text-btn" type="button" data-action="rate" aria-label="${tr('播放倍速', 'Playback speed')}" title="${tr('切换播放倍速', 'Cycle playback speed')}">1×</button>
+            <button class="motion-icon-btn" type="button" data-action="menu" aria-expanded="false" aria-label="${tr('显示图层与动作', 'Display & elements')}" title="${tr('显示图层与动作跳转', 'Display & elements')}">${PLAYER_ICONS.layers}</button>
+            <button class="motion-icon-btn" type="button" data-action="help" aria-expanded="false" aria-label="${tr('操作与快捷键说明', 'Controls & shortcuts')}" title="${tr('操作与快捷键说明 (?)', 'Controls & shortcuts (?)')}">${PLAYER_ICONS.help}</button>
+            ${
+              compact
+                ? ''
+                : `<button class="motion-icon-btn" type="button" data-action="share" aria-label="${tr('复制当前帧链接', 'Copy link to moment')}" title="${tr('复制当前帧链接', 'Copy link to moment')}">${PLAYER_ICONS.share}</button>`
+            }
+            <button class="motion-icon-btn" type="button" data-action="fullscreen" aria-label="${tr('全屏播放', 'Fullscreen')}" title="${tr('全屏 (F)', 'Fullscreen (F)')}">${PLAYER_ICONS.fsEnter}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="motion-share-fallback" data-share></div>
+    ${
+      compact
+        ? ''
+        : `<details class="motion-research"><summary data-i18n="researchSummary">${tr('研究数据与下载', 'Research data & downloads')}</summary><div data-analysis>${staticResearchLinks}</div></details>`
+    }
+  </section>`;
+}
+
+export function renderHome(catalog, lang, root, preloadBytes = 0) {
+  const tr = makeTr(lang);
+  const featured = catalog[0];
+  if (!featured) {
+    return `<div class="wrap empty-state"><h1>${tr('节目目录暂时无法读取', 'Programme catalog unavailable')}</h1></div>`;
+  }
+  return `<section class="wrap home-hero">
+    <div class="home-intro">
+      <div class="hero-copy">
+        <h1 class="database-home-title">RinkSpace · <wbr>${tr('花样滑冰赛事空间回放数据库', 'Figure Skating Spatial Replay Database')}</h1>
+        <p class="home-lead">${tr(
+          '基于单机位比赛转播重建统一三维冰场、逐帧人体姿态与双鞋刀轨迹，在浏览器中自由旋转与逐帧回看。',
+          'Reconstructing shared 3D rinks, frame-accurate body kinematics and twin skate trajectories from broadcast footage for interactive browser replay.'
+        )}</p>
+      </div>
+      <div class="hero-actions">
+        <a class="button primary" href="${esc(routeHref('/database', lang, root))}">${tr('进入比赛数据库', 'Enter the database')}${UI_ICONS.arrow}</a>
+      </div>
+    </div>
+    ${renderPlayerMarkup(featured, lang, { compact: true, root, preloadBytes })}
+    <div class="hero-caption">
+      <span data-home-caption>${tr('三维人体与双鞋刀空间回放', '3D body and skate spatial replay')}</span>
+      <a href="${esc(routeHref('/technical', lang, root))}" data-home-tech-link>${tr('了解技术路线', 'How it works')}</a>
+    </div>
+  </section>
+  <section class="wrap home-database">
+    <div class="section-heading">
+      <h2 data-home-list-title>${tr('可用回放', 'Available replays')}</h2>
+      <a class="text-link" href="${esc(routeHref('/database', lang, root))}" data-home-browse-link>${tr('查看数据库', 'Browse database')}</a>
+    </div>
+    ${catalog
+      .map(
+        r => `<a class="home-record" data-record-id="${esc(r.id)}" href="${esc(routeHref(`/program/${r.id}`, lang, root))}">
+          <div class="record-art"><img src="${esc(assetHref(r.poster, root))}" alt="" loading="lazy" decoding="async"></div>
+          <div class="home-record-copy"><small>${esc(r.event_name)}</small><h3>${esc(r.title[lang])}</h3><p>${tr('人体 · 骨架 · 鞋刀', 'Body · Skeleton · Skates')}</p></div>
+          <div class="record-stat"><span>${tr('时长', 'Duration')}</span><strong>${fmtTime(r.duration_seconds)}</strong></div>
+          <span class="record-open">${tr('打开回放', 'Open replay')}</span>
+        </a>`
+      )
+      .join('')}
+  </section>`;
+}
+
+export function renderDatabaseRecords(rows, lang, root) {
+  const tr = makeTr(lang);
+  if (!rows.length) {
+    return `<p class="empty-state">${tr('没有匹配的节目', 'No matching programmes')}</p>`;
+  }
+  return rows
+    .map(
+      row => `<article class="motion-record">
+        <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.poster, root))}" alt="${esc(row.title[lang])}" loading="lazy" decoding="async"></a>
+        <div>
+          <small>${esc(row.event_name)} · ${esc(row.country)}</small>
+          <h2><a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${esc(row.title[lang])}</a></h2>
+          <p>${esc(row.category[lang])} · ${fmtTime(row.duration_seconds)}</p>
+        </div>
+        <div class="motion-record-actions">
+          <button class="button secondary" type="button" data-preview="${esc(row.id)}">${tr('在此回放', 'Preview here')}</button>
+          <a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${tr('节目详情', 'Programme details')}</a>
+        </div>
+      </article>`
+    )
+    .join('');
+}
+
+export function renderDatabasePage(catalog, lang, root, state = { q: '', type: 'all' }) {
+  const tr = makeTr(lang);
+  const q = (state.q || '').trim().toLowerCase();
+  const type = state.type || 'all';
+  const rows = catalog.filter(row => {
+    const terms = [row.id, row.athlete_name, row.event_name, ...Object.values(row.title), ...row.tags];
+    return (type === 'all' || type === row.data_kind) && terms.join(' ').toLowerCase().includes(q);
+  });
+  return `<div class="wrap database-page">
+    <div class="page-heading">
+      <div><h1>${tr('比赛数据库', 'Competition database')}</h1></div>
+      <div class="database-total"><strong>${catalog.length}</strong><span>${tr('节目', 'Programmes')}</span></div>
+    </div>
+    <div class="database-layout">
+      <aside class="database-sidebar">
+        <h2>${tr('数据类型', 'Data type')}</h2>
+        <div class="filter-buttons">
+          ${[
+            ['all', tr('全部记录', 'All records')],
+            ['reconstruction', tr('比赛重建', 'Reconstructions')],
+          ]
+            .map(([filterType, label]) => {
+              const active = filterType === type;
+              const count = catalog.filter(r => filterType === 'all' || r.data_kind === filterType).length;
+              return `<button type="button" data-filter="${filterType}"${active ? ' class="active"' : ''} aria-pressed="${active}"><span>${label}</span><b>${count}</b></button>`;
+            })
+            .join('')}
+        </div>
+      </aside>
+      <section class="database-results">
+        <div class="search-toolbar">
+          <label class="search-field">${UI_ICONS.search}<input id="database-search" type="search" value="${esc(state.q || '')}" placeholder="${tr('搜索赛事、选手或节目…', 'Search event, athlete or programme…')}" aria-label="${tr('搜索数据库', 'Search database')}"><kbd>/</kbd></label>
+          <button id="reset-search" type="button" class="icon-button" aria-label="${tr('清除筛选', 'Clear filters')}">${UI_ICONS.reset}</button>
+        </div>
+        <div class="results-heading"><span id="result-count" aria-live="polite">${tr(`${rows.length} 条记录`, `${rows.length} record(s)`)}</span></div>
+        <div id="database-records">${renderDatabaseRecords(rows, lang, root)}</div>
+        <div id="database-preview"></div>
+      </section>
+    </div>
+  </div>`;
+}
+
+export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null } = {}) {
+  const tr = makeTr(lang);
+  const shownVersion = version || row.version;
+  return `<article class="wrap replay-page" data-program-article="${esc(row.id)}">
+    <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}" data-crumb-db>${tr('比赛数据库', 'Database')}</a><span>/</span><span>${esc(row.event_name)}</span></div>
+    <h1 data-program-title>${esc(row.title[lang])}</h1>
+    <p class="motion-subtitle" data-program-subtitle>${esc(row.event_name)} · ${esc(row.category[lang])} · ${fmtTime(row.duration_seconds)}</p>
+    ${renderPlayerMarkup(row, lang, { compact: false, root, preloadBytes, downloads })}
+    <section class="motion-note">
+      <details class="motion-note-drawer">
+        <summary data-note-summary>${tr('重建说明与资料来源', 'Reconstruction notes & source')}</summary>
+        <p data-note-body>${esc(row.note[lang])}</p>
+        <p data-note-meta>${tr('结果版本', 'Result version')} <code>${esc(shownVersion)}</code> · ${tr('原片起点', 'Source start')} ${fmtTime(row.source_start, true)} · <a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${tr('观看原片', 'Source video')}</a></p>
+      </details>
+    </section>
+  </article>`;
+}
+
+export function renderSyntheticDemoPage(lang, root) {
+  const tr = makeTr(lang);
+  const badge = `<span class="badge"><span></span>${tr('合成演示', 'SYNTHETIC DEMO')}</span>`;
+  return `<div class="wrap replay-page">
+    <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}">${tr('比赛数据库', 'Database')}</a><span>/</span><span>${tr('合成演示', 'Synthetic demo')}</span></div>
+    <div class="replay-heading">
+      <div>
+        <div class="title-with-badge"><h1>${tr('空间回放示例', 'Spatial replay demo')}</h1>${badge}</div>
+        <p>${tr('程序生成轨迹与示意人体 · 不对应真实选手或赛事', 'Generated trajectory and illustrative figure · No real athlete or event')}</p>
+      </div>
+      <button class="button secondary small" type="button" id="share-moment">${UI_ICONS.share}${tr('分享此刻', 'Share moment')}</button>
+    </div>
+    <div id="share-fallback"></div>
+    <div class="replay-layout">
+      <section id="player" class="player" tabindex="0" aria-label="${tr('空间回放器，空格播放，左右方向键逐帧', 'Spatial replay. Space to play, arrow keys to step.')}">
+        <div class="player-toolbar">
+          <div class="camera-buttons" aria-label="${tr('视角', 'Camera view')}">
+            ${[
+              ['perspective', tr('自由视角', 'Orbit')],
+              ['top', tr('俯视', 'Top')],
+              ['follow', tr('跟随', 'Follow')],
+            ]
+              .map(
+                ([value, label]) =>
+                  `<button type="button" data-camera="${value}" class="${value === 'perspective' ? 'active' : ''}" aria-pressed="${value === 'perspective'}">${label}</button>`
+              )
+              .join('')}
+          </div>
+          <button class="icon-button" type="button" id="reset-camera" aria-label="${tr('重置视角', 'Reset camera')}" title="${tr('重置视角', 'Reset camera')}">${UI_ICONS.reset}</button>
+        </div>
+        <div class="program-canvas-wrap">
+          <canvas id="program-canvas" tabindex="0" aria-label="${tr('合成冰场回放，可拖动旋转，聚焦后滚轮缩放', 'Synthetic rink replay. Drag to orbit; scroll while focused to zoom.')}"></canvas>
+          <div id="quality-overlay" class="quality-overlay"><span></span>${tr('缺测区间 · 当前帧无位置数据', 'Missing interval · No position for this frame')}</div>
+          <div class="canvas-hint">${tr('拖动旋转 · 双击复位', 'Drag to orbit · Double-click to reset')}</div>
+        </div>
+        <div class="timeline-area">
+          <div class="timeline-track">
+            <div class="timeline-fill" id="timeline-fill"></div>
+            <div class="timeline-gap" title="${tr('28–31 秒缺测', 'Missing: 28–31 seconds')}"></div>
+            <input id="timeline" type="range" min="0" max="4499" value="600" step="1" aria-label="${tr('回放时间轴', 'Replay timeline')}">
+          </div>
+          <div class="timeline-ticks">${[0, 15, 30, 45, 60, 75, 90].map(s => `<span>${fmtTime(s)}</span>`).join('')}</div>
+          <div class="playback-controls">
+            <div class="transport">
+              <button class="icon-button frame-button" type="button" id="frame-prev" aria-label="${tr('上一帧', 'Previous frame')}">${UI_ICONS.prev}</button>
+              <button class="play-button" type="button" id="play-toggle" aria-label="${tr('播放', 'Play')}">${UI_ICONS.play}</button>
+              <button class="icon-button frame-button" type="button" id="frame-next" aria-label="${tr('下一帧', 'Next frame')}">${UI_ICONS.next}</button>
+              <span class="playback-time"><strong id="program-time" class="mono">00:12.00</strong><span class="mono"> / 01:30</span></span>
+            </div>
+            <div class="playback-right">
+              <span class="frame-counter">${tr('帧', 'FRAME')} <b id="metric-frame" class="mono">600</b></span>
+              <select id="play-speed" aria-label="${tr('播放速度', 'Playback speed')}">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside class="replay-sidebar">
+        <div class="sidebar-section">
+          <h2>${tr('显示图层', 'Display layers')}</h2>
+          <div class="layer-controls">
+            ${[
+              ['trajectory', tr('完整轨迹', 'Full trajectory')],
+              ['trail', tr('运动尾迹', 'Motion trail')],
+              ['body', tr('示意人体', 'Illustrative figure')],
+              ['grid', tr('冰场网格', 'Rink grid')],
+            ]
+              .map(
+                ([key, label]) =>
+                  `<label><span>${label}</span><input type="checkbox" data-layer="${key}" checked><span class="toggle" aria-hidden="true"></span></label>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <div class="sidebar-section sample-section">
+          <div class="sidebar-title"><h2>${tr('演示数据', 'Demo data')}</h2><span class="version">v0.1</span></div>
+          <dl class="sample-metadata">
+            <div><dt>${tr('时长', 'Duration')}</dt><dd>90 s</dd></div>
+            <div><dt>${tr('采样率', 'Sampling')}</dt><dd>50 fps</dd></div>
+            <div><dt>${tr('总帧数', 'Frames')}</dt><dd>4,500</dd></div>
+          </dl>
+          <button class="gap-jump" type="button" data-seek="28"><span class="gap-square"></span><span>${tr('缺测区间', 'Missing interval')}<strong>00:28 — 00:31</strong></span>${UI_ICONS.chevron}</button>
+        </div>
+        <div class="sidebar-section export-section">
+          <h2>${tr('导出演示数据', 'Export demo data')}</h2>
+          <div class="export-actions">
+            <button type="button" id="download-json">${UI_ICONS.download}JSON</button>
+            <button type="button" id="download-csv">${UI_ICONS.download}CSV</button>
+          </div>
+          <p>${tr('仅供界面测试，保留合成标记与缺测空值。', 'For interface testing. Synthetic labels and missing values are preserved.')}</p>
+        </div>
+      </aside>
+    </div>
+    <div class="replay-bottom">
+      <details class="frame-details">
+        <summary><span>${tr('当前帧数据', 'Current-frame data')}</span><span class="synthetic-inline">${tr('合成值 · 非实测', 'SYNTHETIC · NOT MEASURED')} <b>+</b></span></summary>
+        <div class="frame-metrics">
+          <div><span>${tr('状态', 'STATUS')}</span><strong id="metric-status">${tr('合成', 'synthetic')}</strong></div>
+          <div><span>X / m</span><strong id="metric-x" class="mono">—</strong></div>
+          <div><span>Y / m</span><strong id="metric-y" class="mono">—</strong></div>
+          <div><span>${tr('速度', 'SPEED')} / m·s⁻¹</span><strong id="metric-speed" class="mono">—</strong></div>
+        </div>
+        <p>${tr('位置为合成根节点的冰面投影，不是人体质心；数值不用于选手表现评价。', 'Position is a synthetic root-point projection, not body centre of mass. Values do not assess athlete performance.')}</p>
+      </details>
+      <div class="replay-help">
+        <span><kbd>Space</kbd> ${tr('播放 / 暂停', 'Play / pause')} <kbd>←</kbd><kbd>→</kbd> ${tr('逐帧', 'Frame step')}</span>
+        <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术与数据说明', 'Technical & data notes')} ↗</a>
+      </div>
+    </div>
+  </div>`;
+}
