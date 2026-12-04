@@ -26,9 +26,9 @@
       "num": 50,
       "den": 1
     },
-    "version": "f7bd3655cea0",
-    "manifest": "./programs/okada-mei-ankara-2026-sp/f7bd3655cea0/manifest.json",
-    "poster": "./programs/okada-mei-ankara-2026-sp/f7bd3655cea0/poster.webp",
+    "version": "a2257c1ca4c2",
+    "manifest": "./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json",
+    "poster": "./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp",
     "country": "JPN",
     "category": {
       "zh": "青年组女子单人滑",
@@ -37,8 +37,8 @@
     "source_start": 22.12,
     "source_url": "https://www.youtube.com/watch?v=O6j8L8TmfKo",
     "note": {
-      "zh": "RinkSpace 于 2026 年 11 月 23 日指定的暂定重建，覆盖全部九个镜头。单机位深度、尺度和真实接冰仍待独立验证。原片 1:42.58 与 3:05.74 有膝姿异常，3Lz 的腕部也有局部偏差。",
-      "en": "Provisional reconstruction designated on 23 November 2026 across all nine shots. Single-view depth, scale and ice contact await independent validation. Known errors affect knee poses at source 1:42.58 and 3:05.74 and the wrist during the 3Lz."
+      "zh": "RinkSpace 于 2026 年 12 月 3 日指定的暂定最终版（a2257c1c），覆盖全部九个镜头。单机位深度、尺度、真实接冰与受力仍待独立验证。原片 00:50.120 附近 3T 落冰左膝瞬变、01:31.920 抓脚与 01:47.540 扶髋局部穿模，以及 03:02 附近抓脚深度仍有剩余偏差。",
+      "en": "Provisional final reconstruction (a2257c1c) designated on 3 December 2026 across all nine shots. Single-view depth, scale, true ice contact and forces await independent validation. Known residual issues include a left-knee transient on the 3T landing near 0:50.12, local mesh overlap at 1:31.92 and 1:47.54, and late catch-foot depth near 3:02."
     }
   }
 ]

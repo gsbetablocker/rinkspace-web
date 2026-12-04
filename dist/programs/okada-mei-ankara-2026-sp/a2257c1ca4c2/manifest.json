@@ -1,14 +1,16 @@
 {
   "schema": "rinkspace.web-replay.v1",
   "programme": "okada-mei-ankara-2026-sp",
-  "version": "f7bd3655cea0",
-  "source_result_sha256": "05270d4d189cb3652d78d67e23a7bd1222934cab306f95f0687f8ba2a121e831",
-  "parameter_sha256": "f7bd3655cea089ac748b99c6dcd5582324e31bba0090da70531c6d31db073a6e",
+  "version": "a2257c1ca4c2",
+  "source_result_sha256": "f644cdfd56b1eae04a7a959141cae98284fc024d164442c3a21d7bedda6cf596",
+  "parameter_sha256": "a2257c1ca4c2dcbd83f8a5fbf3b9685f11f7e904135a4f676118317f50e860ed",
   "scene_sha256": "e23d7c0fc0b0af7e69d3691ce2726537b9655b08c822b8feb94b26a752e6a050",
   "camera_sha256": "45f4e8541dc93eca57aea440a79d2afe4f8769ba6aeb9ce7be5992fc3060a174",
   "status": "provisional_reconstruction",
   "metric_scale_verified": false,
   "accuracy_accepted": false,
+  "trajectory_reference": "com",
+  "com_mass_model": "complete shaped body segment volume proxy plus rigid shoes; not measured subject mass",
   "clock": {
     "first_pts": 283136,
     "last_pts": 2415104,
@@ -119,31 +121,38 @@
   "elements": [
     {
       "label": "3F+3T",
-      "frame": 1253
+      "frame": 1253,
+      "end_frame": 1460
     },
     {
       "label": "2A",
-      "frame": 2770
+      "frame": 2770,
+      "end_frame": 2860
     },
     {
       "label": "FCSp4",
-      "frame": 2935
+      "frame": 2935,
+      "end_frame": 3540
     },
     {
       "label": "3Lz",
-      "frame": 4735
+      "frame": 4735,
+      "end_frame": 4855
     },
     {
       "label": "StSq4",
-      "frame": 4855
+      "frame": 4855,
+      "end_frame": 6665
     },
     {
       "label": "LSp4",
-      "frame": 6665
+      "frame": 6665,
+      "end_frame": 7180
     },
     {
       "label": "CCoSp4",
-      "frame": 7485
+      "frame": 7485,
+      "end_frame": 8156
     }
   ],
   "flags": {
@@ -1136,25 +1145,25 @@
     ]
   },
   "replay": {
-    "path": "replay.c3a090c7f410.glb",
-    "bytes": 3759740,
-    "sha256": "c3a090c7f4100f1610cf06416180ee441aad2cfddca77a107113f44d31bfc8bb"
+    "path": "replay.7fbbe3659ed2.glb",
+    "bytes": 3922592,
+    "sha256": "7fbbe3659ed2a1e5f13de77b678bfc8b315076ef5d64cfb9b0cb5c5e443144c7"
   },
   "rink": {
-    "path": "rink.ae2b188f0873.glb",
-    "bytes": 156240,
-    "sha256": "ae2b188f087317d8e902293d44a8b4e540f50adb18ead99f6aa0079ac8ad6017"
+    "path": "rink.a80a47565283.glb",
+    "bytes": 163888,
+    "sha256": "a80a4756528331164d97a06f798bb02636ebcce9afebcc61b82f36aca77fc191"
   },
   "poster": "poster.webp",
   "source_url": "https://www.youtube.com/watch?v=O6j8L8TmfKo",
   "analysis": {
-    "path": "analysis.ac52895d91bb.bin",
-    "bytes": 2798544,
-    "sha256": "ac52895d91bb2190fa945c7808c4bd2c6e87e82a7881cfcd3747ed1011f9bf70",
+    "path": "analysis.c143ebc9536f.bin",
+    "bytes": 2898492,
+    "sha256": "c143ebc9536facb3f7d96e3868c5ee0f8e9d7815e40f22ec5f614d9794123852",
     "dtype": "float32-le",
     "shape": [
       8329,
-      28,
+      29,
       3
     ],
     "points": [
@@ -1185,7 +1194,8 @@
       "left_runner_front",
       "right_runner_rear",
       "right_runner_mid",
-      "right_runner_front"
+      "right_runner_front",
+      "model_com"
     ]
   }
 }
