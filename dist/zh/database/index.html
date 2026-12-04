@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh" data-root="../../" data-route="/database" data-page="other">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="description" content="按选手、赛事或节目检索 RinkSpace 花样滑冰三维空间重建记录，支持页面内快速预览与逐帧坐标下载。">
+  <meta name="robots" content="noindex,nofollow">
+  <title>比赛数据库 — RinkSpace | RinkScience Lab</title>
+  <link rel="canonical" href="https://rinksciencelab.org/zh/database/">
+  <link rel="alternate" hreflang="en" href="https://rinksciencelab.org/database/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/database/">
+  <link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/database/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RinkSpace · RinkScience Lab">
+  <meta property="og:title" content="比赛数据库 — RinkSpace | RinkScience Lab">
+  <meta property="og:description" content="按选手、赛事或节目检索 RinkSpace 花样滑冰三维空间重建记录，支持页面内快速预览与逐帧坐标下载。">
+  <meta property="og:url" content="https://rinksciencelab.org/zh/database/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="比赛数据库 — RinkSpace | RinkScience Lab">
+  <meta name="twitter:description" content="按选手、赛事或节目检索 RinkSpace 花样滑冰三维空间重建记录，支持页面内快速预览与逐帧坐标下载。">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261204p5">
+  <link rel="stylesheet" href="../../assets/replay.css?v=20261204p5">
+  <noscript><style>.search-toolbar,[data-preview]{display:none!important}</style></noscript>
+</head>
+<body data-page="other">
+  <a class="skip-link" href="#main">跳转到主要内容</a>
+  <header id="site-header"><div class="wrap nav-row">
+    <a class="brand" href="../../zh/" aria-label="RinkScience Lab 首页">
+      <span><span class="brand-rink">Rink</span>Science <span class="brand-lab">Lab</span><small lang="la">Scientia in Glacie</small></span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="../../zh/">首页</a><a href="../../zh/database/" class="active" aria-current="page">比赛数据库</a><a href="../../zh/technical/">技术</a><a href="../../zh/about/">关于</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="语言切换">
+    <a class="lang-opt" href="../../database/" hreflang="en" lang="en" data-lang-switch="en">EN</a><span class="lang-opt active" aria-current="true">中文</span>
+  </div>
+      <a class="header-cta" href="../../zh/database/">进入数据库<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="展开导航"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div></header>
+  <main id="main" tabindex="-1" data-prerendered="true"><div class="wrap database-page">
+    <div class="page-heading">
+      <div><h1>比赛数据库</h1></div>
+      <div class="database-total"><strong>1</strong><span>节目</span></div>
+    </div>
+    <div class="database-layout">
+      <aside class="database-sidebar">
+        <h2>数据类型</h2>
+        <div class="filter-buttons">
+          <button type="button" data-filter="all" class="active" aria-pressed="true"><span>全部记录</span><b>1</b></button><button type="button" data-filter="reconstruction" aria-pressed="false"><span>比赛重建</span><b>1</b></button>
+        </div>
+      </aside>
+      <section class="database-results">
+        <div class="search-toolbar">
+          <label class="search-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="database-search" type="search" value="" placeholder="搜索赛事、选手或节目…" aria-label="搜索数据库"><kbd>/</kbd></label>
+          <button id="reset-search" type="button" class="icon-button" aria-label="清除筛选"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+        </div>
+        <div class="results-heading"><span id="result-count" aria-live="polite">1 条记录</span></div>
+        <div id="database-records"><article class="motion-record">
+        <a class="motion-cover" href="../../zh/program/okada-mei-ankara-2026-sp/"><img src="../../programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp" alt="冈田芽衣 · 女子短节目" loading="lazy" decoding="async"></a>
+        <div>
+          <small>Ankara 2026 · JPN</small>
+          <h2><a href="../../zh/program/okada-mei-ankara-2026-sp/">冈田芽衣 · 女子短节目</a></h2>
+          <p>青年组女子单人滑 · 02:46</p>
+        </div>
+        <div class="motion-record-actions">
+          <button class="button secondary" type="button" data-preview="okada-mei-ankara-2026-sp">在此回放</button>
+          <a href="../../zh/program/okada-mei-ankara-2026-sp/">节目详情</a>
+        </div>
+      </article></div>
+        <div id="database-preview"></div>
+      </section>
+    </div>
+  </div></main>
+  <footer id="site-footer"><div class="wrap footer-row">
+    <a href="../../zh/" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
+    <div class="footer-links">
+      <a href="../../zh/technical/">技术与数据说明</a>
+      <a href="../../zh/about/">关于研究室</a>
+      <span>© 2026</span>
+    </div>
+  </div></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="application/json" id="rinkspace-bootstrap">{"catalog":[{"id":"okada-mei-ankara-2026-sp","data_kind":"reconstruction","title":{"zh":"冈田芽衣 · 女子短节目","en":"Mei Okada · Women’s Short Program"},"description":{"zh":"2026 安卡拉青年组女子短节目，逐帧人体与双鞋刀重建。","en":"Junior women’s short program in Ankara, 2026. Reconstructed body and both skates."},"athlete_name":"Mei Okada","event_name":"Ankara 2026","tags":["冈田芽衣","岡田芽衣","安卡拉","JPN","ISU Junior Grand Prix","short program"],"duration_seconds":166.58,"frame_count":8329,"fps":{"num":50,"den":1},"version":"a2257c1ca4c2","manifest":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json","poster":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp","country":"JPN","category":{"zh":"青年组女子单人滑","en":"Junior women’s singles"},"source_start":22.12,"source_url":"https://www.youtube.com/watch?v=O6j8L8TmfKo","note":{"zh":"RinkSpace 于 2026 年 12 月 3 日指定的暂定最终版（a2257c1c），覆盖全部九个镜头。单机位深度、尺度、真实接冰与受力仍待独立验证。原片 00:50.120 附近 3T 落冰左膝瞬变、01:31.920 抓脚与 01:47.540 扶髋局部穿模，以及 03:02 附近抓脚深度仍有剩余偏差。","en":"Provisional final reconstruction (a2257c1c) designated on 3 December 2026 across all nine shots. Single-view depth, scale, true ice contact and forces await independent validation. Known residual issues include a left-knee transient on the 3T landing near 0:50.12, local mesh overlap at 1:31.92 and 1:47.54, and late catch-foot depth near 3:02."}}],"preload":{"okada-mei-ankara-2026-sp":{"version":"a2257c1ca4c2","manifestRel":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json","replay":{"path":"replay.7fbbe3659ed2.glb","bytes":3922592,"sha256":"7fbbe3659ed2a1e5f13de77b678bfc8b315076ef5d64cfb9b0cb5c5e443144c7"},"rink":{"path":"rink.a80a47565283.glb","bytes":163888,"sha256":"a80a4756528331164d97a06f798bb02636ebcce9afebcc61b82f36aca77fc191"},"totalBytes":4086480,"downloads":{"manifest":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json","replay":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/replay.7fbbe3659ed2.glb","analysis":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/analysis.c143ebc9536f.bin"}}}}</script>
+  <script type="module" src="../../assets/app.js?v=20261204p5"></script>
+</body>
+</html>

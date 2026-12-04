@@ -1,0 +1,370 @@
+/**
+ * Zero-dependency build-time Static Site Generator (SSG) for RinkSpace.
+ * Prerenders English (/) and Chinese (/zh/) routes from shared UI templates
+ * and dist/data/catalog.json while preserving relative paths for subpaths
+ * and emitting absolute canonical/hreflang/Open Graph tags for production.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  ASSET_VERSION,
+  PLAYER_BUNDLE_VERSION,
+  SITE_DEFAULT_ORIGIN,
+  assetHref,
+  esc,
+  makeTr,
+  pageMeta,
+  renderDatabasePage,
+  renderFooter,
+  renderHeader,
+  renderHome,
+  renderProgramPage,
+  renderSyntheticDemoPage,
+  rootPrefixFor,
+  routeHref,
+  routeToRelPath,
+  skipLinkText,
+} from '../dist/assets/site-ui.js';
+import { renderEditorial } from '../dist/assets/content.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.resolve(__dirname, '../dist');
+const SITE_ORIGIN = (process.env.SITE_URL ?? SITE_DEFAULT_ORIGIN).replace(/\/+$/, '');
+const ROBOTS_META = process.env.SITE_INDEXABLE === '1' ? 'index,follow' : 'noindex,nofollow';
+
+const safeJson = obj => JSON.stringify(obj).replace(/</g, '\\u003c');
+
+const ROOT_LANG_REDIRECT_SCRIPT = `(function(){var h=location.hash;if(h&&h.indexOf('#/')===0)return;var q=new URLSearchParams(location.search),ql=q.get('lang');if(ql==='en'||ql==='zh'){try{localStorage.setItem('rinkscience-language',ql);}catch(e){}q.delete('lang');var s=q.toString();if(ql==='zh'){location.replace('./zh/'+(s?'?'+s:'')+h);return;}history.replaceState(null,'',location.pathname+(s?'?'+s:'')+h);return;}var ref='';try{if(document.referrer){var u=new URL(document.referrer);if(u.origin===location.origin)ref=u.pathname;}}catch(e){}if(/\\/zh(\\/|$)/.test(ref)){try{localStorage.setItem('rinkscience-language','en');}catch(e){}return;}var saved=null;try{saved=localStorage.getItem('rinkscience-language');}catch(e){}if(saved==='en')return;if(saved==='zh'){location.replace('./zh/'+location.search+h);return;}var langs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<langs.length;i++){var code=String(langs[i]||'').toLowerCase();if(/^zh(\\b|-|_)/.test(code)){location.replace('./zh/'+location.search+h);return;}if(/^en(\\b|-|_)/.test(code))return;}})();`;
+
+function buildHeadTags({
+  route,
+  lang,
+  root,
+  meta,
+  defaultOgImage,
+  includeReplayCss,
+  preloadPoster,
+  preloadPlayerBundle,
+  includeRootRedirect,
+  noscriptStyle,
+}) {
+  const htmlOrigin = SITE_ORIGIN;
+  const enAbs = htmlOrigin ? `${htmlOrigin}/${routeToRelPath(route, 'en')}` : '';
+  const zhAbs = htmlOrigin ? `${htmlOrigin}/${routeToRelPath(route, 'zh')}` : '';
+  const canonicalAbs = lang === 'zh' ? zhAbs : enAbs;
+  const ogImgPath = String(meta.ogImage || defaultOgImage || '').replace(/^\.\//, '');
+  const ogImgAbs = htmlOrigin && ogImgPath ? `${htmlOrigin}/${ogImgPath}` : '';
+
+  const lines = [
+    '  <meta charset="UTF-8">',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+    '  <meta name="theme-color" content="#f7f9fc">',
+    `  <meta name="description" content="${esc(meta.description)}">`,
+    `  <meta name="robots" content="${esc(ROBOTS_META)}">`,
+    `  <title>${esc(meta.title)}</title>`,
+  ];
+
+  if (includeRootRedirect) {
+    lines.push(`  <script>${ROOT_LANG_REDIRECT_SCRIPT}</script>`);
+  }
+
+  if (htmlOrigin) {
+    lines.push(`  <link rel="canonical" href="${esc(canonicalAbs)}">`);
+    lines.push(`  <link rel="alternate" hreflang="en" href="${esc(enAbs)}">`);
+    lines.push(`  <link rel="alternate" hreflang="zh-Hans" href="${esc(zhAbs)}">`);
+    lines.push(`  <link rel="alternate" hreflang="x-default" href="${esc(enAbs)}">`);
+    lines.push('  <meta property="og:type" content="website">');
+    lines.push('  <meta property="og:site_name" content="RinkSpace · RinkScience Lab">');
+    lines.push(`  <meta property="og:title" content="${esc(meta.title)}">`);
+    lines.push(`  <meta property="og:description" content="${esc(meta.description)}">`);
+    lines.push(`  <meta property="og:url" content="${esc(canonicalAbs)}">`);
+    lines.push(`  <meta property="og:locale" content="${lang === 'zh' ? 'zh_CN' : 'en_US'}">`);
+    lines.push(`  <meta property="og:locale:alternate" content="${lang === 'zh' ? 'en_US' : 'zh_CN'}">`);
+    if (ogImgAbs) {
+      lines.push(`  <meta property="og:image" content="${esc(ogImgAbs)}">`);
+    }
+    lines.push('  <meta name="twitter:card" content="summary_large_image">');
+    lines.push(`  <meta name="twitter:title" content="${esc(meta.title)}">`);
+    lines.push(`  <meta name="twitter:description" content="${esc(meta.description)}">`);
+    if (ogImgAbs) {
+      lines.push(`  <meta name="twitter:image" content="${esc(ogImgAbs)}">`);
+    }
+  }
+
+  lines.push(`  <link rel="icon" type="image/svg+xml" href="${esc(assetHref('assets/favicon.svg', root))}">`);
+  if (preloadPoster) {
+    lines.push(
+      `  <link rel="preload" as="image" href="${esc(assetHref(preloadPoster, root))}" fetchpriority="high">`
+    );
+  }
+  if (preloadPlayerBundle) {
+    lines.push(
+      `  <link rel="modulepreload" href="${esc(assetHref(`assets/replay-scene.min.js?v=${PLAYER_BUNDLE_VERSION}`, root))}">`
+    );
+  }
+  lines.push(`  <link rel="stylesheet" href="${esc(assetHref(`assets/style.css?v=${ASSET_VERSION}`, root))}">`);
+  if (includeReplayCss) {
+    lines.push(`  <link rel="stylesheet" href="${esc(assetHref(`assets/replay.css?v=${ASSET_VERSION}`, root))}">`);
+  }
+  if (noscriptStyle) {
+    lines.push(`  <noscript><style>${noscriptStyle}</style></noscript>`);
+  }
+  return lines.join('\n');
+}
+
+function buildDocument({
+  route,
+  pageType,
+  lang,
+  bodyHtml,
+  meta,
+  defaultOgImage,
+  includeReplayCss = false,
+  preloadPoster = null,
+  preloadPlayerBundle = false,
+  includeRootRedirect = false,
+  bootstrap = null,
+  scriptKind = 'app',
+  noscriptStyle = '',
+}) {
+  const root = rootPrefixFor(route, lang);
+  const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
+  const head = buildHeadTags({
+    route,
+    lang,
+    root,
+    meta,
+    defaultOgImage,
+    includeReplayCss,
+    preloadPoster,
+    preloadPlayerBundle,
+    includeRootRedirect,
+    noscriptStyle,
+  });
+
+  const scriptFile = scriptKind === 'nav' ? `assets/nav.js?v=${ASSET_VERSION}` : `assets/app.js?v=${ASSET_VERSION}`;
+  const bootstrapTag = bootstrap
+    ? `\n  <script type="application/json" id="rinkspace-bootstrap">${safeJson(bootstrap)}</script>`
+    : '';
+
+  return `<!doctype html>
+<html lang="${htmlLang}" data-lang="${lang}" data-root="${esc(root)}" data-route="${esc(route)}" data-page="${esc(pageType)}">
+<head>
+${head}
+</head>
+<body data-page="${esc(pageType)}">
+  <a class="skip-link" href="#main">${esc(skipLinkText(lang))}</a>
+  <header id="site-header">${renderHeader(route, lang, root)}</header>
+  <main id="main" tabindex="-1" data-prerendered="true">${bodyHtml}</main>
+  <footer id="site-footer">${renderFooter(lang, root)}</footer>
+  <div id="toast" role="status" aria-live="polite"></div>${bootstrapTag}
+  <script type="module" src="${esc(assetHref(scriptFile, root))}"></script>
+</body>
+</html>
+`;
+}
+
+function build404Document() {
+  const enHome = SITE_ORIGIN ? `${SITE_ORIGIN}/` : '/';
+  const zhHome = SITE_ORIGIN ? `${SITE_ORIGIN}/zh/` : '/zh/';
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="robots" content="noindex,nofollow">
+  <title>404 · Page Not Found — RinkSpace</title>
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#101d33;background:#f7f9fc}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    .card{max-width:560px;width:100%;background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:34px 30px;box-shadow:0 16px 40px -28px rgba(16,29,51,.25)}
+    .kicker{font:650 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.6px;color:#5d7490;margin-bottom:12px}
+    h1{margin:0 0 10px;font-size:28px;letter-spacing:-.7px;line-height:1.3}
+    p{margin:0 0 12px;color:#54677f;font-size:14.5px;line-height:1.75}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+    a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;text-decoration:none;font-size:13.5px;font-weight:600}
+    .primary{background:#175cff;color:#fff}
+    .primary:hover{background:#0749e8}
+    .secondary{background:#f4f8ff;color:#101d33;border:1px solid #d9e3f2}
+    .secondary:hover{border-color:#98b6ec;color:#175cff}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="kicker">404 / NOT FOUND · RINKSPACE</div>
+    <h1>Page not found</h1>
+    <p>The page you requested does not exist or has moved. Continue exploring 3D figure skating spatial replays from the English or Chinese entry.</p>
+    <p lang="zh-CN">未找到该页面，链接可能已迁移。请从英文或中文首页继续探索花样滑冰三维空间回放。</p>
+    <div class="actions">
+      <a class="primary" href="${esc(enHome)}">RinkSpace Home (EN)</a>
+      <a class="secondary" href="${esc(zhHome)}" hreflang="zh-Hans" lang="zh-CN">进入中文首页</a>
+    </div>
+  </main>
+</body>
+</html>
+`;
+}
+
+async function writePage(relDir, html) {
+  const outPath = relDir ? path.join(DIST_DIR, relDir, 'index.html') : path.join(DIST_DIR, 'index.html');
+  await mkdir(path.dirname(outPath), { recursive: true });
+  await writeFile(outPath, html, 'utf8');
+  return path.relative(DIST_DIR, outPath);
+}
+
+async function main() {
+  const catalogRaw = await readFile(path.join(DIST_DIR, 'data/catalog.json'), 'utf8');
+  const catalog = JSON.parse(catalogRaw);
+  const defaultOgImage = catalog[0]?.poster || '';
+
+  // Read each programme's manifest so preload byte sizes & static download paths stay exact.
+  const manifestInfo = new Map();
+  for (const row of catalog) {
+    const manifestRel = row.manifest.replace(/^\.\//, '');
+    const manifestDirRel = path.posix.dirname(manifestRel);
+    const manifestJson = JSON.parse(await readFile(path.join(DIST_DIR, manifestRel), 'utf8'));
+    manifestInfo.set(row.id, {
+      version: manifestJson.version,
+      manifestRel: './' + manifestRel,
+      replay: manifestJson.replay,
+      rink: manifestJson.rink,
+      totalBytes: (manifestJson.replay?.bytes || 0) + (manifestJson.rink?.bytes || 0),
+      downloads: {
+        manifest: './' + manifestRel,
+        replay: './' + path.posix.join(manifestDirRel, manifestJson.replay.path),
+        analysis: './' + path.posix.join(manifestDirRel, manifestJson.analysis.path),
+      },
+    });
+  }
+
+  const featured = catalog[0];
+  const featuredPreload = featured ? manifestInfo.get(featured.id) : null;
+  const generated = [];
+
+  for (const lang of ['en', 'zh']) {
+    // 1. Homepage: / and /zh/
+    {
+      const route = '/';
+      const root = rootPrefixFor(route, lang);
+      const html = buildDocument({
+        route,
+        pageType: 'home',
+        lang,
+        meta: pageMeta(route, lang),
+        defaultOgImage,
+        bodyHtml: renderHome(catalog, lang, root, featuredPreload?.totalBytes || 0),
+        includeReplayCss: true,
+        preloadPoster: featured?.poster || null,
+        preloadPlayerBundle: Boolean(featured),
+        includeRootRedirect: lang === 'en',
+        bootstrap: {
+          catalog,
+          preload: featured && featuredPreload ? { [featured.id]: featuredPreload } : {},
+        },
+        scriptKind: 'app',
+        noscriptStyle: '.motion-loader,.motion-chrome,.motion-hero-overlay{display:none!important}',
+      });
+      generated.push(await writePage(routeToRelPath(route, lang), html));
+    }
+
+    // 2. Database: /database/ and /zh/database/
+    {
+      const route = '/database';
+      const root = rootPrefixFor(route, lang);
+      const preloadMap = Object.fromEntries(manifestInfo.entries());
+      const html = buildDocument({
+        route,
+        pageType: 'other',
+        lang,
+        meta: pageMeta(route, lang),
+        defaultOgImage,
+        bodyHtml: renderDatabasePage(catalog, lang, root),
+        includeReplayCss: true,
+        bootstrap: { catalog, preload: preloadMap },
+        scriptKind: 'app',
+        noscriptStyle: '.search-toolbar,[data-preview]{display:none!important}',
+      });
+      generated.push(await writePage(routeToRelPath(route, lang), html));
+    }
+
+    // 3. Static editorial pages: /technical/, /about/ and /zh/ mirrors (zero 3D JS!)
+    for (const route of ['/technical', '/about']) {
+      const root = rootPrefixFor(route, lang);
+      const tr = makeTr(lang);
+      const bodyHtml = renderEditorial(route, tr, {
+        routeHref: r => routeHref(r, lang, root),
+        assetHref: p => assetHref(p, root),
+      });
+      const html = buildDocument({
+        route,
+        pageType: 'other',
+        lang,
+        meta: pageMeta(route, lang),
+        defaultOgImage,
+        bodyHtml,
+        includeReplayCss: false,
+        scriptKind: 'nav',
+      });
+      generated.push(await writePage(routeToRelPath(route, lang), html));
+    }
+
+    // 4. Programme pages: /program/<id>/ and /zh/program/<id>/
+    for (const row of catalog) {
+      const route = `/program/${row.id}`;
+      const root = rootPrefixFor(route, lang);
+      const info = manifestInfo.get(row.id);
+      const html = buildDocument({
+        route,
+        pageType: 'replay',
+        lang,
+        meta: pageMeta(route, lang, row),
+        defaultOgImage,
+        bodyHtml: renderProgramPage(row, lang, root, {
+          preloadBytes: info?.totalBytes || 0,
+          downloads: info?.downloads || null,
+        }),
+        includeReplayCss: true,
+        preloadPoster: row.poster,
+        preloadPlayerBundle: true,
+        bootstrap: {
+          catalog,
+          preload: info ? { [row.id]: info } : {},
+        },
+        scriptKind: 'app',
+        noscriptStyle: '.motion-loader,.motion-chrome,.motion-hero-overlay{display:none!important}',
+      });
+      generated.push(await writePage(routeToRelPath(route, lang), html));
+    }
+
+    // 5. Legacy synthetic demo route: /program/synthetic-study-001/ and /zh/ mirror
+    {
+      const route = '/program/synthetic-study-001';
+      const root = rootPrefixFor(route, lang);
+      const html = buildDocument({
+        route,
+        pageType: 'replay',
+        lang,
+        meta: pageMeta(route, lang),
+        defaultOgImage,
+        bodyHtml: renderSyntheticDemoPage(lang, root),
+        includeReplayCss: false,
+        bootstrap: { catalog },
+        scriptKind: 'app',
+      });
+      generated.push(await writePage(routeToRelPath(route, lang), html));
+    }
+  }
+
+  await writeFile(path.join(DIST_DIR, '404.html'), build404Document(), 'utf8');
+  generated.push('404.html');
+
+  console.log(`Generated ${generated.length} static HTML pages (origin: ${SITE_ORIGIN || 'relative-only'}, robots: ${ROBOTS_META}):`);
+  for (const file of generated) console.log(`  - dist/${file.replace(/\\/g, '/')}`);
+}
+
+main().catch(err => {
+  console.error(err);
+  process.exitCode = 1;
+});

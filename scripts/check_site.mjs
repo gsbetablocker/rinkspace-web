@@ -1,0 +1,153 @@
+/**
+ * Automated verifier for prerendered static pages in dist/.
+ * Validates i18n metadata, prerendered shells, zero 3D bloat on editorial pages,
+ * and ensures every relative href/src resolves to an actual file in dist/.
+ */
+import assert from 'node:assert/strict';
+import { access, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.resolve(__dirname, '../dist');
+const HAS_CJK = /[\u4e00-\u9fff]/;
+
+async function exists(filePath) {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function extractAttr(tag, name) {
+  const match = tag.match(new RegExp(`${name}="([^"]*)"`, 'i'));
+  return match ? match[1] : null;
+}
+
+async function checkRelativeRefs(html, pageFile) {
+  const pageDir = path.dirname(pageFile);
+  const refs = [];
+  const tagRe = /<(?:a|link|script|img)\b[^>]*>/gi;
+  for (const match of html.matchAll(tagRe)) {
+    const tag = match[0];
+    const rel = extractAttr(tag, 'rel');
+    if (rel === 'canonical' || rel === 'alternate') continue;
+    const raw = extractAttr(tag, 'href') ?? extractAttr(tag, 'src');
+    if (!raw) continue;
+    if (/^(?:https?:|mailto:|#|data:|javascript:)/i.test(raw)) continue;
+    const clean = raw.split(/[?#]/)[0];
+    if (!clean) continue;
+    refs.push(clean);
+  }
+
+  for (const ref of refs) {
+    const resolved = path.resolve(pageDir, ref);
+    assert.ok(
+      resolved === DIST_DIR || resolved.startsWith(DIST_DIR + path.sep),
+      `${path.relative(DIST_DIR, pageFile)}: ref "${ref}" escapes dist/`
+    );
+    const ok =
+      (await exists(resolved)) &&
+      ((await exists(path.join(resolved, 'index.html'))) || !ref.endsWith('/'));
+    const fileOk = ref.endsWith('/') ? await exists(path.join(resolved, 'index.html')) : await exists(resolved);
+    assert.ok(ok && fileOk, `${path.relative(DIST_DIR, pageFile)}: broken relative ref "${ref}" -> ${resolved}`);
+  }
+}
+
+async function main() {
+  const catalog = JSON.parse(await readFile(path.join(DIST_DIR, 'data/catalog.json'), 'utf8'));
+  const pages = [
+    { rel: 'index.html', lang: 'en', kind: 'player', hasRootRedirect: true },
+    { rel: 'zh/index.html', lang: 'zh', kind: 'player', hasRootRedirect: false },
+    { rel: 'database/index.html', lang: 'en', kind: 'database', hasRootRedirect: false },
+    { rel: 'zh/database/index.html', lang: 'zh', kind: 'database', hasRootRedirect: false },
+    { rel: 'technical/index.html', lang: 'en', kind: 'editorial', hasRootRedirect: false },
+    { rel: 'zh/technical/index.html', lang: 'zh', kind: 'editorial', hasRootRedirect: false },
+    { rel: 'about/index.html', lang: 'en', kind: 'editorial', hasRootRedirect: false },
+    { rel: 'zh/about/index.html', lang: 'zh', kind: 'editorial', hasRootRedirect: false },
+    { rel: 'program/synthetic-study-001/index.html', lang: 'en', kind: 'synthetic', hasRootRedirect: false },
+    { rel: 'zh/program/synthetic-study-001/index.html', lang: 'zh', kind: 'synthetic', hasRootRedirect: false },
+  ];
+
+  for (const row of catalog) {
+    pages.push({ rel: `program/${row.id}/index.html`, lang: 'en', kind: 'player', hasRootRedirect: false });
+    pages.push({ rel: `zh/program/${row.id}/index.html`, lang: 'zh', kind: 'player', hasRootRedirect: false });
+  }
+
+  for (const page of pages) {
+    const abs = path.join(DIST_DIR, page.rel);
+    assert.ok(await exists(abs), `Missing generated page dist/${page.rel}`);
+    const html = await readFile(abs, 'utf8');
+
+    const expectedHtmlLang = page.lang === 'zh' ? 'zh-CN' : 'en';
+    assert.match(html, new RegExp(`<html\\s+lang="${expectedHtmlLang}"[^>]*data-lang="${page.lang}"`), `${page.rel}: html lang mismatch`);
+
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1] || '';
+    const desc = html.match(/<meta\s+name="description"\s+content="([^"]+)"/)?.[1] || '';
+    const skip = html.match(/<a\s+class="skip-link"[^>]*>([^<]+)<\/a>/)?.[1] || '';
+
+    assert.ok(title.length > 5, `${page.rel}: missing title`);
+    assert.ok(desc.length > 20, `${page.rel}: missing description`);
+    assert.ok(skip.length > 4, `${page.rel}: missing skip-link`);
+
+    if (page.lang === 'en') {
+      assert.ok(!HAS_CJK.test(title), `${page.rel}: English title contains CJK: "${title}"`);
+      assert.ok(!HAS_CJK.test(desc), `${page.rel}: English description contains CJK: "${desc}"`);
+      assert.ok(!HAS_CJK.test(skip), `${page.rel}: English skip-link contains CJK: "${skip}"`);
+      assert.match(html, /property="og:locale"\s+content="en_US"/, `${page.rel}: missing og:locale en_US`);
+    } else {
+      assert.ok(HAS_CJK.test(title), `${page.rel}: Chinese title missing CJK: "${title}"`);
+      assert.ok(HAS_CJK.test(desc), `${page.rel}: Chinese description missing CJK: "${desc}"`);
+      assert.ok(HAS_CJK.test(skip), `${page.rel}: Chinese skip-link missing CJK: "${skip}"`);
+      assert.match(html, /property="og:locale"\s+content="zh_CN"/, `${page.rel}: missing og:locale zh_CN`);
+    }
+
+    assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/rinksciencelab\.org\//, `${page.rel}: missing canonical`);
+    assert.match(html, /rel="alternate"\s+hreflang="en"/, `${page.rel}: missing hreflang en`);
+    assert.match(html, /rel="alternate"\s+hreflang="zh-Hans"/, `${page.rel}: missing hreflang zh-Hans`);
+    assert.match(html, /rel="alternate"\s+hreflang="x-default"/, `${page.rel}: missing hreflang x-default`);
+
+    // Prerendered non-empty structural landmarks
+    const headerBody = html.match(/<header id="site-header">([\s\S]*?)<\/header>/)?.[1] || '';
+    const mainBody = html.match(/<main id="main"[^>]*>([\s\S]*?)<\/main>/)?.[1] || '';
+    const footerBody = html.match(/<footer id="site-footer">([\s\S]*?)<\/footer>/)?.[1] || '';
+    assert.ok(headerBody.includes('class="lang-switch"'), `${page.rel}: missing segmented lang-switch in header`);
+    assert.ok(mainBody.includes('<h1'), `${page.rel}: main missing prerendered h1`);
+    assert.ok(footerBody.includes('RinkScience Lab'), `${page.rel}: missing prerendered footer`);
+
+    if (page.hasRootRedirect) {
+      assert.ok(html.includes("location.replace('./zh/'"), `${page.rel}: missing root pre-paint redirect script`);
+    } else {
+      assert.ok(!html.includes("location.replace('./zh/'"), `${page.rel}: unexpected root redirect script`);
+    }
+
+    if (page.kind === 'editorial') {
+      assert.ok(html.includes('assets/nav.js'), `${page.rel}: editorial page should use lightweight nav.js`);
+      assert.ok(!html.includes('assets/app.js'), `${page.rel}: editorial page should not load app.js`);
+      assert.ok(!html.includes('replay-scene.min.js'), `${page.rel}: editorial page should not reference 3D engine`);
+      assert.ok(!html.includes('assets/replay.css'), `${page.rel}: editorial page should not load replay.css`);
+    }
+
+    if (page.kind === 'player') {
+      assert.match(html, /<link\s+rel="preload"\s+as="image"[^>]*poster\.webp/, `${page.rel}: missing poster preload`);
+      assert.match(html, /<link\s+rel="modulepreload"[^>]*replay-scene\.min\.js/, `${page.rel}: missing modulepreload`);
+      assert.ok(html.includes('data-loader-bar'), `${page.rel}: missing prerendered progress loader`);
+      assert.ok(html.includes('class="motion-noscript"'), `${page.rel}: missing localized noscript fallback`);
+      assert.ok(html.includes('id="rinkspace-bootstrap"'), `${page.rel}: missing inline bootstrap JSON`);
+    }
+
+    await checkRelativeRefs(html, abs);
+  }
+
+  const notFound = await readFile(path.join(DIST_DIR, '404.html'), 'utf8');
+  assert.ok(notFound.includes('Page not found') && HAS_CJK.test(notFound), '404.html should be bilingual');
+
+  console.log(`Site check passed: ${pages.length} prerendered pages + 404.html verified.`);
+}
+
+main().catch(err => {
+  console.error(err);
+  process.exitCode = 1;
+});

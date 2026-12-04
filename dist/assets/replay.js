@@ -1,24 +1,35 @@
+import {
+  ASSET_VERSION,
+  PLAYER_BUNDLE_VERSION,
+  PLAYER_ICONS as ICONS,
+  esc,
+  fmtMB,
+  fmtShort as formatShort,
+  makeTr,
+  renderPlayerMarkup,
+  routeHref,
+} from './site-ui.js?v=20261204p5';
+
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
 const clamp = (n, max) => Math.min(max, Math.max(0, Math.round(Number(n) || 0)));
 const format = seconds => {
   const centis = Math.round(seconds * 100);
-  return Math.floor(centis / 6000) + ':' + String(Math.floor(centis / 100) % 60).padStart(2, '0') + '.' + String(centis % 100).padStart(2, '0');
+  return (
+    Math.floor(centis / 6000) +
+    ':' +
+    String(Math.floor(centis / 100) % 60).padStart(2, '0') +
+    '.' +
+    String(centis % 100).padStart(2, '0')
+  );
 };
-const formatShort = seconds => {
-  const total = Math.round(seconds);
-  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
-};
-const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rangeValue = (runs, frame) => runs.find(([a, b]) => a <= frame && frame < b)?.[2];
 const xyz = values => Array.from(values, x => x.toFixed(3)).join(' / ');
 
 function speedCssColor(kmh) {
-  // Smooth color scale harmonized with the 3D ice ribbon:
-  // 0 km/h cool glacier blue -> 10 km/h aqua teal -> 19 km/h warm amber -> 28+ km/h coral orange
   const stops = [
-    [0,  [148, 212, 246]],
-    [10, [68,  218, 198]],
+    [0, [148, 212, 246]],
+    [10, [68, 218, 198]],
     [19, [248, 198, 72]],
     [28, [252, 114, 88]],
   ];
@@ -37,153 +48,71 @@ function speedCssColor(kmh) {
   return 'rgb(148, 212, 246)';
 }
 
-const icon = (body, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const ICONS = {
-  play: icon('<path d="M7.5 5.25 18.75 12 7.5 18.75Z" fill="currentColor" stroke="none"/>', 22),
-  playHero: icon('<path d="M8.5 5.5 19.5 12 8.5 18.5Z" fill="currentColor" stroke="none"/>', 34),
-  pause: icon('<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>', 22),
-  prev: icon('<path d="M6 6v12"/><path d="M18 6.5 9.5 12 18 17.5Z" fill="currentColor" stroke="none"/>', 18),
-  next: icon('<path d="M18 6v12"/><path d="M6 6.5 14.5 12 6 17.5Z" fill="currentColor" stroke="none"/>', 18),
-  layers: icon('<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>', 18),
-  help: icon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.7.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>', 18),
-  share: icon('<path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>', 18),
-  check: icon('<path d="m5 12 4.5 4.5L19 7"/>', 18),
-  fsEnter: icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 19),
-  fsExit: icon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', 19),
-  orbit: icon('<path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3c2.5 2.4 4 5.6 4 9s-1.5 6.6-4 9"/><path d="M3 12h18"/><path d="m17 3 4 1-1 4"/>', 15),
-  pan: icon('<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', 15),
-  zoom: icon('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/>', 15),
-};
-
-export function playerMarkup(row, tr, compact = false) {
-  const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
-  return `<section class="motion-player${compact ? ' motion-compact' : ''}" tabindex="0" aria-label="${tr('三维空间回放播放器', '3D spatial replay player')}">
-    <div class="motion-stage">
-      <img class="motion-poster" src="${esc(row.poster)}" alt="${tr('节目质心冰面轨迹预览图', 'Top view of the programme COM path')}">
-      <canvas aria-label="${tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')}"></canvas>
-
-      <div class="motion-top-hud">
-        <div class="motion-top-left">
-          <div class="motion-speed-hud" data-speed-hud title="${tr('人体模型质心水平滑速', 'Model COM horizontal speed')}">
-            <span class="motion-speed-dot" data-speed-dot></span>
-            <strong class="motion-speed-val" data-speed>0.0</strong>
-            <span class="motion-speed-unit">km/h</span>
-          </div>
-          ${compact ? `<div class="motion-title-pill"><span>${esc(row.event_name)}</span><strong>${esc(row.title[tr('zh', 'en')])}</strong></div>` : ''}
-        </div>
-        <div class="motion-top-right">
-          ${compact ? `<a class="motion-open-pill" href="#/program/${esc(row.id)}" data-open>${tr('完整节目页', 'Full view')} ↗</a>` : ''}
-        </div>
-      </div>
-
-      <div class="motion-hero-overlay" data-hero-overlay>
-        <button class="motion-hero-play" type="button" data-action="hero-play" aria-label="${tr('播放回放', 'Play replay')}" disabled>
-          ${ICONS.playHero}
-        </button>
-
-        <div class="motion-guide-card" data-guide>
-          <div class="motion-guide-head">${ICONS.orbit}<span>${tr('3D 自由视角 · 可随时旋转缩放细看动作', 'Interactive 3D Rink · Orbit & Zoom Freely')}</span></div>
-          <div class="motion-guide-items motion-guide-mouse">
-            <span>${ICONS.orbit}<b>${tr('左键拖动', 'Left drag')}</b> ${tr('旋转视角', 'Orbit')}</span>
-            <span>${ICONS.pan}<b>${tr('右键拖动', 'Right drag')}</b> ${tr('平移冰场', 'Pan')}</span>
-            <span>${ICONS.zoom}<b>${tr('滚轮', 'Scroll')}</b> ${tr('缩放远近', 'Zoom')}</span>
-            <span class="motion-guide-keys"><kbd>Space</kbd> ${tr('播放', 'Play')} · <kbd>←</kbd><kbd>→</kbd> ${tr('逐帧', 'Step')} · <kbd>F</kbd> ${tr('全屏', 'Full')}</span>
-          </div>
-          <div class="motion-guide-items motion-guide-touch">
-            <span>${ICONS.orbit}<b>${tr('单指拖动', '1-finger drag')}</b> ${tr('旋转视角', 'Orbit')}</span>
-            <span>${ICONS.zoom}<b>${tr('双指捏合 / 拖动', '2-finger pinch')}</b> ${tr('缩放与平移', 'Zoom & pan')}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="motion-indicator" role="status">${tr('正在加载三维冰场…', 'Loading 3D rink…')}</div>
-
-      <div class="motion-popover" data-popover hidden role="dialog" aria-label="${tr('显示图层与动作', 'Display & elements')}">
-        <div class="motion-pop-section">
-          <div class="motion-pop-title">${tr('显示图层', 'Display')}</div>
-          <div class="motion-pop-toggles">
-            <label><input type="checkbox" data-layer="body" checked><span>${tr('人体', 'Skater')}</span></label>
-            <label><input type="checkbox" data-layer="shoes" checked><span>${tr('冰鞋', 'Skates')}</span></label>
-            <label><input type="checkbox" data-layer="skeleton"><span>${tr('骨架', 'Skeleton')}</span></label>
-            <label><input type="checkbox" data-layer="speed" checked><span>${tr('滑速显示', 'Speed HUD')}</span></label>
-          </div>
-        </div>
-        <div class="motion-pop-section">
-          <div class="motion-pop-title">${tr('质心冰面轨迹', 'COM ice path')}</div>
-          <div class="motion-seg" role="group" aria-label="${tr('轨迹模式', 'Path mode')}">
-            <button type="button" data-trail-mode="full" aria-pressed="true">${tr('全程', 'Full')}</button>
-            <button type="button" data-trail-mode="recent" aria-pressed="false">${tr('尾迹', 'Trail')}</button>
-            <button type="button" data-trail-mode="off" aria-pressed="false">${tr('关闭', 'Off')}</button>
-          </div>
-        </div>
-        <div class="motion-pop-section" data-pop-elements hidden>
-          <div class="motion-pop-title">${tr('跳转技术动作', 'Jump to element')}</div>
-          <div class="motion-el-chips" data-el-chips></div>
-        </div>
-      </div>
-
-      <div class="motion-popover motion-help-popover" data-help-popover hidden role="dialog" aria-label="${tr('视角与快捷键指南', 'Controls & shortcuts')}">
-        <div class="motion-pop-section">
-          <div class="motion-pop-title">${tr('3D 视角操作', '3D Camera Controls')}</div>
-          <dl class="motion-help-list">
-            <div><dt>${tr('左键按住拖动', 'Left-click drag')}</dt><dd>${tr('360° 旋转视角', 'Orbit 360°')}</dd></div>
-            <div><dt>${tr('右键按住拖动', 'Right-click drag')}</dt><dd>${tr('平移冰场', 'Pan rink')}</dd></div>
-            <div><dt>${tr('鼠标滚轮', 'Scroll wheel')}</dt><dd>${tr('缩放拉近 / 拉远', 'Zoom in / out')}</dd></div>
-          </dl>
-        </div>
-        <div class="motion-pop-section">
-          <div class="motion-pop-title">${tr('键盘快捷键', 'Keyboard Shortcuts')}</div>
-          <dl class="motion-help-list">
-            <div><dt><kbd>Space</kbd> / <kbd>K</kbd></dt><dd>${tr('播放 / 暂停', 'Play / Pause')}</dd></div>
-            <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>${tr('上一帧 / 下一帧', 'Previous / Next frame')}</dd></div>
-            <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>${tr('跟随 / 全场 / 俯视 / 侧视', 'Follow / Rink / Top / Side')}</dd></div>
-            <div><dt><kbd>R</kbd></dt><dd>${tr('复位当前视角', 'Reset camera view')}</dd></div>
-            <div><dt><kbd>F</kbd></dt><dd>${tr('进入 / 退出全屏', 'Toggle fullscreen')}</dd></div>
-            <div><dt><kbd>?</kbd></dt><dd>${tr('显示 / 隐藏操作说明', 'Toggle this guide')}</dd></div>
-          </dl>
-        </div>
-      </div>
-
-      <div class="motion-chrome" data-chrome>
-        <div class="motion-scrub" data-scrub>
-          <div class="motion-scrub-tip" data-scrub-tip hidden></div>
-          <div class="motion-scrub-track">
-            <div class="motion-scrub-markers" data-markers></div>
-            <div class="motion-scrub-fill" data-fill></div>
-            <div class="motion-scrub-thumb" data-thumb></div>
-          </div>
-          <input class="motion-timeline" data-timebar type="range" min="0" max="${row.frame_count - 1}" value="0" aria-label="${tr('节目进度', 'Programme timeline')}">
-        </div>
-
-        <div class="motion-bar">
-          <div class="motion-bar-left">
-            <button class="motion-icon-btn motion-play-btn" type="button" data-action="play" aria-label="${tr('播放', 'Play')}" title="${tr('播放 / 暂停 (Space)', 'Play / Pause (Space)')}" disabled>${ICONS.play}</button>
-            <button class="motion-icon-btn" type="button" data-action="prev" aria-label="${tr('上一帧', 'Previous frame')}" title="${tr('上一帧 (←)', 'Previous frame (←)')}">${ICONS.prev}</button>
-            <button class="motion-icon-btn" type="button" data-action="next" aria-label="${tr('下一帧', 'Next frame')}" title="${tr('下一帧 (→)', 'Next frame (→)')}">${ICONS.next}</button>
-            <span class="motion-time"><output data-time>0:00.00</output> <span class="motion-time-sep">/</span> <span class="motion-duration">${formatShort(row.duration_seconds)}</span></span>
-          </div>
-
-          <div class="motion-bar-right">
-            <div class="motion-views" role="group" aria-label="${tr('机位视角', 'Camera view')}">
-              ${views.map((v, i) => `<button type="button" data-view="${v}" aria-pressed="${v === 'follow'}">${viewLabels[i]}</button>`).join('')}
-            </div>
-            <button class="motion-text-btn" type="button" data-action="rate" aria-label="${tr('播放倍速', 'Playback speed')}" title="${tr('切换播放倍速', 'Cycle playback speed')}">1×</button>
-            <button class="motion-icon-btn" type="button" data-action="menu" aria-expanded="false" aria-label="${tr('显示图层与动作', 'Display & elements')}" title="${tr('显示图层与动作跳转', 'Display & elements')}">${ICONS.layers}</button>
-            <button class="motion-icon-btn" type="button" data-action="help" aria-expanded="false" aria-label="${tr('操作与快捷键说明', 'Controls & shortcuts')}" title="${tr('操作与快捷键说明 (?)', 'Controls & shortcuts (?)')}">${ICONS.help}</button>
-            ${compact ? '' : `<button class="motion-icon-btn" type="button" data-action="share" aria-label="${tr('复制当前帧链接', 'Copy link to moment')}" title="${tr('复制当前帧链接', 'Copy link to moment')}">${ICONS.share}</button>`}
-            <button class="motion-icon-btn" type="button" data-action="fullscreen" aria-label="${tr('全屏播放', 'Fullscreen')}" title="${tr('全屏 (F)', 'Fullscreen (F)')}">${ICONS.fsEnter}</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="motion-share-fallback" data-share></div>
-    ${compact ? '' : `<details class="motion-research"><summary>${tr('研究数据与下载', 'Research data & downloads')}</summary><div data-analysis></div></details>`}
-  </section>`;
+async function streamBytes(url, expectedBytes, signal, onChunk) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error('Replay asset unavailable');
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const buffer = await response.arrayBuffer();
+    if (expectedBytes && buffer.byteLength !== expectedBytes) throw new Error('Incomplete replay asset');
+    onChunk?.(buffer.byteLength);
+    return buffer;
+  }
+  const reader = response.body.getReader();
+  let allocated = expectedBytes > 0 ? new Uint8Array(expectedBytes) : null;
+  const chunks = [];
+  let received = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (allocated && received + value.byteLength <= allocated.byteLength) {
+      allocated.set(value, received);
+    } else {
+      if (allocated) {
+        chunks.push(allocated.subarray(0, received));
+        allocated = null;
+      }
+      chunks.push(value);
+    }
+    received += value.byteLength;
+    onChunk?.(received);
+  }
+  signal?.throwIfAborted();
+  if (allocated) {
+    if (received !== expectedBytes) throw new Error('Incomplete replay asset');
+    return allocated.buffer;
+  }
+  if (expectedBytes && received !== expectedBytes) throw new Error('Incomplete replay asset');
+  const merged = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged.buffer;
 }
 
-export function mountReplay(el, row, params, tr, restore = {}) {
-  const find = s => el.querySelector(s), all = s => [...el.querySelectorAll(s)];
-  const controller = new AbortController(), { signal } = controller;
+export function playerMarkup(row, langOrTr, compact = false, opts = {}) {
+  const lang = typeof langOrTr === 'function' ? langOrTr('zh', 'en') : langOrTr;
+  return renderPlayerMarkup(row, lang, { compact, ...opts });
+}
+
+export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {}) {
+  const opts =
+    typeof optionsOrTr === 'function'
+      ? { lang: optionsOrTr('zh', 'en'), restore: legacyRestore }
+      : optionsOrTr || {};
+  let lang = opts.lang || document.documentElement.dataset.lang || 'en';
+  let root = opts.root || document.documentElement.dataset.root || './';
+  let tr = makeTr(lang);
+  const siteBase = opts.siteBase || new URL(root, document.baseURI);
+  const preload = opts.preload || null;
+  const restore = opts.restore || {};
+
+  const find = s => el.querySelector(s);
+  const all = s => [...el.querySelectorAll(s)];
+  const controller = new AbortController();
+  const { signal } = controller;
+
   const stage = find('.motion-stage');
   const playBtn = find('[data-action="play"]');
   const heroOverlay = find('[data-hero-overlay]');
@@ -201,7 +130,12 @@ export function mountReplay(el, row, params, tr, restore = {}) {
   const thumb = find('[data-thumb]');
   const scrub = find('[data-scrub]');
   const scrubTip = find('[data-scrub-tip]');
-  const indicator = find('.motion-indicator');
+  const loader = find('[data-loader]');
+  const loaderLabel = find('[data-loader-label]');
+  const loaderMeta = find('[data-loader-meta]');
+  const loaderBar = find('[data-loader-bar]');
+  const loaderFill = find('[data-loader-fill]');
+  const loaderActions = find('[data-loader-actions]');
   const details = find('details.motion-research');
   const canvas = find('canvas');
   const speedHud = find('[data-speed-hud]');
@@ -211,6 +145,7 @@ export function mountReplay(el, row, params, tr, restore = {}) {
 
   let scene, manifest, base, analysis, analysisRequest, raf = 0, anchor = 0, startFrame = 0;
   let hideTimer = 0, pseudoFs = false, heroDismissed = false, guideDismissed = false;
+  let loaderState = { mode: 'loading', stage: 'engine', pct: 0, loaded: 0, total: preload?.totalBytes || 0 };
 
   const initLayers = {
     body: true,
@@ -230,6 +165,56 @@ export function mountReplay(el, row, params, tr, restore = {}) {
   };
   state.frame = clamp(state.frame, row.frame_count - 1);
   if (!views.includes(state.view)) state.view = 'follow';
+
+  function renderLoader() {
+    if (!loader || loader.hidden) return;
+    loader.classList.remove('is-indeterminate', 'is-error', 'is-paused');
+    if (loaderState.mode === 'save-data') {
+      loader.classList.add('is-paused');
+      const mb = fmtMB(loaderState.total || 4.1 * 1024 * 1024);
+      loaderLabel.textContent = tr(
+        `已开启省流模式 · 3D 回放约 ${mb} MB`,
+        `Data Saver enabled · 3D replay is ~${mb} MB`
+      );
+      loaderMeta.textContent = '';
+      loaderBar.setAttribute('aria-valuenow', '0');
+      loaderFill.style.width = '0%';
+      loaderActions.hidden = false;
+      loaderActions.innerHTML = `<button type="button" class="motion-loader-btn" data-loader-start>${tr('加载三维回放', 'Load 3D replay')}</button>`;
+      loaderActions.querySelector('[data-loader-start]').onclick = () => startInit(true);
+      return;
+    }
+    if (loaderState.mode === 'error') {
+      loader.classList.add('is-error');
+      loaderLabel.textContent = tr('三维回放暂时无法加载', '3D replay unavailable');
+      loaderMeta.textContent = '';
+      loaderBar.setAttribute('aria-valuenow', '0');
+      loaderFill.style.width = '0%';
+      loaderActions.hidden = false;
+      loaderActions.innerHTML = `<button type="button" class="motion-loader-btn" data-loader-retry>${tr('重新加载', 'Retry')}</button>`;
+      loaderActions.querySelector('[data-loader-retry]').onclick = () => startInit(true);
+      return;
+    }
+    loaderActions.hidden = true;
+    loaderActions.replaceChildren();
+    const pct = Math.min(100, Math.max(0, Math.round(loaderState.pct)));
+    if (loaderState.stage === 'engine') {
+      loader.classList.add('is-indeterminate');
+      loaderLabel.textContent = tr('正在加载三维引擎与节目清单…', 'Loading 3D engine & manifest…');
+      loaderMeta.textContent = loaderState.total > 0 ? `${pct}% · ${fmtMB(loaderState.total)} MB` : `${pct}%`;
+    } else if (loaderState.stage === 'download') {
+      loaderLabel.textContent = tr('正在下载三维冰场与运动数据…', 'Downloading 3D rink & motion data…');
+      loaderMeta.textContent =
+        loaderState.total > 0
+          ? `${fmtMB(loaderState.loaded)} / ${fmtMB(loaderState.total)} MB · ${pct}%`
+          : `${pct}%`;
+    } else {
+      loaderLabel.textContent = tr('正在初始化冰面与三维场景…', 'Building ice surface & WebGL scene…');
+      loaderMeta.textContent = `${pct}%`;
+    }
+    loaderBar.setAttribute('aria-valuenow', String(pct));
+    loaderFill.style.width = `${pct}%`;
+  }
 
   function isFullscreen() {
     return document.fullscreenElement === el || document.webkitFullscreenElement === el || pseudoFs;
@@ -293,18 +278,24 @@ export function mountReplay(el, row, params, tr, restore = {}) {
   function findElementAt(frame) {
     if (!manifest?.elements) return null;
     for (const item of manifest.elements) {
-      const end = item.end_frame ?? (item.frame + manifest.clock.fps * 3);
+      const end = item.end_frame ?? item.frame + manifest.clock.fps * 3;
       if (frame >= item.frame && frame <= end) return item;
     }
     return null;
   }
 
   function moment() {
-    const url = new URL(location.href);
+    const url = new URL(routeHref(`/program/${row.id}`, lang, './'), siteBase);
     const query = new URLSearchParams({ v: version, frame: state.frame, view: state.view });
     if (scene) query.set('orbit', scene.getOrbit().join(','));
-    url.hash = '/program/' + row.id + '?' + query;
+    url.search = query.toString();
     return url;
+  }
+
+  function momentHref() {
+    const query = new URLSearchParams({ v: version, frame: state.frame, view: state.view });
+    if (scene) query.set('orbit', scene.getOrbit().join(','));
+    return routeHref(`/program/${row.id}`, lang, root) + '?' + query.toString();
   }
 
   function updateScrubVisual(frame) {
@@ -336,7 +327,7 @@ export function mountReplay(el, row, params, tr, restore = {}) {
       speedDot.style.boxShadow = 'none';
     }
     const open = find('[data-open]');
-    if (open) open.href = moment().hash;
+    if (open) open.href = momentHref();
     if (details?.open && analysis) readFrame();
   }
 
@@ -361,7 +352,10 @@ export function mountReplay(el, row, params, tr, restore = {}) {
 
   function tick(now) {
     if (!state.playing || signal.aborted) return;
-    const frame = clamp(startFrame + (now - anchor) * manifest.clock.fps * state.rate / 1000, manifest.clock.frames - 1);
+    const frame = clamp(
+      startFrame + ((now - anchor) * manifest.clock.fps * state.rate) / 1000,
+      manifest.clock.frames - 1
+    );
     if (frame !== state.frame) {
       state.frame = frame;
       draw(true);
@@ -407,7 +401,9 @@ export function mountReplay(el, row, params, tr, restore = {}) {
   }
 
   function refreshLayerControls() {
-    all('[data-layer]').forEach(b => { b.checked = Boolean(state.layers[b.dataset.layer]); });
+    all('[data-layer]').forEach(b => {
+      b.checked = Boolean(state.layers[b.dataset.layer]);
+    });
     const mode = state.layers.trailMode ?? (state.layers.trail ? 'full' : 'off');
     all('[data-trail-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.trailMode === mode)));
     if (speedHud) speedHud.hidden = !state.layers.speed;
@@ -438,19 +434,24 @@ export function mountReplay(el, row, params, tr, restore = {}) {
     if (!manifest?.elements?.length) return;
     const max = Math.max(1, manifest.clock.frames - 1);
     const markers = find('[data-markers]');
-    markers.innerHTML = manifest.elements.map(e => {
-      const left = (e.frame / max) * 100;
-      const end = e.end_frame ?? Math.min(max, e.frame + manifest.clock.fps * 2);
-      const width = Math.max(0.7, ((end - e.frame) / max) * 100);
-      return `<span class="motion-marker" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(e.label)}"></span>`;
-    }).join('');
+    markers.innerHTML = manifest.elements
+      .map(e => {
+        const left = (e.frame / max) * 100;
+        const end = e.end_frame ?? Math.min(max, e.frame + manifest.clock.fps * 2);
+        const width = Math.max(0.7, ((end - e.frame) / max) * 100);
+        return `<span class="motion-marker" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(e.label)}"></span>`;
+      })
+      .join('');
     const chipsBox = find('[data-el-chips]');
     const chipsWrap = find('[data-pop-elements]');
     if (chipsBox && chipsWrap) {
       chipsWrap.hidden = false;
-      chipsBox.innerHTML = manifest.elements.map(e =>
-        `<button type="button" data-jump-frame="${e.frame}"><strong>${esc(e.label)}</strong><span>${formatShort(e.frame / manifest.clock.fps)}</span></button>`
-      ).join('');
+      chipsBox.innerHTML = manifest.elements
+        .map(
+          e =>
+            `<button type="button" data-jump-frame="${e.frame}"><strong>${esc(e.label)}</strong><span>${formatShort(e.frame / manifest.clock.fps)}</span></button>`
+        )
+        .join('');
       chipsBox.querySelectorAll('[data-jump-frame]').forEach(b => {
         b.onclick = () => {
           seek(Number(b.dataset.jumpFrame));
@@ -469,10 +470,38 @@ export function mountReplay(el, row, params, tr, restore = {}) {
     find('[data-readout]').textContent = `${tr('帧', 'Frame')} #${f} · ${format(f / c.fps)} · XYZ ${position} m`;
   }
 
+  function renderAnalysisUI(selectedIndex = null) {
+    if (!analysis || !manifest) return;
+    const box = find('[data-analysis]');
+    const defaultIdx = selectedIndex ?? manifest.analysis.points.indexOf('model_com');
+    box.innerHTML = `<div class="motion-research-grid">
+      <label>${tr('采样点坐标', 'Point coordinates')} <select data-point>${manifest.analysis.points
+        .map((p, idx) => `<option value="${idx}" ${idx === defaultIdx ? 'selected' : ''}>${esc(p)}</option>`)
+        .join('')}</select></label>
+      <pre data-readout></pre>
+    </div>
+    <p class="motion-research-note">${tr(
+      '坐标系：冰场米制 XYZ，Z 轴向上。冰面轨迹与滑速均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的冰面投影与水平速度分量。',
+      'Coordinates: metric rink XYZ, Z up. Ice path and speed use the model centre of mass (volume + rigid skate proxy, not measured body mass) vertical projection and horizontal velocity.'
+    )}</p>
+    <div class="motion-downloads">${[
+      [tr('清单 JSON', 'Manifest JSON'), base],
+      [tr('三维回放 GLB', 'Replay GLB'), new URL(manifest.replay.path, base)],
+      [tr('逐帧坐标 BIN', 'Analysis BIN'), new URL(manifest.analysis.path, base)],
+    ]
+      .map(([name, url]) => `<a href="${esc(url.href)}" download>${name}</a>`)
+      .join('')}</div>`;
+    find('[data-point]').onchange = readFrame;
+    readFrame();
+  }
+
   async function loadAnalysis() {
     if (!details?.open || !manifest || analysisRequest) return;
     const box = find('[data-analysis]');
-    if (analysis) { readFrame(); return; }
+    if (analysis) {
+      readFrame();
+      return;
+    }
     box.textContent = tr('读取研究数据…', 'Loading research data…');
     try {
       analysisRequest = fetch(new URL(manifest.analysis.path, base), { signal });
@@ -482,23 +511,120 @@ export function mountReplay(el, row, params, tr, restore = {}) {
       signal.throwIfAborted();
       if (buffer.byteLength !== manifest.analysis.bytes) throw Error();
       analysis = new Float32Array(buffer);
-      const defaultIdx = manifest.analysis.points.indexOf('model_com');
-      box.innerHTML = `<div class="motion-research-grid">
-        <label>${tr('采样点坐标', 'Point coordinates')} <select data-point>${manifest.analysis.points.map((p, idx) => `<option value="${idx}" ${idx === defaultIdx ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-        <pre data-readout></pre>
-      </div>
-      <p class="motion-research-note">${tr('坐标系：冰场米制 XYZ，Z 轴向上。冰面轨迹与滑速均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的冰面投影与水平速度分量。', 'Coordinates: metric rink XYZ, Z up. Ice path and speed use the model centre of mass (volume + rigid skate proxy, not measured body mass) vertical projection and horizontal velocity.')}</p>
-      <div class="motion-downloads">${[
-        [tr('清单 JSON', 'Manifest JSON'), base],
-        [tr('三维回放 GLB', 'Replay GLB'), new URL(manifest.replay.path, base)],
-        [tr('逐帧坐标 BIN', 'Analysis BIN'), new URL(manifest.analysis.path, base)],
-      ].map(([name, url]) => `<a href="${esc(url.href)}" download>${name}</a>`).join('')}</div>`;
-      find('[data-point]').onchange = readFrame;
-      readFrame();
+      renderAnalysisUI();
     } catch {
       if (!signal.aborted) box.textContent = tr('数据读取失败，可收起后重试。', 'Data unavailable. Close and reopen to retry.');
     } finally {
       analysisRequest = null;
+    }
+  }
+
+  function applyLocale(nextLang, nextRoot = root) {
+    lang = nextLang;
+    root = nextRoot;
+    tr = makeTr(lang);
+
+    el.setAttribute('aria-label', tr('三维空间回放播放器', '3D spatial replay player'));
+    const poster = find('.motion-poster');
+    if (poster) {
+      poster.alt = tr('节目质心冰面轨迹预览图', 'Top view of the programme COM path');
+      poster.src = new URL(row.poster, siteBase).href;
+    }
+    canvas.setAttribute(
+      'aria-label',
+      tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')
+    );
+    if (speedHud) speedHud.title = tr('人体模型质心水平滑速', 'Model COM horizontal speed');
+
+    const titleStrong = find('[data-title-pill] strong');
+    if (titleStrong) titleStrong.textContent = row.title[lang];
+    const open = find('[data-open]');
+    if (open) {
+      open.href = scene ? momentHref() : routeHref(`/program/${row.id}`, lang, root);
+      const labelEl = open.querySelector('[data-open-label]');
+      if (labelEl) labelEl.textContent = tr('完整节目页', 'Full view');
+    }
+
+    const i18nMap = {
+      guideHead: tr('3D 自由视角 · 可随时旋转缩放细看动作', 'Interactive 3D Rink · Orbit & Zoom Freely'),
+      gLeft: tr('左键拖动', 'Left drag'),
+      gOrbit: tr('旋转视角', 'Orbit'),
+      gRight: tr('右键拖动', 'Right drag'),
+      gPan: tr('平移冰场', 'Pan'),
+      gScroll: tr('滚轮', 'Scroll'),
+      gZoom: tr('缩放远近', 'Zoom'),
+      gPlay: tr('播放', 'Play'),
+      gStep: tr('逐帧', 'Step'),
+      gFull: tr('全屏', 'Full'),
+      gTouch1: tr('单指拖动', '1-finger drag'),
+      gTouchOrbit: tr('旋转视角', 'Orbit'),
+      gTouch2: tr('双指捏合 / 拖动', '2-finger pinch'),
+      gTouchZoom: tr('缩放与平移', 'Zoom & pan'),
+      popDisplay: tr('显示图层', 'Display'),
+      layerBody: tr('人体', 'Skater'),
+      layerShoes: tr('冰鞋', 'Skates'),
+      layerSkel: tr('骨架', 'Skeleton'),
+      layerSpeed: tr('滑速显示', 'Speed HUD'),
+      popTrail: tr('质心冰面轨迹', 'COM ice path'),
+      trailFull: tr('全程', 'Full'),
+      trailRecent: tr('尾迹', 'Trail'),
+      trailOff: tr('关闭', 'Off'),
+      popElements: tr('跳转技术动作', 'Jump to element'),
+      helpCamTitle: tr('3D 视角操作', '3D Camera Controls'),
+      helpLeftDt: tr('左键按住拖动', 'Left-click drag'),
+      helpLeftDd: tr('360° 旋转视角', 'Orbit 360°'),
+      helpRightDt: tr('右键按住拖动', 'Right-click drag'),
+      helpRightDd: tr('平移冰场', 'Pan rink'),
+      helpWheelDt: tr('鼠标滚轮', 'Scroll wheel'),
+      helpWheelDd: tr('缩放拉近 / 拉远', 'Zoom in / out'),
+      helpKeyTitle: tr('键盘快捷键', 'Keyboard Shortcuts'),
+      helpPlay: tr('播放 / 暂停', 'Play / Pause'),
+      helpStep: tr('上一帧 / 下一帧', 'Previous / Next frame'),
+      helpViews: tr('跟随 / 全场 / 俯视 / 侧视', 'Follow / Rink / Top / Side'),
+      helpReset: tr('复位当前视角', 'Reset camera view'),
+      helpFs: tr('进入 / 退出全屏', 'Toggle fullscreen'),
+      helpGuide: tr('显示 / 隐藏操作说明', 'Toggle this guide'),
+      researchSummary: tr('研究数据与下载', 'Research data & downloads'),
+    };
+    el.querySelectorAll('[data-i18n]').forEach(node => {
+      const key = node.dataset.i18n;
+      if (key in i18nMap) node.textContent = i18nMap[key];
+    });
+
+    const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
+    all('[data-view]').forEach((b, i) => {
+      if (viewLabels[i]) b.textContent = viewLabels[i];
+    });
+    find('.motion-views')?.setAttribute('aria-label', tr('机位视角', 'Camera view'));
+    popover?.setAttribute('aria-label', tr('显示图层与动作', 'Display & elements'));
+    helpPopover?.setAttribute('aria-label', tr('视角与快捷键指南', 'Controls & shortcuts'));
+    bar.setAttribute('aria-label', tr('节目进度', 'Programme timeline'));
+    heroPlay.setAttribute('aria-label', tr('播放回放', 'Play replay'));
+    playBtn.title = tr('播放 / 暂停 (Space)', 'Play / Pause (Space)');
+    const prevBtn = find('[data-action="prev"]');
+    const nextBtn = find('[data-action="next"]');
+    prevBtn.setAttribute('aria-label', tr('上一帧', 'Previous frame'));
+    prevBtn.title = tr('上一帧 (←)', 'Previous frame (←)');
+    nextBtn.setAttribute('aria-label', tr('下一帧', 'Next frame'));
+    nextBtn.title = tr('下一帧 (→)', 'Next frame (→)');
+    rateBtn.setAttribute('aria-label', tr('播放倍速', 'Playback speed'));
+    rateBtn.title = tr('切换播放倍速', 'Cycle playback speed');
+    menuBtn.setAttribute('aria-label', tr('显示图层与动作', 'Display & elements'));
+    menuBtn.title = tr('显示图层与动作跳转', 'Display & elements');
+    helpBtn.setAttribute('aria-label', tr('操作与快捷键说明', 'Controls & shortcuts'));
+    helpBtn.title = tr('操作与快捷键说明 (?)', 'Controls & shortcuts (?)');
+    if (shareBtn) {
+      shareBtn.setAttribute('aria-label', tr('复制当前帧链接', 'Copy link to moment'));
+      shareBtn.title = tr('复制当前帧链接', 'Copy link to moment');
+    }
+
+    syncPlayButtons();
+    syncFullscreenUI();
+    renderLoader();
+
+    if (analysis) {
+      const prevSelect = find('[data-point]');
+      renderAnalysisUI(prevSelect ? Number(prevSelect.value) : null);
     }
   }
 
@@ -520,7 +646,9 @@ export function mountReplay(el, row, params, tr, restore = {}) {
     setHelpOpen(helpPopover.hidden);
   };
   fsBtn.onclick = () => toggleFullscreen();
-  all('[data-view]').forEach(b => { b.onclick = () => selectView(b.dataset.view, true); });
+  all('[data-view]').forEach(b => {
+    b.onclick = () => selectView(b.dataset.view, true);
+  });
   all('[data-layer]').forEach(b => {
     b.onchange = () => {
       state.layers[b.dataset.layer] = b.checked;
@@ -535,35 +663,45 @@ export function mountReplay(el, row, params, tr, restore = {}) {
     };
   });
 
-  scrub.addEventListener('pointermove', e => {
-    if (!manifest) return;
-    const rect = scrub.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    const hoveredFrame = Math.round(ratio * (manifest.clock.frames - 1));
-    const elHit = findElementAt(hoveredFrame);
-    scrubTip.textContent = elHit
-      ? `${formatShort(hoveredFrame / manifest.clock.fps)} · ${elHit.label}`
-      : format(hoveredFrame / manifest.clock.fps);
-    scrubTip.style.left = Math.min(92, Math.max(8, ratio * 100)) + '%';
-    scrubTip.hidden = false;
+  scrub.addEventListener(
+    'pointermove',
+    e => {
+      if (!manifest) return;
+      const rect = scrub.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const hoveredFrame = Math.round(ratio * (manifest.clock.frames - 1));
+      const elHit = findElementAt(hoveredFrame);
+      scrubTip.textContent = elHit
+        ? `${formatShort(hoveredFrame / manifest.clock.fps)} · ${elHit.label}`
+        : format(hoveredFrame / manifest.clock.fps);
+      scrubTip.style.left = Math.min(92, Math.max(8, ratio * 100)) + '%';
+      scrubTip.hidden = false;
+    },
+    { signal }
+  );
+  scrub.addEventListener('pointerleave', () => {
+    scrubTip.hidden = true;
   }, { signal });
-  scrub.addEventListener('pointerleave', () => { scrubTip.hidden = true; }, { signal });
 
   stage.addEventListener('pointermove', wakeChrome, { signal });
-  stage.addEventListener('pointerdown', e => {
-    wakeChrome();
-    if (!popover.hidden && !popover.contains(e.target) && !menuBtn.contains(e.target)) {
-      setPopoverOpen(false);
-    }
-    if (!helpPopover.hidden && !helpPopover.contains(e.target) && !helpBtn.contains(e.target)) {
-      setHelpOpen(false);
-    }
-    if (e.target === canvas) {
-      dismissGuide();
-      heroDismissed = true;
-      syncPlayButtons();
-    }
-  }, { signal });
+  stage.addEventListener(
+    'pointerdown',
+    e => {
+      wakeChrome();
+      if (!popover.hidden && !popover.contains(e.target) && !menuBtn.contains(e.target)) {
+        setPopoverOpen(false);
+      }
+      if (!helpPopover.hidden && !helpPopover.contains(e.target) && !helpBtn.contains(e.target)) {
+        setHelpOpen(false);
+      }
+      if (e.target === canvas) {
+        dismissGuide();
+        heroDismissed = true;
+        syncPlayButtons();
+      }
+    },
+    { signal }
+  );
 
   if (shareBtn) {
     shareBtn.onclick = async () => {
@@ -571,7 +709,9 @@ export function mountReplay(el, row, params, tr, restore = {}) {
       try {
         await navigator.clipboard.writeText(url);
         shareBtn.innerHTML = ICONS.check;
-        setTimeout(() => { shareBtn.innerHTML = ICONS.share; }, 1600);
+        setTimeout(() => {
+          shareBtn.innerHTML = ICONS.share;
+        }, 1600);
       } catch {
         const input = document.createElement('input');
         input.readOnly = true;
@@ -583,70 +723,162 @@ export function mountReplay(el, row, params, tr, restore = {}) {
     };
   }
 
-  el.addEventListener('keydown', e => {
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) && e.target !== bar) return;
-    if (e.code === 'Space' || e.key === 'k' || e.key === 'K') {
-      e.preventDefault();
-      state.playing ? pause() : play();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      seek(state.frame - 1);
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      seek(state.frame + 1);
-    } else if (e.key === 'f' || e.key === 'F') {
-      e.preventDefault();
-      toggleFullscreen();
-    } else if (e.key === 'r' || e.key === 'R') {
-      e.preventDefault();
-      scene?.resetView();
-    } else if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
-      e.preventDefault();
-      setHelpOpen(helpPopover.hidden);
-    } else if (['1', '2', '3', '4'].includes(e.key)) {
-      e.preventDefault();
-      selectView(views[Number(e.key) - 1], true);
-    } else if (e.key === 'Escape') {
-      if (!popover.hidden) setPopoverOpen(false);
-      else if (!helpPopover.hidden) setHelpOpen(false);
-      else if (pseudoFs) toggleFullscreen();
-    }
-  }, { signal });
+  el.addEventListener(
+    'keydown',
+    e => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) && e.target !== bar) return;
+      if (e.code === 'Space' || e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        state.playing ? pause() : play();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        seek(state.frame - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        seek(state.frame + 1);
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        scene?.resetView();
+      } else if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+        e.preventDefault();
+        setHelpOpen(helpPopover.hidden);
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        selectView(views[Number(e.key) - 1], true);
+      } else if (e.key === 'Escape') {
+        if (!popover.hidden) setPopoverOpen(false);
+        else if (!helpPopover.hidden) setHelpOpen(false);
+        else if (pseudoFs) toggleFullscreen();
+      }
+    },
+    { signal }
+  );
 
   document.addEventListener('fullscreenchange', syncFullscreenUI, { signal });
   document.addEventListener('webkitfullscreenchange', syncFullscreenUI, { signal });
   details?.addEventListener('toggle', loadAnalysis, { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  }, { signal });
 
   setRate(state.rate);
   selectView(state.view, false);
   refreshLayerControls();
 
-  async function init() {
+  const shouldDeferSaveData = () => {
+    if (opts.saveData === false) return false;
+    if (opts.saveData === true) return true;
+    return Boolean(navigator.connection?.saveData);
+  };
+
+  async function startInit(forceLoad = false) {
+    if (!forceLoad && shouldDeferSaveData()) {
+      loaderState = { mode: 'save-data', stage: 'engine', pct: 0, loaded: 0, total: preload?.totalBytes || 0 };
+      if (loader) loader.hidden = false;
+      renderLoader();
+      return;
+    }
+
     try {
-      if (!/^[a-f0-9]{12}$/.test(version)) throw Error();
-      base = new URL(row.manifest, document.baseURI);
+      if (!/^[a-f0-9]{12}$/.test(version)) throw Error('Invalid version');
+      base = new URL(row.manifest, siteBase);
       if (version !== row.version) base = new URL('../' + version + '/manifest.json', base);
-      const res = await fetch(base, { signal });
-      if (!res.ok) throw Error();
-      manifest = await res.json();
-      if (manifest.programme !== row.id || manifest.version !== version) throw Error();
+
+      const canParallelGlb = Boolean(
+        preload &&
+          preload.version === version &&
+          preload.replay?.path &&
+          preload.rink?.path
+      );
+      const estimatedTotal = preload?.totalBytes || 0;
+      loaderState = { mode: 'loading', stage: 'engine', pct: 6, loaded: 0, total: estimatedTotal };
+      if (loader) loader.hidden = false;
+      renderLoader();
+
+      const sceneModulePromise = import(`./replay-scene.min.js?v=${PLAYER_BUNDLE_VERSION}`);
+      const manifestPromise = fetch(base, { signal }).then(res => {
+        if (!res.ok) throw Error('Manifest unavailable');
+        return res.json();
+      });
+
+      let prefetchedBuffersPromise = null;
+      if (canParallelGlb) {
+        const parallelTotal = (preload.replay.bytes || 0) + (preload.rink.bytes || 0);
+        const rec = { replay: 0, rink: 0 };
+        const onChunk = (slot, bytes) => {
+          rec[slot] = bytes;
+          const loaded = Math.min(parallelTotal, rec.replay + rec.rink);
+          const ratio = parallelTotal > 0 ? loaded / parallelTotal : 0;
+          loaderState = {
+            mode: 'loading',
+            stage: 'download',
+            pct: 15 + ratio * 75,
+            loaded,
+            total: parallelTotal,
+          };
+          renderLoader();
+        };
+        prefetchedBuffersPromise = Promise.all([
+          streamBytes(new URL(preload.replay.path, base), preload.replay.bytes, signal, b => onChunk('replay', b)),
+          streamBytes(new URL(preload.rink.path, base), preload.rink.bytes, signal, b => onChunk('rink', b)),
+        ])
+          .then(([replayBuf, rinkBuf]) => ({ replay: replayBuf, rink: rinkBuf }))
+          .catch(() => null);
+      }
+
+      const [nextManifest, { loadScene }] = await Promise.all([manifestPromise, sceneModulePromise]);
+      signal.throwIfAborted();
+      manifest = nextManifest;
+      if (manifest.programme !== row.id || manifest.version !== version) throw Error('Manifest mismatch');
+
       bar.max = manifest.clock.frames - 1;
       state.frame = clamp(state.frame, Number(bar.max));
       populateElementsUI();
-      const { loadScene } = await import('./replay-scene.min.js?v=20261204p2');
+
+      let buffers = null;
+      if (prefetchedBuffersPromise) {
+        const matchesManifest =
+          manifest.replay?.path === preload.replay.path &&
+          manifest.replay?.bytes === preload.replay.bytes &&
+          manifest.rink?.path === preload.rink.path &&
+          manifest.rink?.bytes === preload.rink.bytes;
+        if (matchesManifest) {
+          buffers = await prefetchedBuffersPromise;
+        }
+      }
+
+      scene = await loadScene(canvas, manifest, base, signal, {
+        buffers,
+        onProgress({ stage: st, loaded, total }) {
+          if (st === 'download') {
+            const ratio = total > 0 ? loaded / total : 0;
+            loaderState = { mode: 'loading', stage: 'download', pct: 15 + ratio * 75, loaded, total };
+          } else {
+            loaderState = { mode: 'loading', stage: 'parse', pct: 94, loaded: total, total };
+          }
+          renderLoader();
+        },
+      });
       signal.throwIfAborted();
-      scene = await loadScene(canvas, manifest, base, signal);
+
       playBtn.disabled = false;
       heroPlay.disabled = false;
       el.classList.add('motion-ready');
-      indicator.hidden = true;
+      if (loader) loader.hidden = true;
       scene.setFrame(state.frame, false);
       selectView(state.view, false);
       refreshLayerControls();
       scene.restoreOrbit(restore.orbit || params.get('orbit')?.split(',').map(Number));
       const open = find('[data-open]');
-      if (open) scene.onViewChange = () => { open.href = moment().hash; };
+      if (open) {
+        open.href = momentHref();
+        scene.onViewChange = () => {
+          open.href = momentHref();
+        };
+      }
       draw(false);
       syncPlayButtons();
       if (restore.analysis && details) details.open = true;
@@ -655,15 +887,17 @@ export function mountReplay(el, row, params, tr, restore = {}) {
     } catch (e) {
       if (signal.aborted) return;
       console.error('Replay could not load', e);
-      if (heroOverlay) heroOverlay.hidden = true;
-      indicator.textContent = tr('三维回放暂时无法加载。', '3D replay unavailable.');
-      all('button,select,input').forEach(control => { control.disabled = true; });
+      loaderState = { mode: 'error', stage: 'engine', pct: 0, loaded: 0, total: 0 };
+      if (loader) loader.hidden = false;
+      renderLoader();
     }
   }
-  init();
+
+  startInit(false);
 
   return {
     getState: () => ({ ...state, orbit: scene?.getOrbit(), analysis: details?.open, layers: { ...state.layers } }),
+    setLocale: applyLocale,
     dispose() {
       clearTimeout(hideTimer);
       if (pseudoFs) document.body.style.overflow = '';

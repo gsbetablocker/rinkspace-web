@@ -18,9 +18,11 @@ jobs:
         with:
           persist-credentials: false
       - run: npm ci
-      - run: npm run build:player
+      - run: npm run build
       - name: Check site scripts
         run: npm run check
+      - name: Check prerendered HTML and i18n links
+        run: npm run check:site
       - name: Read back every programme frame
         run: node scripts/check_replays.mjs
       - name: Validate the demo data

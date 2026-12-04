@@ -96,7 +96,15 @@ export class RinkViewer {
     this._listeners = [];
     this.canvas.style.touchAction = 'pan-y';
     this.canvas.style.cursor = 'grab';
-    if (!this.canvas.hasAttribute('aria-label')) this.canvas.setAttribute('aria-label', '合成冰场空间演示，可拖动旋转；不代表真实选手测量');
+    if (!this.canvas.hasAttribute('aria-label')) {
+      const isZh = document.documentElement?.lang?.toLowerCase().startsWith('zh');
+      this.canvas.setAttribute(
+        'aria-label',
+        isZh
+          ? '合成冰场空间演示，可拖动旋转；不代表真实选手测量'
+          : 'Synthetic rink spatial demo. Drag to orbit; does not represent real athlete measurements.'
+      );
+    }
     if (!this.canvas.hasAttribute('tabindex')) this.canvas.tabIndex = 0;
     this._bind();
     this._resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;

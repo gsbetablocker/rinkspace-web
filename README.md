@@ -35,13 +35,15 @@ python -m http.server 8080 --directory dist
 
 ```sh
 npm ci
-npm run build:player
+npm run build
 npm run check
+npm run check:site
 node scripts/check_replays.mjs
 python scripts/validate_public_release.py schema/demo.manifest.json
 ```
 
-- `web/replay-scene.js` 实现场景、相机与人体动画。修改后运行 `npm run build:player` 更新浏览器包。Three.js 的许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)。
+- `scripts/build_site.mjs` 根据 `dist/data/catalog.json` 与共享模板 `dist/assets/site-ui.js` / `dist/assets/content.js` 预渲染英文根路径（`/`）与中文路径（`/zh/`）的全部静态 HTML 页面与 `404.html`；`npm run check:site` 校验所有静态页的多语言元数据、资源相对路径与预渲染结构。
+- `web/replay-scene.js` 实现场景、相机、流式进度加载与人体动画。修改后运行 `npm run build` 更新浏览器包与静态页面。Three.js 的许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)。
 - `dist/assets/replay.js` 管理播放时钟、逐帧、图层、按需加载和分享。浏览器使用同一组原生时间戳播放骨架和双鞋刀。切到后台会暂停。
 - `dist/data/catalog.json` 绑定节目、结果版本、封面与清单。`dist/programs/` 下各版本的清单记录时间、场地身份、资源哈希、分析点顺序和模型状态。分析文件按帧、点、XYZ 排列，采用小端 Float32。
 - `scripts/check_replays.mjs` 用 Three.js 重新读取发布包，核对全部帧的 GLB 关节及刀身材料点、分析数据和文件哈希。

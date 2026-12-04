@@ -142,3 +142,15 @@
   .about-contact-actions{width:100%}
   .about-contact-actions .button{width:100%}
 }
+
+/* First-class segmented bilingual switcher & homepage intro lead */
+.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:8px;background:#edf2fa;border:1px solid #d8e2f0;flex-shrink:0}
+.lang-opt{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:30px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:600;color:#52647d;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+a.lang-opt:hover{color:var(--blue);background:rgba(255,255,255,.65)}
+.lang-opt.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(16,29,51,.12)}
+.home-lead{margin-top:9px;font-size:14.5px;line-height:1.7;color:#52657e;max-width:680px}
+@media(max-width:680px){
+  .lang-switch{padding:3px}
+  .lang-opt{min-width:36px;min-height:36px;padding:0 10px;font-size:12px}
+  .home-lead{font-size:13.5px;line-height:1.75;margin-top:8px}
+}

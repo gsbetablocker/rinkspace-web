@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh" data-root="../../../" data-route="/program/synthetic-study-001" data-page="replay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="description" content="RinkSpace 合成轨迹交互演示，用于界面控制、缺测区间显示与数据导出格式验证。">
+  <meta name="robots" content="noindex,nofollow">
+  <title>空间回放示例 — RinkSpace</title>
+  <link rel="canonical" href="https://rinksciencelab.org/zh/program/synthetic-study-001/">
+  <link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/synthetic-study-001/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/synthetic-study-001/">
+  <link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/synthetic-study-001/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RinkSpace · RinkScience Lab">
+  <meta property="og:title" content="空间回放示例 — RinkSpace">
+  <meta property="og:description" content="RinkSpace 合成轨迹交互演示，用于界面控制、缺测区间显示与数据导出格式验证。">
+  <meta property="og:url" content="https://rinksciencelab.org/zh/program/synthetic-study-001/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="空间回放示例 — RinkSpace">
+  <meta name="twitter:description" content="RinkSpace 合成轨迹交互演示，用于界面控制、缺测区间显示与数据导出格式验证。">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/favicon.svg">
+  <link rel="stylesheet" href="../../../assets/style.css?v=20261204p5">
+</head>
+<body data-page="replay">
+  <a class="skip-link" href="#main">跳转到主要内容</a>
+  <header id="site-header"><div class="wrap nav-row">
+    <a class="brand" href="../../../zh/" aria-label="RinkScience Lab 首页">
+      <span><span class="brand-rink">Rink</span>Science <span class="brand-lab">Lab</span><small lang="la">Scientia in Glacie</small></span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="../../../zh/">首页</a><a href="../../../zh/database/" class="active" aria-current="page">比赛数据库</a><a href="../../../zh/technical/">技术</a><a href="../../../zh/about/">关于</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="语言切换">
+    <a class="lang-opt" href="../../../program/synthetic-study-001/" hreflang="en" lang="en" data-lang-switch="en">EN</a><span class="lang-opt active" aria-current="true">中文</span>
+  </div>
+      <a class="header-cta" href="../../../zh/database/">进入数据库<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="展开导航"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div></header>
+  <main id="main" tabindex="-1" data-prerendered="true"><div class="wrap replay-page">
+    <div class="breadcrumbs"><a href="../../../zh/database/">比赛数据库</a><span>/</span><span>合成演示</span></div>
+    <div class="replay-heading">
+      <div>
+        <div class="title-with-badge"><h1>空间回放示例</h1><span class="badge"><span></span>合成演示</span></div>
+        <p>程序生成轨迹与示意人体 · 不对应真实选手或赛事</p>
+      </div>
+      <button class="button secondary small" type="button" id="share-moment"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M6 12H4v9h16v-9h-2"/></svg>分享此刻</button>
+    </div>
+    <div id="share-fallback"></div>
+    <div class="replay-layout">
+      <section id="player" class="player" tabindex="0" aria-label="空间回放器，空格播放，左右方向键逐帧">
+        <div class="player-toolbar">
+          <div class="camera-buttons" aria-label="视角">
+            <button type="button" data-camera="perspective" class="active" aria-pressed="true">自由视角</button><button type="button" data-camera="top" class="" aria-pressed="false">俯视</button><button type="button" data-camera="follow" class="" aria-pressed="false">跟随</button>
+          </div>
+          <button class="icon-button" type="button" id="reset-camera" aria-label="重置视角" title="重置视角"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+        </div>
+        <div class="program-canvas-wrap">
+          <canvas id="program-canvas" tabindex="0" aria-label="合成冰场回放，可拖动旋转，聚焦后滚轮缩放"></canvas>
+          <div id="quality-overlay" class="quality-overlay"><span></span>缺测区间 · 当前帧无位置数据</div>
+          <div class="canvas-hint">拖动旋转 · 双击复位</div>
+        </div>
+        <div class="timeline-area">
+          <div class="timeline-track">
+            <div class="timeline-fill" id="timeline-fill"></div>
+            <div class="timeline-gap" title="28–31 秒缺测"></div>
+            <input id="timeline" type="range" min="0" max="4499" value="600" step="1" aria-label="回放时间轴">
+          </div>
+          <div class="timeline-ticks"><span>00:00</span><span>00:15</span><span>00:30</span><span>00:45</span><span>01:00</span><span>01:15</span><span>01:30</span></div>
+          <div class="playback-controls">
+            <div class="transport">
+              <button class="icon-button frame-button" type="button" id="frame-prev" aria-label="上一帧"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14m14-14L8 12l11 7Z"/></svg></button>
+              <button class="play-button" type="button" id="play-toggle" aria-label="播放"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/></svg></button>
+              <button class="icon-button frame-button" type="button" id="frame-next" aria-label="下一帧"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+              <span class="playback-time"><strong id="program-time" class="mono">00:12.00</strong><span class="mono"> / 01:30</span></span>
+            </div>
+            <div class="playback-right">
+              <span class="frame-counter">帧 <b id="metric-frame" class="mono">600</b></span>
+              <select id="play-speed" aria-label="播放速度">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside class="replay-sidebar">
+        <div class="sidebar-section">
+          <h2>显示图层</h2>
+          <div class="layer-controls">
+            <label><span>完整轨迹</span><input type="checkbox" data-layer="trajectory" checked><span class="toggle" aria-hidden="true"></span></label><label><span>运动尾迹</span><input type="checkbox" data-layer="trail" checked><span class="toggle" aria-hidden="true"></span></label><label><span>示意人体</span><input type="checkbox" data-layer="body" checked><span class="toggle" aria-hidden="true"></span></label><label><span>冰场网格</span><input type="checkbox" data-layer="grid" checked><span class="toggle" aria-hidden="true"></span></label>
+          </div>
+        </div>
+        <div class="sidebar-section sample-section">
+          <div class="sidebar-title"><h2>演示数据</h2><span class="version">v0.1</span></div>
+          <dl class="sample-metadata">
+            <div><dt>时长</dt><dd>90 s</dd></div>
+            <div><dt>采样率</dt><dd>50 fps</dd></div>
+            <div><dt>总帧数</dt><dd>4,500</dd></div>
+          </dl>
+          <button class="gap-jump" type="button" data-seek="28"><span class="gap-square"></span><span>缺测区间<strong>00:28 — 00:31</strong></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="sidebar-section export-section">
+          <h2>导出演示数据</h2>
+          <div class="export-actions">
+            <button type="button" id="download-json"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>JSON</button>
+            <button type="button" id="download-csv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>CSV</button>
+          </div>
+          <p>仅供界面测试，保留合成标记与缺测空值。</p>
+        </div>
+      </aside>
+    </div>
+    <div class="replay-bottom">
+      <details class="frame-details">
+        <summary><span>当前帧数据</span><span class="synthetic-inline">合成值 · 非实测 <b>+</b></span></summary>
+        <div class="frame-metrics">
+          <div><span>状态</span><strong id="metric-status">合成</strong></div>
+          <div><span>X / m</span><strong id="metric-x" class="mono">—</strong></div>
+          <div><span>Y / m</span><strong id="metric-y" class="mono">—</strong></div>
+          <div><span>速度 / m·s⁻¹</span><strong id="metric-speed" class="mono">—</strong></div>
+        </div>
+        <p>位置为合成根节点的冰面投影，不是人体质心；数值不用于选手表现评价。</p>
+      </details>
+      <div class="replay-help">
+        <span><kbd>Space</kbd> 播放 / 暂停 <kbd>←</kbd><kbd>→</kbd> 逐帧</span>
+        <a href="../../../zh/technical/">技术与数据说明 ↗</a>
+      </div>
+    </div>
+  </div></main>
+  <footer id="site-footer"><div class="wrap footer-row">
+    <a href="../../../zh/" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
+    <div class="footer-links">
+      <a href="../../../zh/technical/">技术与数据说明</a>
+      <a href="../../../zh/about/">关于研究室</a>
+      <span>© 2026</span>
+    </div>
+  </div></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="application/json" id="rinkspace-bootstrap">{"catalog":[{"id":"okada-mei-ankara-2026-sp","data_kind":"reconstruction","title":{"zh":"冈田芽衣 · 女子短节目","en":"Mei Okada · Women’s Short Program"},"description":{"zh":"2026 安卡拉青年组女子短节目，逐帧人体与双鞋刀重建。","en":"Junior women’s short program in Ankara, 2026. Reconstructed body and both skates."},"athlete_name":"Mei Okada","event_name":"Ankara 2026","tags":["冈田芽衣","岡田芽衣","安卡拉","JPN","ISU Junior Grand Prix","short program"],"duration_seconds":166.58,"frame_count":8329,"fps":{"num":50,"den":1},"version":"a2257c1ca4c2","manifest":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json","poster":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp","country":"JPN","category":{"zh":"青年组女子单人滑","en":"Junior women’s singles"},"source_start":22.12,"source_url":"https://www.youtube.com/watch?v=O6j8L8TmfKo","note":{"zh":"RinkSpace 于 2026 年 12 月 3 日指定的暂定最终版（a2257c1c），覆盖全部九个镜头。单机位深度、尺度、真实接冰与受力仍待独立验证。原片 00:50.120 附近 3T 落冰左膝瞬变、01:31.920 抓脚与 01:47.540 扶髋局部穿模，以及 03:02 附近抓脚深度仍有剩余偏差。","en":"Provisional final reconstruction (a2257c1c) designated on 3 December 2026 across all nine shots. Single-view depth, scale, true ice contact and forces await independent validation. Known residual issues include a left-knee transient on the 3T landing near 0:50.12, local mesh overlap at 1:31.92 and 1:47.54, and late catch-foot depth near 3:02."}}]}</script>
+  <script type="module" src="../../../assets/app.js?v=20261204p5"></script>
+</body>
+</html>
