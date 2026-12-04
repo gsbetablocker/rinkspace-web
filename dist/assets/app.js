@@ -1,6 +1,6 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261204p2';
+import { mountReplay, playerMarkup } from './replay.js?v=20261204p4';
 import { RinkViewer, SYNTHETIC_VIEWER_METADATA } from './viewer.js';
-import { renderEditorial } from './content.js';
+import { renderEditorial } from './content.js?v=20261204p4';
 
 let lang = 'zh';
 try { lang = localStorage.getItem('rinkscience-language') === 'en' ? 'en' : 'zh'; } catch {}

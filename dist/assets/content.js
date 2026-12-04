@@ -1,9 +1,259 @@
+const REPO = 'https://github.com/gsbetablocker/RinkSpace';
+const DOC = path => `${REPO}/blob/rebuild/${path}`;
+
 export function renderEditorial(route, tr) {
   if (route === '/technical' || route === '/method' || route === '/policy') {
-    return `<div class="wrap info-page"><div class="page-kicker">RINKSPACE / ${tr('技术路线','TECHNICAL APPROACH')}</div><h1>${tr('把不同镜头，放回同一块冰场。','Different shots. One shared rink.')}</h1><p class="page-lead">${tr('从转播影像估计冰场与相机的关系，将运动轨迹组织在统一的空间里。','Estimate the relationship between broadcast cameras and rink geometry, then organise movement in a shared space.')}</p><div class="info-notice"><span class="status-dot"></span>${tr('以下是项目技术路线，不代表已经完成或验证的处理管线。','This is the project’s technical approach, not a completed or validated processing pipeline.')}</div><div class="method-diagram" aria-label="${tr('转播影像，经相机与冰场几何映射到统一冰场坐标','Broadcast footage maps through camera and rink geometry to shared rink coordinates')}"><div><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="12" width="27" height="25" rx="5"/><path d="m32 20 11-6v23l-11-6M13 7h12"/></svg><strong>${tr('转播影像','Broadcast footage')}</strong><span>${tr('摇移 · 俯仰 · 变焦','Pan · Tilt · Zoom')}</span></div><b>→</b><div><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="m24 4 18 10v21L24 45 6 35V14Zm0 20L6 14m18 10 18-10M24 24v21"/></svg><strong>${tr('相机与冰场几何','Camera + rink geometry')}</strong><span>${tr('三维场景与投影关系','3D scene and projection')}</span></div><b>→</b><div><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="10" width="42" height="28" rx="10"/><path d="M24 10v28M8 29c-1-14 24-17 28-6s-20 3-11-4"/></svg><strong>${tr('统一冰场坐标','Shared rink coordinates')}</strong><span>${tr('跨镜头的空间回放','Replay across shots')}</span></div></div><section class="method-steps"><article><span class="section-number">01 / ${tr('场景与相机','SCENE & CAMERA')}</span><h2>${tr('估计每个镜头的投影','Estimate each camera view')}</h2><p>${tr('转播镜头会摇移、俯仰和变焦。项目尝试利用冰面曲线、标线及围板广告等可见特征，估计共享的三维冰场、围板与相机投影关系。','Broadcast cameras pan, tilt and zoom. The approach uses visible rink curves, markings and board-ad features to estimate a shared 3D rink, its boards and camera projection.')}</p></article><article><span class="section-number">02 / ${tr('运动位置','MOVEMENT POSITION')}</span><h2>${tr('映射到冰面，而非屏幕','Map movement onto the ice')}</h2><p>${tr('将人体模型质心（按分段体积与鞋质量近似估算，非实测质心）垂直投影到冰面，形成全节目连续轨迹与水平滑速参考。','Project the model centre of mass (approximated from body segment volume and rigid skates, not measured subject mass) vertically onto the ice to form a continuous programme path and speed reference.')}</p></article><article><span class="section-number">03 / ${tr('跨镜头对齐','CROSS-SHOT ALIGNMENT')}</span><h2>${tr('让不同镜头共用坐标','Align shots in one space')}</h2><p>${tr('把不同镜头的结果转换到同一套冰场坐标，再与节目时间轴对齐。镜头间的连续性需要验证；无法确定的位置保留为缺测，不凭空补齐。','Transform shot-level results into the same rink coordinates and align them to the performance timeline. Cross-shot continuity needs verification; unknown positions remain missing rather than being invented.')}</p></article></section><section class="motion-note"><h2>${tr('冈田芽衣短节目回放','Mei Okada short program replay')}</h2><p>${tr('全节目按 50 fps 保留 8,329 个曝光。轻量人体由 22 个关节驱动，双鞋刀按独立世界位姿播放。分析层提供冰场坐标系中的关节和刀身材料点。','All 8,329 exposures are retained at 50 fps. The lightweight body follows 22 joints, with independent world poses for both skates. The analysis layer provides joint and blade material coordinates in rink space.')}</p></section><div class="page-bottom-link"><a class="button primary" href="#/program/okada-mei-ankara-2026-sp">${tr('体验空间回放','Try spatial replay')} <span>↗</span></a><a href="#/database" class="text-link">${tr('进入比赛数据库','Open the database')} →</a></div></div>`;
+    return `<div class="wrap info-page ed-page">
+      <header class="ed-header">
+        <div class="page-kicker">RINKSPACE / ${tr('技术架构', 'TECHNICAL ARCHITECTURE')}</div>
+        <h1>${tr('从单机位比赛转播，重建完整的三维冰场与滑行运动', 'Reconstructing full 3D rink and skating motion from single-camera broadcast video')}</h1>
+        <p class="page-lead">${tr(
+          '花样滑冰赛场没有多机位动捕棚，也没有穿戴式传感器——留存下来的只有持续摇移和变焦的转播画面。我们通过自研几何建模与 GPU 数值求解管线，从单机位比赛视频恢复统一的三维冰场、逐帧物理相机、连续三维人体与双鞋刀轨迹，并在浏览器中实现 60 fps 自由视角回放。',
+          'Figure skating competitions have no multi-camera mocap rig and no wearable sensors—only broadcast video that continuously pans and zooms. Our custom geometric modelling and GPU numerical solver pipeline recovers a shared 3D rink, frame-accurate physical cameras, continuous 3D body motion and twin skate trajectories straight from broadcast footage for 60 fps interactive browser replay.'
+        )}</p>
+      </header>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">01 / ${tr('重建链路', 'RECONSTRUCTION PIPELINE')}</span>
+          <h2>${tr('四阶段端到端管线', 'Four-stage reconstruction pipeline')}</h2>
+        </div>
+        <div class="tech-pipeline">
+          <article class="tech-card">
+            <span class="tech-step">01</span>
+            <h3>${tr('共享三维冰场建模', 'Shared 3D rink geometry')}</h3>
+            <p>${tr(
+              '利用冰面标线、争球圆、连续闭合围板与广告边界建立统一的三维场地模型，让同一赛场的所有镜头与节目共用一套空间基准。',
+              'Builds a unified 3D arena model from ice markings, faceoff circles, continuous rink boards and board artwork so every shot and programme shares one spatial reference.'
+            )}</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-step">02</span>
+            <h3>${tr('物理云台与滚动快门相机', 'Physical PTZ & rolling shutter')}</h3>
+            <p>${tr(
+              '严格对齐原片原生时间戳，对真实云台的摇移、俯仰、变焦与滚动快门逐镜求解连续运动，切镜处自然断开，不靠事后平滑伪造连贯性。',
+              'Driven strictly by native source timestamps, solving continuous pan, tilt, zoom and rolling-shutter exposure per camera shot while breaking cleanly across cuts.'
+            )}</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-step">03</span>
+            <h3>${tr('连续人体与刚性双鞋刀', 'Continuous body & twin skates')}</h3>
+            <p>${tr(
+              '在三维冰场与相机约束下联合拟合全节目连续人体姿态与刚性装配的双滑冰靴和钢刃，并同步导出人体模型质心（COM）的冰面投影与水平滑速。',
+              'Jointly solves full-programme continuous body kinematics and rigid ankle-mounted skates and blades under rink and camera constraints, alongside model centre-of-mass (COM) projection and speed.'
+            )}</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-step">04</span>
+            <h3>${tr('全帧校验与浏览器渲染', 'Verified browser delivery')}</h3>
+            <p>${tr(
+              '将验证后的关节运动、原生鞋刀几何与质心轨迹打包为轻量化静态 glTF 资产，经全帧自动回读校验后，在浏览器端驱动原创光滑人偶与纹理冰场实时呈现。',
+              'Packages verified joint motion, native skate geometry and COM paths into lightweight static glTF bundles checked across every frame, rendered live in the browser with an original smooth figure and textured ice.'
+            )}</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">02 / ${tr('底层求解栈', 'CORE SOLVER STACK')}</span>
+          <h2>${tr('专用 GPU 稀疏优化与工程架构', 'Custom GPU sparse optimization & software stack')}</h2>
+        </div>
+        <div class="tech-stack">
+          <article class="stack-card">
+            <div class="stack-tags"><span>C++17</span><span>CUDA</span><span>NVIDIA cuDSS</span></div>
+            <h3>${tr('GPU 驻留稀疏求解核心', 'GPU-resident sparse solver')}</h3>
+            <p>${tr(
+              '自研 C++ 阻尼 Levenberg–Marquardt 控制器与 CUDA 核函数，将几何投影、滚动快门求导、局部消元与稀疏线性系统求解（NVIDIA cuDSS）全部留在 GPU 端完成，兼顾大规模联合优化的精度与速度。',
+              'A custom C++ damped Levenberg–Marquardt controller drives GPU-resident CUDA kernels and NVIDIA cuDSS sparse solves—keeping projection, rolling-shutter derivatives, local elimination and linear solves entirely on the GPU.'
+            )}</p>
+          </article>
+          <article class="stack-card">
+            <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
+            <h3>${tr('前向一致性与原片回投核验', 'Projection parity & source review')}</h3>
+            <p>${tr(
+              'Python 层负责原片原生时间戳解码、观测准备、人体/鞋刀拟合编排与网页导出；数值优化与原片回投审阅共享完全一致的几何投影实现，确保画面叠加与三维结果严格同源。',
+              'Python orchestrates native-timestamp decoding, observation preparation, body/skate fitting and web export, sharing the exact same forward projection code between optimization residuals and source-video reprojection review.'
+            )}</p>
+          </article>
+          <article class="stack-card">
+            <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
+            <h3>${tr('零后端负担的静态三维交付', 'Zero-backend static 3D delivery')}</h3>
+            <p>${tr(
+              '网站直接加载带哈希校验的静态三维资源，不依赖服务端视频推流或实时 GPU 推理；每次构建自动核验脚本、文件完整性与全帧坐标一致性，在桌面与手机浏览器均能流畅交互。',
+              'The site serves content-hashed static 3D assets directly with no server-side render stream. Automated checks verify scripts, asset integrity and full-frame coordinate parity on every build for smooth desktop and mobile playback.'
+            )}</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">03 / ${tr('数据口径与边界', 'DATA DEFINITIONS & SCOPE')}</span>
+          <h2>${tr('画面中每一层数据代表什么', 'What each layer on screen represents')}</h2>
+        </div>
+        <div class="tech-table-wrap">
+          <table class="tech-table">
+            <thead>
+              <tr>
+                <th>${tr('页面图层 / 指标', 'Layer / Metric')}</th>
+                <th>${tr('实际定义与口径', 'Definition & Scope')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>${tr('冰面轨迹与滑速（km/h）', 'Ice path & speed (km/h)')}</strong></td>
+                <td>${tr(
+                  '采用人体模型质心（COM，按分段体积与刚性冰鞋质量近似估算，非现场实测质心）向冰面的垂直投影与水平速度分量，全节目跨切镜连续展示。',
+                  'Vertical ice projection and horizontal speed of the model centre of mass (approximated from body segment volumes and rigid skates, not measured subject mass), rendered continuously across camera cuts.'
+                )}</td>
+              </tr>
+              <tr>
+                <td><strong>${tr('三维滑手与双鞋刀', '3D skater & twin skates')}</strong></td>
+                <td>${tr(
+                  '原生三维关节旋转驱动原创光滑蒙皮人偶，搭配项目自建的刚性鞋靴与高光钢刃几何，按独立世界位姿同步播放。',
+                  'Native 3D joint rotations driving an original smooth skinned figure, paired with project-built rigid boot and steel blade geometry animated in independent world poses.'
+                )}</td>
+              </tr>
+              <tr>
+                <td><strong>${tr('动作时间轴与坐标下载', 'Element timeline & downloads')}</strong></td>
+                <td>${tr(
+                  '进度条上的技术元素区间对照赛事官方技术表与原片时序划定，便于快速定位与慢放；每个节目页底部均开放清单、三维模型与逐帧三维坐标下载。',
+                  'Element markers on the timeline follow official ISU protocols and source timing for quick jumps and slow-motion review; every programme page provides downloadable manifests, 3D models and frame-by-frame coordinates.'
+                )}</td>
+              </tr>
+              <tr>
+                <td><strong>${tr('单机位边界与资产合规', 'Single-view scope & licensing')}</strong></td>
+                <td>${tr(
+                  '单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界，各版本的具体核验附注随节目页公开。本站不托管原片视频，也不分发受限的第三方人体模板；完整条款见 GitHub 许可声明。',
+                  'Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. No broadcast footage or restricted third-party body templates are redistributed; see GitHub LICENSE.md for full terms.'
+                )}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ed-section">
+        <div class="ed-sec-head">
+          <span class="section-number">04 / ${tr('代码与公开文档', 'CODE & DOCUMENTATION')}</span>
+          <h2>${tr('在 GitHub 查阅详细推导、核验标准与许可', 'Explore full math, validation criteria and licensing on GitHub')}</h2>
+        </div>
+        <div class="tech-links">
+          <a class="tech-link-card" href="${REPO}" target="_blank" rel="noreferrer">
+            <strong>RinkSpace ${tr('核心仓库', 'Core Repository')}</strong>
+            <span>${tr('Python / C++17 / CUDA 源码与赛事数据登记', 'Python / C++17 / CUDA engine and event registrations')}</span>
+            <b>github.com ↗</b>
+          </a>
+          <a class="tech-link-card" href="${DOC('docs/SOLVER.md')}" target="_blank" rel="noreferrer">
+            <strong>${tr('数值求解与相机模型', 'Solver & Camera Model')}</strong>
+            <span>${tr('GPU 稀疏 LM、cuDSS、超椭圆围挡与隐式滚动快门推导', 'GPU sparse LM, cuDSS, superellipse boards & rolling shutter')}</span>
+            <b>SOLVER.md ↗</b>
+          </a>
+          <a class="tech-link-card" href="${DOC('docs/ARCHITECTURE.md')}" target="_blank" rel="noreferrer">
+            <strong>${tr('系统架构与模块边界', 'System Architecture')}</strong>
+            <span>${tr('模块职责、数据所有权与原生核心接口', 'Module boundaries, data ownership & native C ABI')}</span>
+            <b>ARCHITECTURE.md ↗</b>
+          </a>
+          <a class="tech-link-card" href="${DOC('docs/VALIDATION.md')}" target="_blank" rel="noreferrer">
+            <strong>${tr('核验与结果判定标准', 'Validation Criteria')}</strong>
+            <span>${tr('原生曝光时钟、同源回投复核与双刀全程核查', 'Native PTS clock, source reprojection & full-blade review')}</span>
+            <b>VALIDATION.md ↗</b>
+          </a>
+          <a class="tech-link-card" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">
+            <strong>${tr('项目许可与第三方声明', 'Licensing & Third-Party Rights')}</strong>
+            <span>${tr('项目自有资产条款及全部上游开源组件归属', 'Project terms and upstream open-source attributions')}</span>
+            <b>LICENSE.md ↗</b>
+          </a>
+        </div>
+      </section>
+
+      <div class="page-bottom-link">
+        <a class="button primary" href="#/program/okada-mei-ankara-2026-sp">${tr('体验三维空间回放', 'Explore 3D replay')} <span>↗</span></a>
+        <a href="#/about" class="text-link">${tr('关于 RinkScience Lab', 'About RinkScience Lab')} →</a>
+      </div>
+    </div>`;
   }
+
   if (['/about', '/lab', '/vision', '/notes', '/rinkspace'].includes(route)) {
-    return `<div class="wrap about-page"><div class="about-layout"><div><span class="page-kicker">ABOUT RINKSCIENCE LAB</span><h1>${tr('关于 RinkScience Lab','About RinkScience Lab')}</h1><p class="page-lead">${tr('RinkScience Lab 是一个独立的花样滑冰研究项目。我们结合几何与计算机视觉，研究冰场空间中的运动，并探索如何让研究结果被直观地浏览与理解。','RinkScience Lab is an independent figure skating research project. We use geometry and computer vision to study movement in rink space and explore ways to make the results accessible and understandable.')}</p><a class="button primary" href="#/database">${tr('探索 RinkSpace','Explore RinkSpace')} <span>↗</span></a></div><div class="about-mark" aria-hidden="true"><svg viewBox="0 0 340 340"><rect x="38" y="80" width="264" height="180" rx="65" fill="none" stroke="currentColor" opacity=".2"/><path d="M85 218V115h68c71 0 73 72 6 72H85m70 0 91 60" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="246" cy="247" r="10" fill="currentColor"/></svg><span>RINKSCIENCE LAB</span></div></div><section class="about-details"><article><span class="section-number">OUR PROJECT</span><h2>RinkSpace</h2><p>${tr('RinkSpace 是研究室正在开发的项目，以花样滑冰比赛数据库为核心，将节目记录、空间轨迹与交互回放连接起来。','RinkSpace is the lab’s current project: a figure skating competition database connecting performance records, spatial paths and interactive replay.')}</p></article><article><span class="section-number">AVAILABLE NOW</span><h2>${tr('当前可用内容','Currently available')}</h2><p>${tr('当前提供冈田芽衣在 2026 年安卡拉的短节目重建，支持逐帧查看人体和双鞋刀。','Explore the provisional reconstruction of Mei Okada’s 2026 Ankara short program, including frame-by-frame body and skate motion.')}</p><a href="#/technical" class="text-link">${tr('了解技术与数据边界','Technical details and data limits')} ↗</a></article></section></div>`;
+    return `<div class="wrap about-page ed-page">
+      <div class="about-hero">
+        <div class="about-hero-copy">
+          <span class="page-kicker">ABOUT RINKSCIENCE LAB</span>
+          <h1>${tr('用空间几何，重新看懂花样滑冰', 'Seeing figure skating in three dimensions')}</h1>
+          <p class="page-lead">${tr(
+            'RinkScience Lab 是一个专注花样滑冰空间运动分析的独立研究项目。我们用计算机视觉与三维几何重建，把平时只能透过摇移转播镜头瞥见的冰上路线、滑行速度与身体姿态，放进同一块可以自由旋转、拉近、逐帧回看的真实三维冰场里。',
+            'RinkScience Lab is an independent research project focused on spatial movement analysis in figure skating. Using computer vision and 3D geometric reconstruction, we bring the skating paths, speed changes and body mechanics normally flattened inside moving broadcast shots into a unified 3D rink you can orbit, zoom and inspect frame by frame.'
+          )}</p>
+          <div class="about-cta-row">
+            <a class="button primary" href="#/program/okada-mei-ankara-2026-sp">${tr('体验三维空间回放', 'Explore 3D replay')} <span>↗</span></a>
+            <a class="text-link" href="#/technical">${tr('阅读技术架构与求解栈', 'Read the technical architecture')} →</a>
+          </div>
+        </div>
+
+        <aside class="about-snapshot" aria-label="${tr('项目概况', 'Project snapshot')}">
+          <div class="snap-kicker">RINKSCIENCE LAB · SCIENTIA IN GLACIE</div>
+          <dl class="snap-list">
+            <div>
+              <dt>${tr('核心产品', 'Product')}</dt>
+              <dd>${tr('RinkSpace 花样滑冰三维空间回放数据库', 'RinkSpace 3D Spatial Replay Database')}</dd>
+            </div>
+            <div>
+              <dt>${tr('技术开源与文档', 'Open Documentation')}</dt>
+              <dd><a href="${REPO}" target="_blank" rel="noreferrer">github.com/gsbetablocker/RinkSpace ↗</a></dd>
+            </div>
+            <div>
+              <dt>${tr('联系邮箱', 'Contact')}</dt>
+              <dd><a href="mailto:contact@rinksciencelab.org">contact@rinksciencelab.org</a></dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+
+      <section class="about-pillars">
+        <article>
+          <span class="section-number">01 / ${tr('为什么做 RINKSPACE', 'WHY RINKSPACE')}</span>
+          <h2>${tr('补上转播画面缺失的空间视角', 'Restoring the spatial view missing from broadcast')}</h2>
+          <p>${tr(
+            '花样滑冰是一项极度依赖冰面弧线、节奏加速与三维身体姿态的运动，但单机位电视转播天然把空间压扁在不断摇移和变焦的画框里——看视频时很难直观判断一套步法究竟覆盖了多大冰面、起跳前后的速度如何变化，或者落冰瞬间双刀与躯干在冰场中的真实朝向。RinkSpace 并不是要替代比赛视频，而是为观众、教练与研究者补上一层可自由探索的三维空间视图。',
+            'Figure skating lives in ice coverage, acceleration and 3D body geometry, yet single-camera broadcasts flatten those cues inside a constantly panning, zooming frame. Watching video alone makes it hard to judge how much rink a step sequence actually spans, how speed builds into a jump, or how skates and torso align at landing. RinkSpace adds that missing spatial layer without replacing the broadcast itself.'
+          )}</p>
+        </article>
+
+        <article>
+          <span class="section-number">02 / ${tr('工程原则', 'HOW WE BUILD')}</span>
+          <h2>${tr('把复杂留给求解器，把直觉留给观众', 'Hard math underneath, effortless playback on top')}</h2>
+          <p>${tr(
+            '在底层，我们用自研 C++17 / CUDA / cuDSS 求解器严格对齐原片整数时间戳与物理相机几何，并在每个节目页开放逐帧三维坐标和核验版本，确保数据经得起复查。在前台，我们把这些结果打磨成打开即播、随手可转、支持全屏与真冰面质感的网页播放器——不必先学摄影测量术语，任何人都可以直接感受到冰上运动的力学美感。',
+            'Under the hood, our C++17 / CUDA / cuDSS solver respects native integer video timestamps and physical camera geometry, and every published programme exposes versioned 3D coordinates for inspection. On the surface, we craft an immediate, low-glare interactive 3D player with fullscreen and free-camera controls—so anyone can feel the mechanics of skating without first reading a photogrammetry paper.'
+          )}</p>
+        </article>
+
+        <article>
+          <span class="section-number">03 / ${tr('许可与资产边界', 'RIGHTS & LICENSING')}</span>
+          <h2>${tr('透明的来源与分项许可', 'Clear provenance and layered licensing')}</h2>
+          <p>${tr(
+            '本站仅分发由研究管线派生的运动数据、冰场几何、自建鞋靴与原创简化人偶，不托管比赛原片视频，也不分发受限的第三方人体模板。完整的项目许可及第三方开源组件归属，请参阅 GitHub 上的',
+            'This site distributes only derived motion data, rink geometry, project-built skate meshes and an original simplified figure—never broadcast video files or restricted third-party body templates. For complete project terms and upstream open-source attributions, see'
+          )} <a class="inline-link" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">LICENSE.md ↗</a>${tr('，前端渲染引擎 Three.js 许可见本站 ', ' on GitHub, and ')}<a class="inline-link" href="./assets/three-LICENSE.txt" target="_blank" rel="noreferrer">three-LICENSE.txt</a>${tr('。', ' for the bundled Three.js renderer.')}</p>
+        </article>
+      </section>
+
+      <section class="about-contact">
+        <div>
+          <span class="section-number">CONTACT</span>
+          <h2>${tr('欢迎交流与合作', 'Get in touch')}</h2>
+          <p>${tr(
+            '无论你是花样滑冰爱好者、教练与运动员、体育数据分析师，还是计算机视觉与图形学研究者——如果你对数据细节有疑问、发现回放问题，或对后续合作与研究方向感兴趣，欢迎随时来信。',
+            'Whether you are a figure skating fan, coach, athlete, sports analyst, or computer vision and graphics researcher—if you have questions about the data, spot an issue, or want to discuss collaborations, we would love to hear from you.'
+          )}</p>
+        </div>
+        <div class="about-contact-actions">
+          <a class="button primary" href="mailto:contact@rinksciencelab.org">contact@rinksciencelab.org</a>
+          <a class="button secondary" href="${REPO}" target="_blank" rel="noreferrer">GitHub · RinkSpace ↗</a>
+        </div>
+      </section>
+    </div>`;
   }
   return null;
 }
