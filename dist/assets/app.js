@@ -1,3 +1,4 @@
+import { mountReplay, playerMarkup } from './replay.js';
 import { RinkViewer, SYNTHETIC_VIEWER_METADATA } from './viewer.js';
 import { renderEditorial } from './content.js';
 
@@ -37,9 +38,6 @@ function fmtTime(seconds, precise = false) {
   const minutes = Math.floor(seconds / 60), whole = Math.floor(seconds % 60);
   return `${String(minutes).padStart(2, '0')}:${String(whole).padStart(2, '0')}${precise ? '.' + String(Math.floor((seconds % 1) * 100 + 1e-6)).padStart(2, '0') : ''}`;
 }
-function rinkSVG() {
-  return `<svg viewBox="0 0 360 180" fill="none" role="img" aria-label="${tr('示意冰场与合成轨迹','Illustrative rink and synthetic path')}"><rect x="15" y="18" width="330" height="144" rx="48" fill="#fff" stroke="#b8cbe7"/><path d="M180 18v144M112 18v144M248 18v144" stroke="#d9e5f8"/><circle cx="180" cy="90" r="24" stroke="#dae5f4"/><path d="M68 118C20 58 104 30 176 61s151 75 105 90S103 98 136 68s117-2 164 41" stroke="#b9cffc" stroke-width="2"/><path d="M136 68c28-25 84-7 125 19s48 37 39 22" stroke="#175cff" stroke-width="3" stroke-linecap="round"/><circle cx="300" cy="109" r="5" fill="#175cff" stroke="white" stroke-width="2"/></svg>`;
-}
 function toast(message) {
   const el = document.getElementById('toast');
   el.textContent = message; el.classList.add('show');
@@ -54,8 +52,9 @@ function header() {
     const state = viewer?.getState();
     lang = lang === 'zh' ? 'en' : 'zh';
     try { localStorage.setItem('rinkscience-language', lang); } catch {}
-    render(false);
-    if (state && viewer) { viewer.seek(state.frame); viewer.setCamera(state.camera); viewer.setSpeed(state.playbackRate); viewer.setLayers(state.layers); if (state.playing) viewer.play(); }
+    const previewId=document.getElementById('database-preview')?.dataset.programme;
+    render(false,state || {},previewId);
+    if (state && viewer?.seek) { viewer.seek(state.frame); viewer.setCamera(state.camera); viewer.setSpeed(state.playbackRate); viewer.setLayers(state.layers); if (state.playing) viewer.play(); }
   };
   document.getElementById('menu-toggle').onclick = event => {
     const open = document.querySelector('.nav-links').classList.toggle('open');
@@ -66,28 +65,70 @@ function header() {
 function footer() {
   document.getElementById('site-footer').innerHTML = `<div class="wrap footer-row"><a href="#/" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a><div class="footer-links"><a href="#/technical">${tr('技术与数据说明','Technical & data notes')}</a><a href="#/about">${tr('关于研究室','About the lab')}</a><span>© 2026</span></div></div>`;
 }
-function home() {
-  return `<section class="wrap home-hero"><div class="home-intro"><div class="hero-copy"><h1 class="database-home-title">RinkSpace · <wbr>${tr('花样滑冰赛事空间回放数据库','Figure Skating Spatial Replay Database')}</h1></div><div class="hero-actions"><a class="button primary" href="#/database">${tr('进入比赛数据库','Enter the database')}${icons.arrow}</a></div></div><div class="hero-visual"><div class="visual-heading"><span>${tr('空间回放','SPATIAL REPLAY')} <b>/ 001</b></span>${badge()}</div><div class="hero-canvas-wrap"><canvas id="hero-canvas" tabindex="0" aria-label="${tr('可拖动旋转的合成冰场回放','Drag to rotate the synthetic rink replay')}"></canvas><div class="canvas-hint">${icons.cube}${tr('拖动旋转冰场','Drag to rotate the rink')}</div></div><div class="hero-transport"><button class="hero-play icon-button" id="hero-play" aria-label="${tr('播放演示','Play demo')}">${icons.play}</button><span id="hero-time" class="mono">00:12 <span>/ 01:30</span></span><div class="mini-track"><i id="hero-progress"></i><b title="28–31s"></b></div><a href="#/program/synthetic-study-001" class="open-replay-link">${tr('打开完整回放','Open full replay')}${icons.diagonal}</a></div></div><div class="hero-caption"><span>${tr('当前预览为合成演示，不对应真实选手或赛事。','This preview is synthetic and does not represent a real athlete or event.')}</span><a href="#/technical">${tr('了解回放技术','How the replay works')} ↗</a></div></section><section class="wrap home-database"><div class="section-heading"><h2>${tr('可用回放','Available replays')}</h2><a class="text-link" href="#/database">${tr('查看数据库','View database')}${icons.arrow}</a></div><a class="home-record" href="#/program/synthetic-study-001"><div class="record-art">${rinkSVG()}</div><div class="home-record-copy">${badge()}<h3>${tr('空间回放示例','Spatial replay demo')}</h3><p>${tr('自由视角 · 俯视 · 跟随 · 逐帧播放','Orbit · Top view · Follow · Frame stepping')}</p></div><div class="record-stat"><span>${tr('时长','DURATION')}</span><strong>01:30</strong></div><span class="record-open">${tr('打开回放','Open replay')}${icons.diagonal}</span></a></section>`;
+
+function home(row) {
+  return `<section class="wrap home-hero"><div class="home-intro">
+    <div class="hero-copy"><h1 class="database-home-title">RinkSpace · <wbr>${tr('花样滑冰赛事空间回放数据库','Figure Skating Spatial Replay Database')}</h1></div>
+    <div class="hero-actions"><a class="button primary" href="#/database">${tr('进入比赛数据库','Enter the database')}${icons.arrow}</a></div></div>
+    ${playerMarkup(row,tr,true)}
+    <div class="hero-caption"><span>${tr('全节目人体与双鞋刀 · 暂定重建','Full programme body and skates · Provisional reconstruction')}</span>
+    <a href="#/technical">${tr('回放技术','Replay method')}</a></div></section>
+    <section class="wrap home-database"><div class="section-heading"><h2>${tr('可用回放','Available replays')}</h2>
+    <a class="text-link" href="#/database">${tr('查看数据库','Browse database')}</a></div>
+    ${catalog.map(r=>`<a class="home-record" href="#/program/${esc(r.id)}"><div class="record-art"><img src="${esc(r.poster)}" alt=""></div>
+    <div class="home-record-copy"><small>${esc(r.event_name)}</small><h3>${esc(r.title[lang])}</h3><p>${tr('人体 · 骨架 · 鞋刀','Body · Skeleton · Skates')}</p></div>
+    <div class="record-stat"><span>${tr('时长','Duration')}</span><strong>${fmtTime(r.duration_seconds)}</strong></div>
+    <span class="record-open">${tr('打开回放','Open replay')}</span></a>`).join('')}</section>`;
 }
+
 function database() {
-  return `<div class="wrap database-page"><div class="page-heading"><div><div class="page-kicker">RINKSPACE DATABASE</div><h1>${tr('比赛数据库','Competition database')}</h1><p>${tr('查找节目，进入空间回放。','Find a performance. Step into its replay.')}</p></div><div class="database-total"><strong>${catalog.length.toString().padStart(2,'0')}</strong><span>${tr('当前可用记录','AVAILABLE RECORDS')}</span></div></div><div class="database-notice"><span class="status-dot"></span><p>${tr('当前版本仅开放合成演示，暂无真实比赛记录。','This version contains synthetic demos only. No real competition records are available.')}</p><a href="#/technical">${tr('数据说明','Data notes')} ↗</a></div><div class="database-layout"><aside class="database-sidebar"><h2>${tr('数据类型','DATA TYPE')}</h2><div class="filter-buttons">${[['all',tr('全部记录','All records'),catalog.length],['released',tr('比赛记录','Competition records'),catalog.filter(r=>r.data_kind==='released').length],['synthetic',tr('合成演示','Synthetic demos'),catalog.filter(r=>r.data_kind==='synthetic').length]].map(([type,label,count])=>`<button data-filter="${type}" class="${databaseState.type===type?'active':''}" aria-pressed="${databaseState.type===type}"><span>${label}</span><b>${count}</b></button>`).join('')}</div></aside><section class="database-results" aria-label="${tr('数据库记录','Database records')}"><div class="search-toolbar"><label class="search-field">${icons.search}<input type="search" id="database-search" value="${esc(databaseState.q)}" placeholder="${tr('搜索赛事、选手或节目…','Search event, athlete or performance…')}" aria-label="${tr('搜索数据库','Search database')}" autocomplete="off"><kbd>/</kbd></label><button class="icon-button reset-search" id="reset-search" title="${tr('清除筛选','Clear filters')}" aria-label="${tr('清除筛选','Clear filters')}">${icons.reset}</button></div><div class="results-heading"><span id="result-count" aria-live="polite"></span><span>${tr('节目 / 空间回放','PERFORMANCE / SPATIAL REPLAY')}</span></div><div id="database-records"></div></section></div></div>`;
+  return `<div class="wrap database-page"><div class="page-heading"><div><h1>${tr('比赛数据库','Competition database')}</h1></div>
+    <div class="database-total"><strong>${catalog.length}</strong><span>${tr('节目','Programmes')}</span></div></div>
+    <div class="database-layout"><aside class="database-sidebar"><h2>${tr('数据类型','Data type')}</h2><div class="filter-buttons">
+    ${[['all',tr('全部记录','All records')],['reconstruction',tr('比赛重建','Reconstructions')]].map(([type,label])=>
+      `<button data-filter="${type}"><span>${label}</span><b>${catalog.filter(r=>type==='all'||r.data_kind===type).length}</b></button>`).join('')}</div></aside>
+    <section class="database-results"><div class="search-toolbar"><label class="search-field">${icons.search}
+    <input id="database-search" type="search" placeholder="${tr('搜索赛事、选手或节目…','Search event, athlete or programme…')}" aria-label="${tr('搜索数据库','Search database')}"><kbd>/</kbd></label>
+    <button id="reset-search" class="icon-button" aria-label="${tr('清除筛选','Clear filters')}">${icons.reset}</button></div>
+    <div class="results-heading"><span id="result-count" aria-live="polite"></span></div><div id="database-records"></div><div id="database-preview"></div></section></div></div>`;
 }
+
 function renderDatabaseResults() {
-  const query = databaseState.q.trim().toLowerCase();
-  const rows = catalog.filter(row => {
-    const haystack = [row.id,...Object.values(row.title || {}),...Object.values(row.description || {}),...(row.tags || []),row.athlete_name,row.event_name].filter(Boolean).join(' ').toLowerCase();
-    return (databaseState.type === 'all' || row.data_kind === databaseState.type) && (!query || haystack.includes(query));
+  viewer?.dispose();
+  viewer=null;
+  const preview=document.getElementById('database-preview');
+  delete preview.dataset.programme;
+  preview.replaceChildren();
+  const q=databaseState.q.trim().toLowerCase();
+  const rows=catalog.filter(row=>{
+    const terms=[row.id,row.athlete_name,row.event_name,...Object.values(row.title),...row.tags];
+    return (databaseState.type==='all'||databaseState.type===row.data_kind) && terms.join(' ').toLowerCase().includes(q);
   });
-  document.getElementById('result-count').textContent = tr(`${rows.length} 条记录`,`${rows.length} ${rows.length===1?'record':'records'}`);
-  document.querySelectorAll('[data-filter]').forEach(el => { const active = el.dataset.filter === databaseState.type; el.classList.toggle('active',active); el.setAttribute('aria-pressed',String(active)); });
-  const target = document.getElementById('database-records');
-  if (!rows.length) {
-    const emptyCompetition = !query && databaseState.type === 'released';
-    target.innerHTML = `<div class="empty-state"><div>${emptyCompetition?icons.frames:icons.search}</div><h2>${emptyCompetition?tr('真实比赛记录尚未上线','No competition records yet'):tr('没有找到匹配的记录','No matching records')}</h2><p>${emptyCompetition?tr('先体验合成演示中的空间回放。','Explore the replay with the synthetic demo.'):tr('试试“合成”或“demo”，或清除当前筛选。','Try “synthetic” or “demo”, or clear your filters.')}</p><button class="button secondary" id="clear-results">${emptyCompetition?tr('查看合成演示','View synthetic demo'):tr('清除筛选','Clear filters')}${icons.arrow}</button></div>`;
-    document.getElementById('clear-results').onclick = () => { databaseState = {q:'',type:emptyCompetition?'synthetic':'all'}; document.getElementById('database-search').value = ''; updateDatabase(); };
-  } else {
-    target.innerHTML = `<div class="record-table"><div class="table-header"><span>${tr('节目','PERFORMANCE')}</span><span>${tr('赛事 / 选手','EVENT / ATHLETE')}</span><span>${tr('时长','DURATION')}</span><span></span></div>${rows.map(row => `<a class="database-record" href="#/program/${esc(row.id)}"><div class="record-identity"><div class="table-art">${rinkSVG()}</div><div><h2>${esc(row.title?.[lang] || row.title?.zh || row.id)}</h2>${badge()}<span class="record-id">${esc(row.id)}</span></div></div><div class="record-event"><span>${tr('不适用','Not applicable')}</span><small>${tr('非真实比赛','Synthetic data')}</small></div><div class="record-duration mono">${fmtTime(row.duration_seconds || 90)}<small>${row.fps?.num || 50} fps</small></div><div class="table-open">${icons.diagonal}<span>${tr('回放','Replay')}</span></div></a>`).join('')}</div>`;
+  document.getElementById('result-count').textContent=tr(`${rows.length} 条记录`,`${rows.length} record(s)`);
+  document.querySelectorAll('[data-filter]').forEach(el=>{
+    const active=el.dataset.filter===databaseState.type;
+    el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));
+  });
+  const target=document.getElementById('database-records');
+  if(!rows.length){
+    target.innerHTML=`<p class="empty-state">${tr('没有匹配的节目','No matching programmes')}</p>`;
+    return;
   }
+  target.innerHTML=rows.map(row=>`<article class="motion-record">
+    <a class="motion-cover" href="#/program/${esc(row.id)}"><img src="${esc(row.poster)}" alt="${esc(row.title[lang])}"></a>
+    <div><small>${esc(row.event_name)} · ${esc(row.country)}</small><h2><a href="#/program/${esc(row.id)}">${esc(row.title[lang])}</a></h2>
+    <p>${tr('暂定重建','Provisional reconstruction')} · ${fmtTime(row.duration_seconds)} · ${row.fps.num} fps</p></div>
+    <div class="motion-record-actions"><button class="button secondary" data-preview="${esc(row.id)}">${tr('在此回放','Preview here')}</button>
+    <a href="#/program/${esc(row.id)}">${tr('节目详情','Programme details')}</a></div></article>`).join('');
+  target.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>openDatabaseReplay(catalog.find(r=>r.id===b.dataset.preview)));
+}
+
+function openDatabaseReplay(row,restore) {
+  viewer?.dispose();
+  const panel=document.getElementById('database-preview');
+  panel.innerHTML=playerMarkup(row,tr,true);
+  viewer=mountReplay(panel.firstElementChild,row,new URLSearchParams(),tr,restore);
+  panel.dataset.programme=row.id;
 }
 function updateDatabase() {
   renderDatabaseResults();
@@ -98,7 +139,7 @@ function updateDatabase() {
 }
 function initDatabase(params) {
   databaseState.q = params.get('q') || '';
-  databaseState.type = ['all','released','synthetic'].includes(params.get('type')) ? params.get('type') : 'all';
+  databaseState.type = ['all','reconstruction'].includes(params.get('type')) ? params.get('type') : 'all';
   document.getElementById('database-search').value = databaseState.q;
   renderDatabaseResults();
   document.getElementById('database-search').oninput = event => { databaseState.q = event.target.value; updateDatabase(); };
@@ -165,25 +206,29 @@ function initProgram(params) {
   };
   updateState(viewer.getState());
 }
-function initHome() {
-  viewer = new RinkViewer(document.getElementById('hero-canvas'),{compact:true,initialFrame:600,onFrame:state=>{
-    document.getElementById('hero-time').innerHTML = `${fmtTime(state.time)} <span>/ 01:30</span>`;
-    document.getElementById('hero-progress').style.width = `${state.time/90*100}%`;
-    const button = document.getElementById('hero-play'); button.innerHTML = state.playing ? icons.pause : icons.play;
-    button.setAttribute('aria-label',state.playing ? tr('暂停演示','Pause demo') : tr('播放演示','Play demo'));
-  }});
-  viewer.zoom = window.innerWidth > 680 ? 1.32 : 1;
-  viewer.resize();
-  document.getElementById('hero-play').onclick = () => viewer.toggle();
-  document.getElementById('hero-canvas').onkeydown = event => { if (event.code === 'Space') { event.preventDefault(); viewer.toggle(); } if (['ArrowLeft','ArrowRight'].includes(event.code)) { event.preventDefault(); viewer.step(event.code === 'ArrowRight' ? 1 : -1); } };
+
+function reconstruction(row,params,restore){
+  main.innerHTML=`<article class="wrap replay-page"><div class="breadcrumbs"><a href="#/database">${tr('比赛数据库','Database')}</a> / ${esc(row.event_name)}</div>
+    <h1>${esc(row.title[lang])}</h1><p class="motion-subtitle">${esc(row.event_name)} · ${esc(row.category[lang])} · ${row.fps.num} fps</p>
+    ${playerMarkup(row,tr)}
+    <section class="motion-note"><h2>${tr('关于这份重建','About this reconstruction')}</h2>
+    <p>${esc(row.note[lang])}</p>
+    <p>${tr('结果版本','Result version')} <code>${esc(params.get('v')||row.version)}</code> · ${tr('原片起点','Source start')} ${fmtTime(row.source_start,true)} · <a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${tr('节目来源','Source video')}</a></p></section></article>`;
+  viewer=mountReplay(main.querySelector('.motion-player'),row,params,tr,restore);
+  document.title=row.title[lang]+' — RinkSpace';
 }
-function render(scroll = true) {
+function render(scroll = true, restore = {}, previewId = null) {
   if (viewer) { viewer.dispose(); viewer = null; }
   const hash = location.hash.slice(1) || '/'; const delimiter = hash.indexOf('?');
   activeRoute = delimiter < 0 ? hash : hash.slice(0,delimiter); const params = new URLSearchParams(delimiter < 0 ? '' : hash.slice(delimiter+1));
   header(); footer(); document.body.dataset.page = activeRoute.startsWith('/program/') ? 'replay' : activeRoute === '/' ? 'home' : 'other';
-  if (activeRoute === '/' || activeRoute === '') { main.innerHTML = home(); initHome(); document.title = tr('RinkSpace · 花样滑冰赛事空间回放数据库','RinkSpace · Figure Skating Spatial Replay Database'); }
-  else if (['/database','/archive'].includes(activeRoute)) { main.innerHTML = database(); initDatabase(params); document.title = `${tr('比赛数据库','Competition database')} — RinkSpace`; }
+  const row = catalog.find(r => activeRoute === '/program/'+r.id);
+  if ((!catalog.length) && (activeRoute === '/' || ['/database','/archive'].includes(activeRoute) || activeRoute.startsWith('/program/') && !activeRoute.endsWith('/synthetic-study-001'))) {
+    main.innerHTML = `<div class="wrap empty-state"><h1>${tr('节目目录暂时无法读取','Programme catalog unavailable')}</h1></div>`;
+  }
+  else if (row) { reconstruction(row,params,restore); }
+  else if (activeRoute === '/' || activeRoute === '') { main.innerHTML = home(catalog[0]); viewer=mountReplay(main.querySelector('.motion-player'),catalog[0],params,tr,restore); document.title = tr('RinkSpace · 花样滑冰赛事空间回放数据库','RinkSpace · Figure Skating Spatial Replay Database'); }
+  else if (['/database','/archive'].includes(activeRoute)) { main.innerHTML = database(); initDatabase(params); const preview=catalog.find(r=>r.id===previewId); if(preview)openDatabaseReplay(preview,restore); document.title = `${tr('比赛数据库','Competition database')} — RinkSpace`; }
   else if (activeRoute === '/program/synthetic-study-001') { main.innerHTML = program(); initProgram(params); document.title = `${tr('空间回放示例','Spatial replay demo')} — RinkSpace`; }
   else {
     main.innerHTML = renderEditorial(activeRoute,tr) || `<div class="wrap not-found"><span class="page-kicker">404 / NOT FOUND</span><h1>${tr('没有找到这个页面','Page not found')}</h1><p>${tr('从数据库继续探索。','Continue exploring in the database.')}</p><a class="button primary" href="#/database">${tr('进入数据库','Open database')}${icons.arrow}</a></div>`;
@@ -194,7 +239,7 @@ function render(scroll = true) {
 try {
   const response = await fetch('./data/catalog.json'); if (!response.ok) throw new Error('Catalog unavailable'); catalog = await response.json();
 } catch {
-  catalog = [{id:'synthetic-study-001',data_kind:'synthetic',title:{zh:'空间回放示例',en:'Spatial replay demo'},description:{zh:'程序生成的合成轨迹',en:'Generated synthetic trajectory'},tags:['synthetic','demo','空间','合成','演示','sample'],duration_seconds:90,fps:{num:50,den:1}}];
+  catalog = [];
 }
 window.addEventListener('hashchange',() => render(true));
 document.addEventListener('keydown',event => { if (event.key === '/' && ['/database','/archive'].includes(activeRoute) && !['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)) { event.preventDefault(); document.getElementById('database-search')?.focus(); } if (event.key === 'Escape') { const menu = document.querySelector('.nav-links.open'); if (menu) document.getElementById('menu-toggle').click(); } });

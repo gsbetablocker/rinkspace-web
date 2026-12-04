@@ -1,33 +1,44 @@
 [
   {
-    "id": "synthetic-study-001",
-    "data_kind": "synthetic",
+    "id": "okada-mei-ankara-2026-sp",
+    "data_kind": "reconstruction",
     "title": {
-      "zh": "空间回放示例",
-      "en": "Spatial replay demo"
+      "zh": "冈田芽衣 · 女子短节目",
+      "en": "Mei Okada · Women’s Short Program"
     },
     "description": {
-      "zh": "程序生成轨迹与示意人体；90 秒空间回放，不对应真实选手或赛事。",
-      "en": "A generated path and illustrative figure. A 90-second spatial replay, with no real athlete or event."
+      "zh": "2026 安卡拉青年组女子短节目，逐帧人体与双鞋刀重建。",
+      "en": "Junior women’s short program in Ankara, 2026. Reconstructed body and both skates."
     },
+    "athlete_name": "Mei Okada",
+    "event_name": "Ankara 2026",
     "tags": [
-      "synthetic",
-      "demo",
-      "空间",
-      "合成",
-      "演示",
-      "sample",
-      "RinkSpace"
+      "冈田芽衣",
+      "岡田芽衣",
+      "安卡拉",
+      "JPN",
+      "ISU Junior Grand Prix",
+      "short program"
     ],
-    "duration_seconds": 90,
+    "duration_seconds": 166.58,
+    "frame_count": 8329,
     "fps": {
       "num": 50,
       "den": 1
     },
-    "frame_count": 4500,
-    "release_version": "0.1.0",
-    "athlete_id": null,
-    "event_id": null,
-    "measurement_validity": "not_applicable_synthetic"
+    "version": "f7bd3655cea0",
+    "manifest": "./programs/okada-mei-ankara-2026-sp/f7bd3655cea0/manifest.json",
+    "poster": "./programs/okada-mei-ankara-2026-sp/f7bd3655cea0/poster.webp",
+    "country": "JPN",
+    "category": {
+      "zh": "青年组女子单人滑",
+      "en": "Junior women’s singles"
+    },
+    "source_start": 22.12,
+    "source_url": "https://www.youtube.com/watch?v=O6j8L8TmfKo",
+    "note": {
+      "zh": "RinkSpace 于 2026 年 11 月 23 日指定的暂定重建，覆盖全部九个镜头。单机位深度、尺度和真实接冰仍待独立验证。原片 1:42.58 与 3:05.74 有膝姿异常，3Lz 的腕部也有局部偏差。",
+      "en": "Provisional reconstruction designated on 23 November 2026 across all nine shots. Single-view depth, scale and ice contact await independent validation. Known errors affect knee poses at source 1:42.58 and 3:05.74 and the wrist during the 3Lz."
+    }
   }
 ]

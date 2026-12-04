@@ -1,104 +1,67 @@
 # RinkScience Lab · Scientia in Glacie
 
-RinkScience Lab 的双语品牌网站与 RinkSpace 节目资料库框架。
+RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回放」和节目详情使用同一个三维播放器。目录先加载节目封面，逐帧分析数据在展开时加载。
 
-**此版本仅包含合成数据。** 任何画面、人体、速度与坐标均不是对真实选手的测量，也不证明 RinkSpace 研究求解器已经完成或达到精度目标。
+## 冈田芽衣 · 2026 安卡拉短节目
 
-## 从这里开始
+回放使用 RinkSpace 于 2026-11-23 指定的 `source_checked_motion` 暂定结果。源登记为 `events/ankara_2026/programmes/okada_mei_sp/fit_v11/whole_pose_1122.json`，运动参数 SHA-256 为 `f7bd3655cea089ac748b99c6dcd5582324e31bba0090da70531c6d31db073a6e`。
 
-- docs/PRODUCT_STRATEGY.md：品牌、访客体验、资料库、发布与持续运营的产品方案。
-- docs/ROADMAP.md：阶段验收与第一份真实数据的交接范围。
-- docs/DATA_CONTRACT.md：公开数据契约、字段和发布边界。
-- schema/program.schema.json、schema/frame.schema.json：数据结构规范。
-- scripts/validate_public_release.py：人工决定记录与明确资产白名单的导出检查。
+| 项目 | 网页数据 |
+| --- | --- |
+| 源时钟 | 50 fps，8,329 帧，S01–S09。第 0 帧为原片 0:22.120，第 8,328 帧为 3:08.680。PTS 时基为 1/12800，每帧间隔 256 |
+| 人体 | 22 个主要关节的原生旋转和骨盆世界轨迹，驱动程序生成的中性人体。展示模型简化了手指和外形 |
+| 双鞋刀 | 左右鞋使用各自的世界位姿，钢刃按结果中的刀身中心线绘制 |
+| 坐标与速度 | 分析坐标为冰场 XYZ，Z 向上，单位为米。速度为源结果中的骨盆水平速度。模型尺度尚待独立验证 |
+| 逐帧分析 | 22 个关节与双刀各 3 个固定材料点，保留源时间、切镜、源观测缺失与推断标记。动作导航取自该节目的动作时间表 |
+| 结果限制 | 原片 1:42.58 和 3:05.74 的膝姿、3Lz 的腕部仍有局部误差。真实接冰、单机位深度与绝对精度尚待验证 |
 
-本项目独立于研究求解仓库。没有改动 RinkSpace 求解器、训练、拟合或现有审核结果。
+播放器支持跟随、全场、俯视、侧视、拖动旋转与缩放、播放倍率和逐帧。跟随视角只跟随位置。通过「复制当前帧链接」保存版本、帧号和当前视角。以下链接片段定位到第二个镜头的首帧。
 
-## 运行
+```text
+#/program/okada-mei-ankara-2026-sp?v=f7bd3655cea0&frame=1143&view=follow
+```
 
-网站无需安装依赖或构建，dist/ 是可直接部署的静态目录。ES modules 与 JSON 读取需要 HTTP 服务，不能直接双击 index.html 使用 file://。
+## 本地运行
 
-在普通本地开发环境：
+在本目录执行以下命令，打开 [本地首页](http://localhost:8080/)。
 
-    python -m http.server 8080 --directory dist
+```sh
+python -m http.server 8080 --directory dist
+```
 
-然后访问 http://localhost:8080/。
+`dist/` 包含完整静态站点及 Three.js 运行包，可直接部署。浏览器通过 HTTP 加载 ES 模块和二进制文件。
 
-检查语法与示例契约：
+## 开发与校验
 
-    npm run check
-    python scripts/validate_public_release.py schema/demo.manifest.json
+```sh
+npm ci
+npm run build:player
+npm run check
+node scripts/check_replays.mjs
+python scripts/validate_public_release.py schema/demo.manifest.json
+```
+
+- `web/replay-scene.js` 实现场景、相机与人体动画。修改后运行 `npm run build:player` 更新浏览器包。Three.js 的许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)。
+- `dist/assets/replay.js` 管理播放时钟、逐帧、图层、按需加载和分享。浏览器使用同一组原生时间戳播放骨架和双鞋刀。切到后台会暂停。
+- `dist/data/catalog.json` 绑定节目、结果版本、封面与清单。`dist/programs/` 下各版本的清单记录时间、场地身份、资源哈希、分析点顺序和模型状态。分析文件按帧、点、XYZ 排列，采用小端 Float32。
+- `scripts/check_replays.mjs` 用 Three.js 重新读取发布包，核对全部帧的 GLB 关节及刀身材料点、分析数据和文件哈希。
+- 原合成示例的分享地址 `#/program/synthetic-study-001` 和 [示例数据契约](docs/DATA_CONTRACT.md) 保留供旧链接与格式测试使用。
+
+### 从 RinkSpace 重新导出
+
+导出器只读访问登记及其绑定的回放结果、冻结冰场、动作时间表。需要 Python 3.11+、NumPy、SciPy、Pillow 以及登记指向的本地 RinkSpace 数据。
+
+```sh
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/fit_v11/whole_pose_1122.json
+node scripts/check_replays.mjs
+```
+
+更新版本时，将目录记录指向新的参数哈希目录并保留已分享的旧版。站点资源包含派生的运动数据、简化人体和冰场线条。原片、第三方人体模板和求解缓存留在研究项目中。
 
 ## 发布到 GitHub Pages
 
-本仓库从 RinkScience Lab 的 Sites 第 4 版导入。网页、节目目录和回放器位于 `dist/`，可以直接编辑。资源使用相对路径，分享链接使用 hash 路由，因此仓库名可以更改。
+1. 将本地 `main` 分支推送到目标 GitHub 仓库。
+2. 在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
+3. 每次准备发布时，在 **Actions → Deploy GitHub Pages → Run workflow** 选择 `main`。工作流会校验节目数据，然后部署 `dist/`。发布仅由手动操作触发。
 
-1. 在 GitHub 创建空的公开仓库，将本地 `main` 分支推送到该仓库。
-2. 在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
-3. 在 **Actions → Deploy GitHub Pages → Run workflow** 选择 `main` 并运行一次。此后每次推送到 `main` 都会自动校验并部署 `dist/`。
-
-部署成功后可在 **Settings → Pages** 查看网址。普通项目仓库的网址格式为 `https://<账号或组织>.github.io/<仓库名>/`。例如，在站点地址末尾加上 `#/program/synthetic-study-001?t=29.00&view=top&mode=inspect`，即可直接打开指定时刻的回放。[GitHub Pages 发布设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-## 代码分工
-
-| 文件 | 职责 |
-| --- | --- |
-| dist/index.html | 页面入口、元信息 |
-| dist/assets/app.js | 路由、首页、目录、节目页、交互、下载 |
-| dist/assets/content.js | 产品、方法、品牌、愿景、札记与政策的双语文案 |
-| dist/assets/viewer.js | 无第三方运行依赖的 Canvas 三维投影与合成帧序 |
-| dist/assets/style.css | 响应式研究图版设计 |
-| dist/data/catalog.json | 当前目录记录 |
-
-当前使用 hash 路由，支持时间、视角、阅读模式的分享链接：
-
-    #/program/synthetic-study-001?t=29.00&view=top&mode=inspect
-
-## 已实现的交互
-
-- 中文 / English 文案切换，偏好保存在本地浏览器。
-- 搜索与数据状态筛选，真实测量目录保留诚实空状态。
-- 3D 投影的冰场、轨迹与几何示意人体；拖动旋转、缩放与复位。
-- 空间、俯视、跟随三种相机视角。
-- 播放/暂停、四档速度、时间轴、逐帧和键盘操作。
-- 同步坐标/平面速度、可见图层、速度图跳转。
-- 普通探索/专业检查两种阅读层次。
-- 缺测区间内清空位置/速度/人体，轨迹与速度图保持断开。
-- 数据护照、4,500 帧合成 JSON 与 CSV 下载。
-- 一刻的时间/相机模式/阅读模式深链接。
-
-默认不自动播放；不加载外部字体、第三方分析脚本、视频或远程模型。
-
-## 两类示例的区别
-
-浏览器 viewer.js 生成完整 4,500 帧交互序列，90 秒、50 fps，第 1400–1549 帧缺测。播放器下载包含完整序列。
-
-schema/demo.frames.sample.json 是 **8 条格式样本**，配套 demo.manifest.json 明确为 illustrative_sample。它服务接入说明，位置不承诺与浏览器曲线相同，不能替代完整序列。浏览器下载目前使用 rinkscience.viewer-demo.v0.1 格式，也不冒充正式节目发布包。
-
-## 下一步：接真实数据
-
-当前回放器仍绑定合成序列，**尚未完成 manifest 驱动的真实节目数据适配器**。不能仅替换 catalog.json 就认为已发布真实结果。
-
-建议下一次开发按以下顺序：
-
-1. 固定第一份经用户审核、允许公开的真实发布包。
-2. 以 program.schema.json 和 frame.schema.json 导出数据，明确缺测、尺度、代表点和全部镜头。
-3. 为 viewer 增加数据源接口，例如 loadRelease(manifest, frameChunks, scene)；保留播放器控制，不改动研究求解逻辑。
-4. 从 manifest 创建页面文案、时间轴、图层能力和数据护照；不允许硬编码演示值泄漏到真实节目。
-5. 真实记录不使用合成示意人体代替未知姿态。未发布人体能力时禁用并解释图层。
-6. 对一份固定版本做逐帧对应和缺测校验，再纳入资料库。
-7. 规模增加后，生成真实路径的独立 HTML 页面与目录索引，之后按维护需要引入数据库。
-
-若接入 glTF/GLB，世界坐标 z-up 与 glTF 坐标约定应显式转换；骨骼/mesh 时间插值仅属于显示层，研究读数必须来自原始发布帧。人体资产须先完成具体许可核验。
-
-## 发布和匿名边界
-
-GitHub Pages 版本用于公开展示合成演示。页面沿用原站的 `noindex,nofollow` 设置，访客可以通过链接访问，遵守该设置的搜索引擎会跳过收录。接入真实节目时，按 [公开数据契约](docs/DATA_CONTRACT.md) 核验发布范围与许可。
-
-站点自动地址可能带既有账号别名，存在交叉关联。文案不含真实姓名、个人 GitHub、ORCID、雇主或虚构机构。公开源码/下载时还应检查作者信息、文件路径、日志和资产 metadata。
-
-发布检查器只能验证记录与白名单一致性，不能自动审核精度、认定素材权利或授予许可。真实人体资产和完整节目可复演数据需要单独审批其发布范围。
-
-## 实现范围
-
-这是产品与网站框架，不是在线重建服务；无账号体系、投稿、评论、付费、数据库或研究任务执行后端。身体由程序生成的线段和关节点表示，不是已训练/已验证的人体模型。未来能力通过明确的阶段验收逐项加入。
+所有资源路径均相对站点入口，适用于仓库子路径。站点沿用 `noindex,nofollow` 搜索索引设置。首次上线的操作见 [GitHub Pages 发布设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。

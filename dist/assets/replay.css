@@ -1,0 +1,60 @@
+.motion-player {
+  --ink: #17364a;
+  --blue: #15566f;
+  min-width: 0;
+  color: var(--ink);
+  border: 1px solid #cadae3;
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+  margin: 1.25rem 0;
+}
+.motion-player button, .motion-player select { cursor:pointer; font:inherit; color:inherit; }
+.motion-stage { position:relative; isolation:isolate; width:100%; height:clamp(310px,53vh,650px); background:#eff6fa; }
+.motion-stage canvas, .motion-poster { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.motion-stage canvas { touch-action:none; outline-offset:-3px; }
+.motion-poster { object-fit:contain; z-index:1; pointer-events:none; }
+.motion-ready .motion-poster { display:none; }
+.motion-stage-label,.motion-indicator,.motion-views { position:absolute; z-index:2; }
+.motion-stage-label { top:1rem; left:1.1rem; font-size:.85rem; display:grid; pointer-events:none; }
+.motion-stage-label span { color:#365468; }
+.motion-stage-label strong { font-size:1.1rem; }
+.motion-indicator { left:50%; top:45%; transform:translate(-50%,-50%); text-align:center; background:#fff; padding:.6rem .9rem; border-radius:8px; }
+.motion-views { display:flex; bottom:.8rem; left:50%; transform:translateX(-50%); padding:3px; gap:2px; border-radius:9px; background:#fffffff2; border:1px solid #c6d7df; }
+.motion-views button,.motion-transport button,.motion-transport select,.motion-strip button { border:0; background:transparent; padding:.35rem .7rem; border-radius:6px; white-space:nowrap; }
+.motion-views button[aria-pressed=true],.motion-transport .motion-play { background:var(--blue); color:white; }
+.motion-transport { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; padding:.65rem 1rem; border-top:1px solid #d8e4e9; font-size:.92rem; }
+.motion-transport [data-action=prev],.motion-transport [data-action=next],.motion-transport select { background:#f1f6f8; }
+.motion-transport output,.motion-duration,.motion-strip b { font-variant-numeric:tabular-nums; }
+.motion-timeline { flex:1 1 80px; min-width:60px; width:auto; accent-color:#157c87; cursor:pointer; }
+.motion-strip,.motion-options { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.55rem 1rem; padding:.45rem 1rem; font-size:.9rem; }
+.motion-strip { color:#465f70; background:#f6fafb; }
+.motion-strip a,.motion-strip button,.motion-downloads a,.motion-record-actions a { color:var(--blue,#15566f); font-weight:600; }
+.motion-options { justify-content:flex-start; border-top:1px solid #dce7ed; padding-block:.8rem; }
+.motion-player input[type=checkbox] { accent-color:#127982; }
+.motion-analysis { padding:.8rem 1rem; border-top:1px solid #dce7ed; }
+.motion-analysis summary { cursor:pointer; font-weight:650; }
+.motion-analysis [data-analysis] { padding:1rem 0 .25rem; }
+.motion-analysis pre { white-space:pre-wrap; font: .9rem/1.75 ui-monospace,monospace; background:#f4f8fa; padding:.65rem 1rem; }
+.motion-analysis select { max-width:100%; padding:5px; }
+.motion-downloads,.motion-record-actions { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+.motion-analysis p,.motion-note p,.motion-subtitle { color:#506678; }
+.motion-note { max-width:80ch; margin:1.5rem 0 3rem; }
+.motion-note h2 { font-size:1.2rem; }
+.motion-record { display:grid; grid-template-columns:minmax(120px,25%) minmax(0,1fr) auto; gap:1.25rem; align-items:center; border-block:1px solid #d3e0e8; padding:1rem 0; }
+.motion-record h2 { margin:.35rem 0; font-size:1.28rem; }
+.motion-record h2 a { color:inherit; }
+.motion-record p,.motion-record small { font-size:.9rem; color:#506678; }
+.motion-record img,.home-record .record-art img { display:block; width:100%; height:100%; object-fit:contain; }
+.motion-cover { display:block; border-radius:9px; overflow:hidden; }
+.motion-record-actions { flex-direction:column; gap:.5rem; font-size:.88rem; }
+.home-hero > .motion-player { margin:.65rem 0 0; width:100%; }
+.motion-compact .motion-stage { height:clamp(285px,45vh,510px); }
+@media(max-width:700px){
+  .motion-transport { padding-inline:.6rem; }
+  .motion-transport button,.motion-views button { padding:.36rem .55rem; }
+  .motion-record { grid-template-columns:85px minmax(0,1fr); gap:.65rem; }
+  .motion-record-actions { grid-column:1/-1; flex-direction:row; }
+  .motion-stage { height:360px; }
+  .motion-duration { font-size:.8rem; }
+}

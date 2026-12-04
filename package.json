@@ -4,5 +4,12 @@
   "private": true,
   "type": "module",
   "description": "RinkScience Lab research website and RinkSpace archive framework",
-  "scripts": {"check": "node --check dist/assets/app.js && node --check dist/assets/content.js && node --check dist/assets/viewer.js"}
+  "scripts": {
+    "check": "node --check dist/assets/app.js && node --check dist/assets/content.js && node --check dist/assets/viewer.js && node --check dist/assets/replay.js && node --check web/replay-scene.js && node --check dist/assets/replay-scene.min.js",
+    "build:player": "esbuild web/replay-scene.js --bundle --minify --format=esm --target=es2022 --outfile=dist/assets/replay-scene.min.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
 }
