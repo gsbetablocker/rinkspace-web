@@ -4,21 +4,21 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 
 ## 冈田芽衣 · 2026 安卡拉短节目
 
-回放使用 RinkSpace 于 2026-11-23 指定的 `source_checked_motion` 暂定结果。源登记为 `events/ankara_2026/programmes/okada_mei_sp/fit_v11/whole_pose_1122.json`，运动参数 SHA-256 为 `f7bd3655cea089ac748b99c6dcd5582324e31bba0090da70531c6d31db073a6e`。
+回放使用 RinkSpace 于 2026-12-03 指定的 `a2257c1c` 暂定最终版。源登记为 `events/ankara_2026/programmes/okada_mei_sp/fit_v11/local_review_a2257c1c.json`，运动参数 SHA-256 为 `a2257c1ca4c2dcbd83f8a5fbf3b9685f11f7e904135a4f676118317f50e860ed`。
 
 | 项目 | 网页数据 |
 | --- | --- |
 | 源时钟 | 50 fps，8,329 帧，S01–S09。第 0 帧为原片 0:22.120，第 8,328 帧为 3:08.680。PTS 时基为 1/12800，每帧间隔 256 |
 | 人体 | 22 个主要关节的原生旋转和骨盆世界轨迹，驱动程序生成的中性人体。展示模型简化了手指和外形 |
 | 双鞋刀 | 左右鞋使用各自的世界位姿，钢刃按结果中的刀身中心线绘制 |
-| 坐标与速度 | 分析坐标为冰场 XYZ，Z 向上，单位为米。速度为源结果中的骨盆水平速度。模型尺度尚待独立验证 |
-| 逐帧分析 | 22 个关节与双刀各 3 个固定材料点，保留源时间、切镜、源观测缺失与推断标记。动作导航取自该节目的动作时间表 |
-| 结果限制 | 原片 1:42.58 和 3:05.74 的膝姿、3Lz 的腕部仍有局部误差。真实接冰、单机位深度与绝对精度尚待验证 |
+| 坐标与速度 | 分析坐标为冰场 XYZ，Z 向上，单位为米。冰面轨迹与速度均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的投影与水平速度分量。模型尺度尚待独立验证 |
+| 逐帧分析 | 22 个关节、双刀各 3 个固定材料点与人体模型质心（`model_com`），保留源时间、切镜、源观测缺失与推断标记。动作导航取自该节目的动作时间表 |
+| 结果限制 | 原片 0:50.12 附近 3T 落冰左膝瞬变、1:31.92 与 1:47.54 局部穿模、3:02 附近抓脚深度仍有剩余偏差。真实接冰、单机位深度与绝对精度尚待验证 |
 
 播放器支持跟随、全场、俯视、侧视、拖动旋转与缩放、播放倍率和逐帧。跟随视角只跟随位置。通过「复制当前帧链接」保存版本、帧号和当前视角。以下链接片段定位到第二个镜头的首帧。
 
 ```text
-#/program/okada-mei-ankara-2026-sp?v=f7bd3655cea0&frame=1143&view=follow
+#/program/okada-mei-ankara-2026-sp?v=a2257c1ca4c2&frame=1143&view=follow
 ```
 
 ## 本地运行
@@ -52,7 +52,7 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 导出器只读访问登记及其绑定的回放结果、冻结冰场、动作时间表。需要 Python 3.11+、NumPy、SciPy、Pillow 以及登记指向的本地 RinkSpace 数据。
 
 ```sh
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/fit_v11/whole_pose_1122.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/fit_v11/local_review_a2257c1c.json
 node scripts/check_replays.mjs
 ```
 

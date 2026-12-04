@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.spatial.transform import Rotation
 
-from replay_glb import Glb, material, segment, sphere
+from replay_glb import Glb, material, smooth_normals
 
 
 SITE = Path(__file__).resolve().parents[1] / "dist"
@@ -48,72 +48,525 @@ def unit_quats(rotations):
     return values.astype("<f4")
 
 
-def add_torso(g, nodes, offsets):
-    """Smooth original jacket with rings weighted along the solved spinal chain."""
-    spine = [0,3,6,9]
-    centers = np.cumsum(np.asarray(offsets)[spine], axis=0)
-    levels = [(-.09,.11,.078),(-.045,.134,.087),(.035,.127,.087),(.105,.104,.074),
-              (.16,.112,.079),(.235,.14,.087),(.30,.163,.087),(.345,.151,.074),(.37,.056,.056)]
-    angles = np.linspace(0,2*np.pi,21)
-    rings, weights = [], []
-    for height,width,depth in levels:
-        y = height * centers[-1,1] / .26
-        center = [np.interp(y,centers[:,1],centers[:,i]) for i in range(3)]
-        rings.append(np.stack([center[0]+width*np.cos(angles),np.full_like(angles,y),
-                               center[2]+depth*np.sin(angles)],axis=-1))
-        weights.append(np.interp(y,centers[:,1],range(4)))
-    coords = np.asarray(rings)
-    rows, cols = np.indices((len(levels)-1,len(angles)-1))
-    ri = np.stack([rows,rows+1,rows+1,rows,rows+1,rows],axis=-1).ravel()
-    ci = np.stack([cols,cols,cols+1,cols,cols+1,cols+1],axis=-1).ravel()
-    positions = coords[ri,ci]
-    normals = np.stack([np.cos(angles[ci]),np.zeros(len(ci)),1.55*np.sin(angles[ci])],axis=-1)
-    normals /= np.linalg.norm(normals,axis=1)[:,None]
-    fraction = np.asarray(weights)[ri]
-    joints = np.zeros((len(ri),4),dtype=np.uint16)
-    joints[:,0] = np.floor(fraction)
-    joints[:,1] = np.minimum(joints[:,0]+1,3)
-    influence = np.zeros((len(ri),4))
-    influence[:,1] = fraction-joints[:,0]
-    influence[:,0] = 1-influence[:,1]
-    mesh = g.mesh(positions,1,normals=normals)
-    attr = g.doc["meshes"][mesh]["primitives"][0]["attributes"]
-    attr.update(JOINTS_0=g.array(joints,"<u2"),WEIGHTS_0=g.array(influence))
-    inverse = np.repeat(np.eye(4)[None],4,axis=0)
-    inverse[:,:3,3] = -centers
-    g.doc["skins"] = [dict(joints=[nodes[j] for j in spine],
-                           inverseBindMatrices=g.array(inverse.transpose(0,2,1).reshape(4,16)))]
-    g.node("body_jacket",mesh=mesh,skin=0)
+def _smoothstep(t):
+    t = np.clip(t, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
 
 
-def add_appearance(g, nodes, offsets, shoe_nodes, local_edges):
-    g.doc["materials"] = [material(c) for c in [(0.035,.17,.37),(.09,.44,.60),
-                                                 (.75,.56,.43),(.10,.16,.24),(.38,.55,.68)]]
-    unit = sphere()
-    meshes = [g.mesh(unit, i, normals=unit) for i in range(5)]
-    radii = {4:.065,5:.065,7:.047,8:.047,12:.052,15:.046,16:.059,17:.059,
-             18:.044,19:.044,20:.036,21:.036}
-    # Each segment has its own rigid joint transform. No external model surfaces are used.
-    for j, width in radii.items():
-        m = 1 if j in (3,6,9,12,13,14,16,17,18,19) else 2 if j in (15,20,21) else 0
-        segment(g, "body_"+JOINTS[j], nodes[PARENTS[j]], meshes[m], np.zeros(3), offsets[j], width)
-    add_torso(g,nodes,offsets)
-    g.node("body_head", nodes[15], mesh=meshes[2], translation=[0,.063,.014], scale=[.076,.109,.080])
-    for j, side in [(20,1),(21,-1)]:
-        g.node("body_hand_"+str(j), nodes[j], mesh=meshes[2], translation=[.049*side,0,0],
-               scale=[.074,.033,.022])
+def _norm_weights(j_ids, w_vals):
+    """Pack up to 4 (joint, weight) pairs per vertex into glTF JOINTS_0/WEIGHTS_0 arrays."""
+    n = len(j_ids)
+    joints = np.zeros((n, 4), dtype=np.uint16)
+    weights = np.zeros((n, 4), dtype=np.float32)
+    for i, (js, ws) in enumerate(zip(j_ids, w_vals)):
+        pairs = sorted([(j, w) for j, w in zip(js, ws) if w > 1e-5], key=lambda p: -p[1])[:4]
+        total = sum(w for _, w in pairs) or 1.0
+        for k, (j, w) in enumerate(pairs):
+            joints[i, k] = j
+            weights[i, k] = w / total
+    return joints, weights
+
+
+def _loft_rings(rings, ring_joints, ring_weights, cap_start=True, cap_end=True):
+    """Turn a stack of closed cross-section rings (M, K, 3) into a smooth indexed mesh."""
+    rings = np.asarray(rings, dtype=np.float64)
+    m, k, _ = rings.shape
+    verts = rings.reshape(m * k, 3)
+    v_j = np.repeat(ring_joints, k, axis=0)
+    v_w = np.repeat(ring_weights, k, axis=0)
+    faces = []
+    for i in range(m - 1):
+        r0, r1 = i * k, (i + 1) * k
+        for c in range(k):
+            cn = (c + 1) % k
+            faces.append((r0 + c, r0 + cn, r1 + cn))
+            faces.append((r0 + c, r1 + cn, r1 + c))
+    verts_list = [verts]
+    j_list, w_list = [v_j], [v_w]
+    if cap_start:
+        ci = sum(len(v) for v in verts_list)
+        verts_list.append(rings[0].mean(axis=0, keepdims=True))
+        j_list.append(ring_joints[0:1])
+        w_list.append(ring_weights[0:1])
+        for c in range(k):
+            faces.append((ci, (c + 1) % k, c))
+    if cap_end:
+        ci = sum(len(v) for v in verts_list)
+        verts_list.append(rings[-1].mean(axis=0, keepdims=True))
+        j_list.append(ring_joints[-1:])
+        w_list.append(ring_weights[-1:])
+        base = (m - 1) * k
+        for c in range(k):
+            faces.append((ci, base + c, base + (c + 1) % k))
+    all_v = np.concatenate(verts_list, axis=0)
+    all_j = np.concatenate(j_list, axis=0)
+    all_w = np.concatenate(w_list, axis=0)
+    faces_arr = np.asarray(faces, dtype=np.int32)
+    # Orient outward: ensure signed volume / radial normal points away from axis.
+    center = all_v.mean(axis=0)
+    v0, v1, v2 = all_v[faces_arr[:, 0]], all_v[faces_arr[:, 1]], all_v[faces_arr[:, 2]]
+    signed = np.sum(np.cross(v1 - v0, v2 - v0) * (v0 - center))
+    if signed < 0:
+        faces_arr = faces_arr[:, [0, 2, 1]]
+    return all_v.astype("<f4"), faces_arr, all_j, all_w
+
+
+def _chain_weights(s, chain_joints):
+    """Smooth skin weights interpolating along chain_joints for s in [0, len(chain_joints)-1]."""
+    max_i = len(chain_joints) - 1
+    out_j, out_w = [], []
+    for val in s:
+        v = float(np.clip(val, 0.0, max_i))
+        i0 = int(np.floor(v))
+        i1 = min(i0 + 1, max_i)
+        if i0 == i1:
+            out_j.append([chain_joints[i0]])
+            out_w.append([1.0])
+        else:
+            b = float(_smoothstep(v - i0))
+            out_j.append([chain_joints[i0], chain_joints[i1]])
+            out_w.append([1.0 - b, b])
+    return _norm_weights(out_j, out_w)
+
+
+def _build_torso(bind):
+    """Sculpted continuous skating bodice from pelvis through chest & shoulder yoke."""
+    spine_ids = [0, 3, 6, 9, 12]
+    pts = bind[spine_ids]
+    y_min, y_chest, y_neck = pts[0, 1], pts[3, 1], pts[4, 1]
+    scale_y = (y_chest - y_min) / 0.253
+    # (y_offset_scaled, width_x, front_z, back_z, skin_s_along_spine)
+    profile = [
+        (-0.105, 0.068, 0.048, 0.056, 0.00),
+        (-0.082, 0.114, 0.064, 0.084, 0.00),
+        (-0.050, 0.132, 0.073, 0.096, 0.05),
+        (-0.015, 0.129, 0.075, 0.092, 0.18),
+        ( 0.025, 0.118, 0.072, 0.083, 0.45),
+        ( 0.068, 0.104, 0.068, 0.074, 0.80),
+        ( 0.105, 0.102, 0.069, 0.073, 1.10),
+        ( 0.145, 0.112, 0.076, 0.077, 1.48),
+        ( 0.190, 0.124, 0.087, 0.081, 1.92),
+        ( 0.235, 0.134, 0.096, 0.082, 2.55),
+        ( 0.278, 0.140, 0.088, 0.078, 3.00),
+        ( 0.315, 0.144, 0.074, 0.070, 3.08),
+        ( 0.348, 0.124, 0.060, 0.060, 3.16),
+        ( 0.368, 0.068, 0.052, 0.052, 3.30),
+    ]
+    n_ang = 28
+    angles = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
+    ca, sa = np.cos(angles), np.sin(angles)
+    rings, s_vals = [], []
+    for y_raw, wx, fz, bz, s_val in profile:
+        y = y_min + y_raw * scale_y
+        cx = float(np.interp(y, pts[:, 1], pts[:, 0]))
+        cz = float(np.interp(y, pts[:, 1], pts[:, 2]))
+        # Subtle shoulder-width adaptation from actual collar/shoulder span near top
+        rz = np.where(sa >= 0, fz, bz)
+        # Gentle thoracic/back sculpting
+        indent = np.where(sa < 0, 1.0 - 0.06 * (np.abs(sa) ** 3), 1.0)
+        x = cx + wx * ca
+        z = cz + rz * sa * indent
+        rings.append(np.stack([x, np.full_like(x, y), z], axis=-1))
+        s_vals.append(s_val)
+    rj, rw = _chain_weights(s_vals, spine_ids)
+    return _loft_rings(rings, rj, rw, cap_start=True, cap_end=True)
+
+
+def _build_skirt(bind):
+    """Short, tailored skating dress skirt flaring softly from waist over upper hips."""
+    y0 = bind[0, 1]
+    y_waist = bind[3, 1] * 0.85 + y0 * 0.15
+    cx, cz = bind[0, 0], bind[0, 2]
+    levels = [
+        (y_waist,        0.106, 0.071, 0.076, 0.000),
+        (y0 + 0.032,     0.124, 0.078, 0.088, 0.002),
+        (y0 - 0.015,     0.144, 0.090, 0.106, 0.005),
+        (y0 - 0.068,     0.168, 0.106, 0.124, 0.009),
+        (y0 - 0.125,     0.194, 0.126, 0.142, 0.014),
+    ]
+    n_ang = 36
+    angles = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
+    ca, sa = np.cos(angles), np.sin(angles)
+    rings = []
+    # Build per-vertex weights so left/right hem subtly follows hip abduction
+    v_list, j_list, w_list = [], [], []
+    for li, (y, wx, fz, bz, wave) in enumerate(levels):
+        rz = np.where(sa >= 0, fz, bz)
+        ripple = 1.0 + wave * np.cos(6.0 * angles) / max(wx, 0.05)
+        drop = -0.012 * (li / (len(levels) - 1)) * np.cos(2.0 * angles)
+        x = cx + wx * ca * ripple
+        z = cz + rz * sa * ripple
+        ring = np.stack([x, np.full_like(x, y) + drop, z], axis=-1)
+        rings.append(ring)
+        hip_share = 0.28 * _smoothstep(li / (len(levels) - 1))
+        for ang_c in ca:
+            if ang_c > 0.15:
+                w_hip = hip_share * min(1.0, (ang_c - 0.15) / 0.6)
+                j_list.append([0, 1])
+                w_list.append([1.0 - w_hip, w_hip])
+            elif ang_c < -0.15:
+                w_hip = hip_share * min(1.0, (-ang_c - 0.15) / 0.6)
+                j_list.append([0, 2])
+                w_list.append([1.0 - w_hip, w_hip])
+            else:
+                j_list.append([0])
+                w_list.append([1.0])
+    rings_arr = np.asarray(rings, dtype=np.float64)
+    m, k, _ = rings_arr.shape
+    verts = rings_arr.reshape(m * k, 3)
+    faces = []
+    for i in range(m - 1):
+        r0, r1 = i * k, (i + 1) * k
+        for c in range(k):
+            cn = (c + 1) % k
+            faces.append((r0 + c, r1 + cn, r0 + cn))
+            faces.append((r0 + c, r1 + c, r1 + cn))
+    faces_arr = np.asarray(faces, dtype=np.int32)
+    center = verts.mean(axis=0)
+    v0, v1, v2 = verts[faces_arr[:, 0]], verts[faces_arr[:, 1]], verts[faces_arr[:, 2]]
+    if np.sum(np.cross(v1 - v0, v2 - v0) * (v0 - center)) < 0:
+        faces_arr = faces_arr[:, [0, 2, 1]]
+    vj, vw = _norm_weights(j_list, w_list)
+    return verts.astype("<f4"), faces_arr, vj, vw
+
+
+def _build_neck_head(bind):
+    """Smooth sculpted neck transitioning into an anatomical minimalist head."""
+    p_chest, p_neck, p_head = bind[9], bind[12], bind[15]
+    # Neck rings from chest top up into skull base
+    neck_start = p_chest + np.array([0.0, 0.088, -0.014])
+    neck_mid = p_neck + np.array([0.0, 0.025, 0.002])
+    head_base = p_head + np.array([0.0, -0.048, -0.006])
+    n_ang = 24
+    angles = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
+    ca, sa = np.cos(angles), np.sin(angles)
+    # Sculpted profile along neck + head (t_pos, rx, fz, bz, z_shift, s_val along [9, 12, 15])
+    steps = [
+        (neck_start,                              0.056, 0.052, 0.050,  0.000, 0.45),
+        (0.55*neck_start + 0.45*neck_mid,         0.045, 0.044, 0.044,  0.000, 0.90),
+        (neck_mid,                                0.043, 0.043, 0.044,  0.000, 1.15),
+        (head_base,                               0.046, 0.049, 0.048,  0.004, 1.55),
+        (p_head + np.array([0.0, -0.022,  0.008]),0.058, 0.072, 0.064,  0.006, 1.85),
+        (p_head + np.array([0.0,  0.012,  0.010]),0.069, 0.083, 0.078,  0.004, 2.00),
+        (p_head + np.array([0.0,  0.052,  0.006]),0.073, 0.084, 0.088,  0.000, 2.00),
+        (p_head + np.array([0.0,  0.095,  0.000]),0.070, 0.078, 0.088, -0.004, 2.00),
+        (p_head + np.array([0.0,  0.132, -0.004]),0.056, 0.062, 0.070, -0.004, 2.00),
+        (p_head + np.array([0.0,  0.156, -0.005]),0.032, 0.036, 0.040, -0.002, 2.00),
+    ]
+    rings, s_vals = [], []
+    for c, rx, fz, bz, zs, sv in steps:
+        rz = np.where(sa >= 0, fz, bz)
+        # Subtle chin/face taper on front half
+        taper = np.where(sa > 0, 1.0 - 0.08 * (sa ** 2), 1.0)
+        x = c[0] + rx * ca * taper
+        z = c[2] + zs + rz * sa
+        rings.append(np.stack([x, np.full_like(x, c[1]), z], axis=-1))
+        s_vals.append(sv)
+    rj, rw = _chain_weights(s_vals, [9, 12, 15])
+    return _loft_rings(rings, rj, rw, cap_start=True, cap_end=True)
+
+
+def _build_hair_chignon(bind):
+    """Minimalist sculpted hair cap + classic figure-skater chignon bun (signals head facing cleanly)."""
+    p_head = bind[15]
+    # Part 1: Neat sculpted hair cap hugging upper/back cranium
+    lat = np.linspace(-0.22 * np.pi, 0.5 * np.pi, 10)
+    lon = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    rings_cap = []
+    for phi in lat:
+        cp, sp = np.cos(phi), np.sin(phi)
+        r_ring = []
+        for th in lon:
+            ct, st = np.cos(th), np.sin(th)
+            # Slightly larger than skull on top/back, pulled back cleanly off the forehead/face
+            back_lift = 1.0 if st < 0.25 else max(0.0, 1.0 - (st - 0.25) / 0.75)
+            rx = 0.0765 * cp
+            ry = 0.095 * sp + 0.074
+            rz = (0.093 if st < 0 else 0.082) * cp * st - 0.005
+            # Keep forehead exposed by pushing lower-front rim upward
+            if st > 0.15 and phi < 0.22 * np.pi:
+                ry += (0.22 * np.pi - phi) * 0.055 * max(0.0, st - 0.15)
+            r_ring.append([p_head[0] + rx * ct, p_head[1] + ry, p_head[2] + rz])
+        rings_cap.append(r_ring)
+    j_head, w_head = _norm_weights([[15]] * len(rings_cap), [[1.0]] * len(rings_cap))
+    v1, f1, j1, w1 = _loft_rings(rings_cap, j_head, w_head, cap_start=False, cap_end=True)
+
+    # Part 2: Smooth chignon bun at upper back of head
+    bun_center = p_head + np.array([0.0, 0.098, -0.096])
+    lat_b = np.linspace(-0.46 * np.pi, 0.46 * np.pi, 9)
+    lon_b = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    rings_bun = []
+    for phi in lat_b:
+        cp, sp = np.cos(phi), np.sin(phi)
+        rings_bun.append([
+            [bun_center[0] + 0.039 * cp * np.cos(th),
+             bun_center[1] + 0.036 * sp,
+             bun_center[2] + 0.035 * cp * np.sin(th)]
+            for th in lon_b
+        ])
+    j_bun, w_bun = _norm_weights([[15]] * len(rings_bun), [[1.0]] * len(rings_bun))
+    v2, f2, j2, w2 = _loft_rings(rings_bun, j_bun, w_bun, cap_start=True, cap_end=True)
+
+    verts = np.concatenate([v1, v2], axis=0)
+    faces = np.concatenate([f1, f2 + len(v1)], axis=0)
+    joints = np.concatenate([j1, j2], axis=0)
+    weights = np.concatenate([w1, w2], axis=0)
+    return verts, faces, joints, weights
+
+
+def _frame_along_chain(pts):
+    """Build parallel-transport (tangent, right, forward) frames along a 3D polyline."""
+    pts = np.asarray(pts, dtype=np.float64)
+    n = len(pts)
+    tangents = np.zeros_like(pts)
+    tangents[0] = pts[1] - pts[0]
+    tangents[-1] = pts[-1] - pts[-2]
+    if n > 2:
+        tangents[1:-1] = pts[2:] - pts[:-2]
+    tangents /= np.maximum(np.linalg.norm(tangents, axis=1, keepdims=True), 1e-9)
+    fwd_hint = np.array([0.0, 0.0, 1.0])
+    if abs(np.dot(tangents[0], fwd_hint)) > 0.9:
+        fwd_hint = np.array([0.0, 1.0, 0.0])
+    u = np.cross(fwd_hint, tangents[0])
+    u /= np.linalg.norm(u)
+    v = np.cross(tangents[0], u)
+    us, vs = [u], [v]
+    for i in range(1, n):
+        t_prev, t_cur = tangents[i - 1], tangents[i]
+        axis = np.cross(t_prev, t_cur)
+        s = np.linalg.norm(axis)
+        if s > 1e-7:
+            angle = np.arctan2(s, np.clip(np.dot(t_prev, t_cur), -1.0, 1.0))
+            rot = Rotation.from_rotvec(axis / s * angle).as_matrix()
+            u = rot @ us[-1]
+        else:
+            u = us[-1]
+        u = u - np.dot(u, t_cur) * t_cur
+        u /= np.linalg.norm(u)
+        v = np.cross(t_cur, u)
+        us.append(u)
+        vs.append(v)
+    return tangents, np.asarray(us), np.asarray(vs)
+
+
+def _sample_chain(control_pts, samples):
+    """Sample positions along a piecewise linear chain given segment coordinates s in [0, N-1]."""
+    out = []
+    n_seg = len(control_pts) - 1
+    for s in samples:
+        if s < 0:
+            d = control_pts[1] - control_pts[0]
+            out.append(control_pts[0] + s * d)
+        elif s > n_seg:
+            d = control_pts[-1] - control_pts[-2]
+            out.append(control_pts[-1] + (s - n_seg) * d)
+        else:
+            i = min(int(np.floor(s)), n_seg - 1)
+            f = s - i
+            out.append((1.0 - f) * control_pts[i] + f * control_pts[i + 1])
+    return np.asarray(out)
+
+
+def _build_leg(bind, side):
+    """Continuous sculpted leg from hip socket through thigh, knee, calf into skate boot collar."""
+    hip, knee, ankle, foot = (1, 4, 7, 10) if side == "left" else (2, 5, 8, 11)
+    ctrl = np.array([bind[hip], bind[knee], bind[ankle], bind[foot]])
+    # Parameter s: 0=hip, 1=knee, 2=ankle, 3=foot
+    # (s, rx, ry_front, ry_back, back_shift)
+    spec = [
+        (-0.14, 0.062, 0.062, 0.068, -0.004),
+        (-0.02, 0.074, 0.072, 0.080, -0.006),
+        ( 0.14, 0.073, 0.072, 0.078, -0.004),
+        ( 0.36, 0.066, 0.067, 0.070, -0.002),
+        ( 0.60, 0.057, 0.059, 0.058,  0.000),
+        ( 0.84, 0.049, 0.052, 0.048,  0.002),
+        ( 1.00, 0.046, 0.050, 0.044,  0.003),  # knee
+        ( 1.16, 0.046, 0.045, 0.050, -0.003),
+        ( 1.34, 0.049, 0.045, 0.058, -0.007),  # sculpted calf muscle
+        ( 1.56, 0.042, 0.040, 0.048, -0.005),
+        ( 1.78, 0.035, 0.036, 0.039, -0.002),
+        ( 1.96, 0.031, 0.035, 0.035,  0.000),  # ankle (enters boot collar)
+        ( 2.18, 0.030, 0.034, 0.034,  0.000),
+    ]
+    s_vals = [x[0] for x in spec]
+    centers = _sample_chain(ctrl, s_vals)
+    _, us, vs = _frame_along_chain(centers)
+    # Ensure v aligns roughly with +Z forward
+    if vs[0, 2] < 0:
+        vs, us = -vs, -us
+    n_ang = 20
+    angles = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
+    ca, sa = np.cos(angles), np.sin(angles)
+    rings = []
+    for idx, (_, rx, rf, rb, bshift) in enumerate(spec):
+        rv = np.where(sa >= 0, rf, rb)
+        ring = centers[idx] + np.outer(rx * ca, us[idx]) + np.outer(rv * sa + bshift, vs[idx])
+        rings.append(ring)
+    # Smooth weights across pelvis(0) -> hip -> knee -> ankle
+    out_j, out_w = [], []
+    for s in s_vals:
+        if s < 0.12:
+            b = _smoothstep((s + 0.14) / 0.26)
+            out_j.append([0, hip]); out_w.append([1.0 - b, b])
+        elif s < 0.78:
+            out_j.append([hip]); out_w.append([1.0])
+        elif s < 1.22:
+            b = _smoothstep((s - 0.78) / 0.44)
+            out_j.append([hip, knee]); out_w.append([1.0 - b, b])
+        elif s < 1.86:
+            out_j.append([knee]); out_w.append([1.0])
+        else:
+            b = _smoothstep((s - 1.86) / 0.26)
+            out_j.append([knee, ankle]); out_w.append([1.0 - b, b])
+    rj, rw = _norm_weights(out_j, out_w)
+    return _loft_rings(rings, rj, rw, cap_start=True, cap_end=True)
+
+
+def _build_arm(bind, side):
+    """Continuous sculpted arm from shoulder cap through elbow & wrist into a poised skating hand."""
+    collar, shoulder, elbow, wrist = (13, 16, 18, 20) if side == "left" else (14, 17, 19, 21)
+    hand_dir = bind[wrist] - bind[elbow]
+    hand_dir /= max(np.linalg.norm(hand_dir), 1e-6)
+    hand_tip = bind[wrist] + hand_dir * 0.135
+    ctrl = np.array([bind[collar], bind[shoulder], bind[elbow], bind[wrist], hand_tip])
+    # s: 0=collar, 1=shoulder, 2=elbow, 3=wrist, 4=fingertip
+    spec = [
+        (0.58, 0.044, 0.046),  # anchored inside shoulder yoke
+        (0.88, 0.048, 0.048),  # deltoid cap
+        (1.06, 0.044, 0.044),
+        (1.35, 0.039, 0.040),  # upper arm
+        (1.68, 0.035, 0.036),
+        (2.00, 0.033, 0.034),  # elbow
+        (2.28, 0.033, 0.033),  # forearm
+        (2.62, 0.027, 0.028),
+        (2.96, 0.021, 0.024),  # wrist
+        (3.22, 0.015, 0.031),  # palm (gracefully flattened vertically)
+        (3.55, 0.013, 0.032),  # mid hand
+        (3.84, 0.009, 0.023),  # fingers
+        (4.00, 0.005, 0.010),  # fingertip
+    ]
+    s_vals = [x[0] for x in spec]
+    centers = _sample_chain(ctrl, s_vals)
+    _, us, vs = _frame_along_chain(centers)
+    # Orient u vertically (palm thickness) and v horizontally (palm width)
+    up = np.array([0.0, 1.0, 0.0])
+    new_u, new_v = [], []
+    tangents, _, _ = _frame_along_chain(centers)
+    for t in tangents:
+        u = up - np.dot(up, t) * t
+        if np.linalg.norm(u) < 1e-5:
+            u = np.array([0.0, 0.0, 1.0])
+            u = u - np.dot(u, t) * t
+        u /= np.linalg.norm(u)
+        v = np.cross(t, u)
+        new_u.append(u); new_v.append(v)
+    n_ang = 18
+    angles = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
+    ca, sa = np.cos(angles), np.sin(angles)
+    rings = [centers[i] + np.outer(ru * ca, new_u[i]) + np.outer(rv * sa, new_v[i])
+             for i, (_, ru, rv) in enumerate(spec)]
+    out_j, out_w = [], []
+    for s in s_vals:
+        if s < 0.85:
+            b = _smoothstep((s - 0.58) / 0.27)
+            out_j.append([9, collar]); out_w.append([1.0 - b, b])
+        elif s < 1.18:
+            b = _smoothstep((s - 0.85) / 0.33)
+            out_j.append([collar, shoulder]); out_w.append([1.0 - b, b])
+        elif s < 1.78:
+            out_j.append([shoulder]); out_w.append([1.0])
+        elif s < 2.22:
+            b = _smoothstep((s - 1.78) / 0.44)
+            out_j.append([shoulder, elbow]); out_w.append([1.0 - b, b])
+        elif s < 2.86:
+            out_j.append([elbow]); out_w.append([1.0])
+        elif s < 3.12:
+            b = _smoothstep((s - 2.86) / 0.26)
+            out_j.append([elbow, wrist]); out_w.append([1.0 - b, b])
+        else:
+            out_j.append([wrist]); out_w.append([1.0])
+    rj, rw = _norm_weights(out_j, out_w)
+    return _loft_rings(rings, rj, rw, cap_start=True, cap_end=True)
+
+
+def _compact_submesh(verts, faces):
+    """Extract only referenced vertices for a subset of faces and remap indices."""
+    uniq, inv = np.unique(faces.reshape(-1), return_inverse=True)
+    return verts[uniq].astype("<f4"), inv.reshape(-1, 3).astype(np.int32)
+
+
+def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r):
+    # Materials:
+    # 0: Deep sapphire-ice skating dress bodice (satin)
+    # 1: Subtle deeper navy skating skirt
+    # 2: Warm studio porcelain (head, neck, arms, legs)
+    # 3: Sculpted slate-espresso hair chignon
+    # 4: Pearl-white figure skating boot upper
+    # 5: Dark walnut-slate outsole & heel block
+    # 6: Polished chrome steel blade & stanchions
+    g.doc["materials"] = [
+        material((0.075, 0.21, 0.37), roughness=0.40, metallic=0.06, double_sided=False),
+        material((0.06, 0.175, 0.32), roughness=0.44, metallic=0.04, double_sided=True),
+        material((0.80, 0.66, 0.58), roughness=0.50, metallic=0.01, double_sided=False),
+        material((0.11, 0.13, 0.17), roughness=0.46, metallic=0.05, double_sided=True),
+        material((0.90, 0.92, 0.95), roughness=0.38, metallic=0.02, double_sided=True),
+        material((0.13, 0.15, 0.19), roughness=0.55, metallic=0.04, double_sided=True),
+        material((0.76, 0.82, 0.88), roughness=0.20, metallic=0.88, double_sided=True),
+    ]
+
+    bind = np.zeros((len(JOINTS), 3), dtype=np.float64)
+    for j in range(1, len(JOINTS)):
+        bind[j] = bind[PARENTS[j]] + offsets[j]
+    inverse = np.repeat(np.eye(4)[None], len(JOINTS), axis=0)
+    inverse[:, :3, 3] = -bind
+    g.doc["skins"] = [dict(
+        joints=list(nodes),
+        inverseBindMatrices=g.array(inverse.transpose(0, 2, 1).reshape(len(JOINTS), 16)),
+    )]
+
+    def add_skinned(name, data, mat_idx):
+        verts, faces, j_idx, w_val = data
+        m = g.indexed_mesh(verts, faces, mat_idx, joints=j_idx, weights=w_val)
+        g.node(name, mesh=m, skin=0)
+
+    # All body parts are original procedural sculptures bound to the 22 solved joints.
+    add_skinned("body_bodice", _build_torso(bind), 0)
+    add_skinned("body_skirt", _build_skirt(bind), 1)
+    add_skinned("body_head_neck", _build_neck_head(bind), 2)
+    add_skinned("body_hair", _build_hair_chignon(bind), 3)
+    add_skinned("body_leg_left", _build_leg(bind, "left"), 2)
+    add_skinned("body_leg_right", _build_leg(bind, "right"), 2)
+    add_skinned("body_arm_left", _build_arm(bind, "left"), 2)
+    add_skinned("body_arm_right", _build_arm(bind, "right"), 2)
+
+    has_native_skates = all(k in z.files for k in (
+        "skate_lower_world_mid", "skate_lower_faces", "skate_lower_face_parts",
+        "skate_upper_world_mid", "skate_upper_faces"
+    ))
+    if has_native_skates:
+        lower_faces = z["skate_lower_faces"]
+        parts = z["skate_lower_face_parts"]
+        sole_mask = np.isin(parts, ["outsole", "heel_block"])
+        sole_faces_all = lower_faces[sole_mask]
+        blade_faces_all = lower_faces[~sole_mask]
+        upper_faces_all = z["skate_upper_faces"]
+
     for foot, node in enumerate(shoe_nodes):
         edge = local_edges[foot]
-        lower, upper = edge.min(0), edge.max(0)
-        mid = (lower+upper)/2
-        g.node("shell_"+str(foot), node, mesh=meshes[3], translation=[mid[0],mid[1],mid[2]+.075],
-               scale=[(upper[0]-lower[0])*.49,.045,.058])
-        g.node("cuff_"+str(foot), node, mesh=meshes[3], translation=[mid[0]-.058,mid[1],mid[2]+.122],
-               scale=[.054,.046,.073])
-        # Extrude a narrow strip above the original runner centreline in shoe-local coordinates.
-        raised = edge + [0,0,.014]
-        blade = np.stack([edge[:-1],edge[1:],raised[1:],edge[:-1],raised[1:],raised[:-1]], axis=1)
-        g.node("steel_"+str(foot), node, mesh=g.mesh(blade.reshape(-1,3),4))
+        # Keep steel_0/steel_1 exact runner strip for check_replays.mjs readback verification.
+        raised = edge + [0, 0, .014]
+        blade = np.stack([edge[:-1], edge[1:], raised[1:], edge[:-1], raised[1:], raised[:-1]], axis=1)
+        g.node("steel_" + str(foot), node, mesh=g.mesh(blade.reshape(-1, 3), 6))
+
+        if has_native_skates:
+            lo_local = np.einsum("ji,vj->vi", shoe_r[0, foot], z["skate_lower_world_mid"][0, foot] - shoe_p[0, foot])
+            up_local = np.einsum("ji,vj->vi", shoe_r[0, foot], z["skate_upper_world_mid"][0, foot] - shoe_p[0, foot])
+            v_up, f_up = _compact_submesh(up_local, upper_faces_all)
+            v_sole, f_sole = _compact_submesh(lo_local, sole_faces_all)
+            v_blade, f_blade = _compact_submesh(lo_local, blade_faces_all)
+            g.node("boot_upper_" + str(foot), node, mesh=g.indexed_mesh(v_up, f_up, 4))
+            g.node("boot_sole_" + str(foot), node, mesh=g.indexed_mesh(v_sole, f_sole, 5))
+            g.node("blade_mesh_" + str(foot), node, mesh=g.indexed_mesh(v_blade, f_blade, 6))
 
 
 def replay(z, pts, seconds):
@@ -162,14 +615,21 @@ def replay(z, pts, seconds):
         track(node, "translation", shoe_p[:,k])
         restored = np.einsum("nij,vj->nvi",Rotation.from_quat(q).as_matrix(),local_edges[k])
         np.testing.assert_allclose(restored+shoe_p[:,k,None,:].astype("<f4"),edges[:,k],atol=4e-6,rtol=0)
-    add_appearance(g,nodes,offsets,shoe_nodes,local_edges)
-    speed = np.linalg.norm(z["P_velocity_world_mps"][:,:2],axis=1)
-    g.doc["extras"] = {"pelvisPlanarSpeed": g.array(speed)}
-    # The optional analysis payload uses the original rink XYZ axes and source joint order.
-    points = np.concatenate([joints,edges[:,:,[0,40,80]].reshape(len(pts),6,3)],axis=1)
+    add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r)
+    com_world = z["com_world_mid"] if "com_world_mid" in z.files else root
+    com_proj = z["com_projection_world_mid"] if "com_projection_world_mid" in z.files else np.column_stack([com_world[:, :2], np.zeros(len(pts))])
+    com_vel = z["com_velocity_world_mps"] if "com_velocity_world_mps" in z.files else z["P_velocity_world_mps"]
+    com_speed = np.linalg.norm(com_vel[:, :2], axis=1)
+    g.doc["extras"] = {
+        "comPlanarSpeed": g.array(com_speed),
+        "comProjection": g.array(com_proj),
+        "pelvisPlanarSpeed": g.array(com_speed),
+    }
+    # The optional analysis payload uses the original rink XYZ axes and source joint order, plus 6 runner points and model COM.
+    points = np.concatenate([joints, edges[:, :, [0, 40, 80]].reshape(len(pts), 6, 3), com_world[:, None, :]], axis=1)
     data = points.astype("<f4")
-    np.testing.assert_allclose(data,points,atol=2e-6,rtol=0)
-    return g.finish(), data, root
+    np.testing.assert_allclose(data, points, atol=2e-6, rtol=0)
+    return g.finish(), data, com_proj
 
 
 def rink(scene_dir, binding):
@@ -185,21 +645,23 @@ def rink(scene_dir, binding):
         if c["layer"] not in ("ice","board"):
             continue
         pts = xyz[c["begin"]:c["end"]]
-        indices = np.linspace(0,len(pts)-1,min(180,len(pts)),dtype=int)
+        max_pts = 240 if c["layer"] == "board" else 180
+        indices = np.linspace(0,len(pts)-1,min(max_pts,len(pts)),dtype=int)
         points = pts[indices]
-        g.node("mark_"+str(len(paths)),world,mesh=g.mesh(points,int(c["layer"]=="board"),mode=3))
+        meta = dict(layer=c["layer"], kind=c.get("kind",""), label=c.get("label",""), closed=bool(c.get("closed",False)))
+        g.node("mark_"+str(len(paths)),world,mesh=g.mesh(points,int(c["layer"]=="board"),mode=3),extras=meta)
         paths.append(points)
     return g.finish(),paths
 
 
-def poster(path, paths, pelvis):
-    image = Image.new("RGB",(960,480),"#f0f6fb")
+def poster(path, paths, com_proj):
+    image = Image.new("RGB",(960,480),"#dbe6f0")
     draw = ImageDraw.Draw(image)
     def project(line):
         return [(round(480+x*14),round(240-y*14)) for x,y,*_ in line]
     for pts in paths:
-        draw.line(project(pts), fill="#b7cddd",width=2)
-    draw.line(project(pelvis),fill="#167595",width=3)
+        draw.line(project(pts), fill="#9fb7ca",width=2)
+    draw.line(project(com_proj),fill="#166f8c",width=3)
     image.save(path,quality=84,method=6)
 
 
@@ -210,7 +672,9 @@ def runs(values):
 
 def export(registration, output):
     r = read(registration)
-    v = read(r["viewer"])
+    viewer_path = r.get("viewer") or r["review"]["viewer3d.json"]
+    source_pts = r.get("source_pts") or r["video"]["source_pts"]
+    v = read(viewer_path)
     variant = next(x for x in v["variants"] if x["id"]==v["default_variant"])
     result = Path(variant["result"])
     if sha(result)!=variant["result_sha256"] or sha(r["parameter"])!=r["sha256"] or variant["parameter_sha256"]!=r["sha256"]:
@@ -223,33 +687,43 @@ def export(registration, output):
         pts = z["source_pts"]
         np.testing.assert_array_equal(pts,z["pts"])
         np.testing.assert_array_equal(z["time_base"],r["source_time_base"])
-        assert len(pts)==r["frames"] and np.all(np.diff(pts)==256) and list(pts[[0,-1]])==r["video"]["source_pts"]
+        assert len(pts)==r["frames"] and np.all(np.diff(pts)==256) and list(pts[[0,-1]])==source_pts
         seconds = (pts-pts[0])*r["source_time_base"][0]/r["source_time_base"][1]
-        glb,analysis,pelvis = replay(z,pts,seconds)
+        glb,analysis,com_proj = replay(z,pts,seconds)
+        com_mass_model = str(z["com_mass_model"].item()) if "com_mass_model" in z.files else None
         flags = {key:runs(z[key]) for key in ("source_lower_body_inferred","source_identity_suspect","source_repair_original_missing")}
         flags["valid"] = runs(z["window_mask"])
         for foot,label in enumerate(("left","right")):
             flags[label+"_contact"] = runs(z["sequence_contact_status"][:,foot])
         shots = runs(z["source_shot_ids"])
     scene, paths = rink(Path(v["scene_root"]),binding)
+    # Remove any superseded hashed assets in the same version folder before writing new hashes.
+    for old in list(folder.glob("replay.*.glb")) + list(folder.glob("rink.*.glb")) + list(folder.glob("analysis.*.bin")):
+        old.unlink()
     replay_file=asset(folder,"replay","glb",glb)
     rink_file=asset(folder,"rink","glb",scene)
     analysis_file=asset(folder,"analysis","bin",analysis.tobytes())
-    poster(folder/"poster.webp",paths,pelvis)
+    poster(folder/"poster.webp",paths,com_proj)
     timeline = read(programme/"action_timeline_1119.json")
-    assert timeline["scope_pts"]==r["video"]["source_pts"]
-    elements = [dict(label=e["official_code"],frame=int(np.searchsorted(pts,e["first_pts"]))) for e in timeline["elements"]]
+    assert timeline["scope_pts"]==source_pts
+    elements = [
+        dict(label=e["official_code"],
+             frame=int(np.searchsorted(pts,e["first_pts"])),
+             end_frame=int(np.searchsorted(pts,e["last_pts"])))
+        for e in timeline["elements"]
+    ]
     manifest=dict(schema="rinkspace.web-replay.v1",programme=PROGRAM,version=r["sha256"][:12],
                   source_result_sha256=variant["result_sha256"],parameter_sha256=r["sha256"],
                   scene_sha256=binding["scene"]["value_sha256"],camera_sha256=binding["state"]["sha256"],
                   status="provisional_reconstruction",metric_scale_verified=False,accuracy_accepted=variant["accuracy_accepted"],
+                  trajectory_reference="com",com_mass_model=com_mass_model,
                   clock=dict(first_pts=int(pts[0]),last_pts=int(pts[-1]),step_pts=int(pts[1]-pts[0]),
                              time_base=r["source_time_base"],frames=len(pts),fps=50),
                   axes="Metric rink XYZ, Z up. glTF XYZ = (X, Z, -Y).",
                   joints=JOINTS,parents=PARENTS,shots=shots,elements=elements,flags=flags,
                   replay=replay_file,rink=rink_file,poster="poster.webp",source_url=timeline["source"]["url"],
                   analysis=dict(**analysis_file,dtype="float32-le",shape=list(analysis.shape),
-                                points=JOINTS+[side+"_"+point for side in ("left","right") for point in ("runner_rear","runner_mid","runner_front")]))
+                                points=JOINTS+[side+"_"+point for side in ("left","right") for point in ("runner_rear","runner_mid","runner_front")]+["model_com"]))
     write_json(folder/"manifest.json",manifest)
     print(folder)
     print("Frames:",len(pts),"Replay:",len(glb),"Rink:",len(scene),"Analysis:",analysis.nbytes)
@@ -257,7 +731,7 @@ def export(registration, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("registration",type=Path,help="Programme fit_v11/whole_pose_1122.json")
+    parser.add_argument("registration",type=Path,help="Programme registration JSON (e.g. fit_v11/local_review_a2257c1c.json)")
     parser.add_argument("--output",type=Path,default=SITE/"programs")
     args=parser.parse_args()
     export(args.registration.resolve(),args.output)

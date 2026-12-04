@@ -1,4 +1,4 @@
-import { mountReplay, playerMarkup } from './replay.js';
+import { mountReplay, playerMarkup } from './replay.js?v=20261204p2';
 import { RinkViewer, SYNTHETIC_VIEWER_METADATA } from './viewer.js';
 import { renderEditorial } from './content.js';
 
@@ -71,8 +71,8 @@ function home(row) {
     <div class="hero-copy"><h1 class="database-home-title">RinkSpace · <wbr>${tr('花样滑冰赛事空间回放数据库','Figure Skating Spatial Replay Database')}</h1></div>
     <div class="hero-actions"><a class="button primary" href="#/database">${tr('进入比赛数据库','Enter the database')}${icons.arrow}</a></div></div>
     ${playerMarkup(row,tr,true)}
-    <div class="hero-caption"><span>${tr('全节目人体与双鞋刀 · 暂定重建','Full programme body and skates · Provisional reconstruction')}</span>
-    <a href="#/technical">${tr('回放技术','Replay method')}</a></div></section>
+    <div class="hero-caption"><span>${tr('三维人体与双鞋刀空间回放','3D body and skate spatial replay')}</span>
+    <a href="#/technical">${tr('了解技术路线','How it works')}</a></div></section>
     <section class="wrap home-database"><div class="section-heading"><h2>${tr('可用回放','Available replays')}</h2>
     <a class="text-link" href="#/database">${tr('查看数据库','Browse database')}</a></div>
     ${catalog.map(r=>`<a class="home-record" href="#/program/${esc(r.id)}"><div class="record-art"><img src="${esc(r.poster)}" alt=""></div>
@@ -117,7 +117,7 @@ function renderDatabaseResults() {
   target.innerHTML=rows.map(row=>`<article class="motion-record">
     <a class="motion-cover" href="#/program/${esc(row.id)}"><img src="${esc(row.poster)}" alt="${esc(row.title[lang])}"></a>
     <div><small>${esc(row.event_name)} · ${esc(row.country)}</small><h2><a href="#/program/${esc(row.id)}">${esc(row.title[lang])}</a></h2>
-    <p>${tr('暂定重建','Provisional reconstruction')} · ${fmtTime(row.duration_seconds)} · ${row.fps.num} fps</p></div>
+    <p>${esc(row.category[lang])} · ${fmtTime(row.duration_seconds)}</p></div>
     <div class="motion-record-actions"><button class="button secondary" data-preview="${esc(row.id)}">${tr('在此回放','Preview here')}</button>
     <a href="#/program/${esc(row.id)}">${tr('节目详情','Programme details')}</a></div></article>`).join('');
   target.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>openDatabaseReplay(catalog.find(r=>r.id===b.dataset.preview)));
@@ -209,11 +209,11 @@ function initProgram(params) {
 
 function reconstruction(row,params,restore){
   main.innerHTML=`<article class="wrap replay-page"><div class="breadcrumbs"><a href="#/database">${tr('比赛数据库','Database')}</a> / ${esc(row.event_name)}</div>
-    <h1>${esc(row.title[lang])}</h1><p class="motion-subtitle">${esc(row.event_name)} · ${esc(row.category[lang])} · ${row.fps.num} fps</p>
+    <h1>${esc(row.title[lang])}</h1><p class="motion-subtitle">${esc(row.event_name)} · ${esc(row.category[lang])} · ${fmtTime(row.duration_seconds)}</p>
     ${playerMarkup(row,tr)}
-    <section class="motion-note"><h2>${tr('关于这份重建','About this reconstruction')}</h2>
+    <section class="motion-note"><details class="motion-note-drawer"><summary>${tr('重建说明与资料来源','Reconstruction notes & source')}</summary>
     <p>${esc(row.note[lang])}</p>
-    <p>${tr('结果版本','Result version')} <code>${esc(params.get('v')||row.version)}</code> · ${tr('原片起点','Source start')} ${fmtTime(row.source_start,true)} · <a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${tr('节目来源','Source video')}</a></p></section></article>`;
+    <p>${tr('结果版本','Result version')} <code>${esc(params.get('v')||row.version)}</code> · ${tr('原片起点','Source start')} ${fmtTime(row.source_start,true)} · <a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${tr('观看原片','Source video')}</a></p></details></section></article>`;
   viewer=mountReplay(main.querySelector('.motion-player'),row,params,tr,restore);
   document.title=row.title[lang]+' — RinkSpace';
 }
