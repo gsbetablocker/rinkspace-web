@@ -3,22 +3,34 @@
     "id": "okada-mei-ankara-2026-sp",
     "data_kind": "reconstruction",
     "title": {
-      "zh": "冈田芽衣 · 女子短节目",
-      "en": "Mei Okada · Women’s Short Program"
+      "zh": "冈田芽衣 (JPN)",
+      "en": "Mei Okada (JPN)"
+    },
+    "athlete": {
+      "zh": "冈田芽衣",
+      "en": "Mei Okada"
+    },
+    "segment": {
+      "zh": "女单短节目",
+      "en": "Women’s Short Program"
     },
     "description": {
-      "zh": "2026 安卡拉青年组女子短节目，逐帧人体与双鞋刀重建。",
-      "en": "Junior women’s short program in Ankara, 2026. Reconstructed body and both skates."
+      "zh": "JGP Ankara 2026 女单短节目，逐帧人体与双鞋刀重建。",
+      "en": "JGP Ankara 2026 women’s short program. Reconstructed body and both skates."
     },
     "athlete_name": "Mei Okada",
-    "event_name": "Ankara 2026",
+    "event_name": "JGP Ankara 2026",
     "tags": [
       "冈田芽衣",
       "岡田芽衣",
       "安卡拉",
       "JPN",
+      "JGP",
+      "JGP Ankara 2026",
       "ISU Junior Grand Prix",
-      "short program"
+      "女单短节目",
+      "short program",
+      "women's short program"
     ],
     "duration_seconds": 166.58,
     "frame_count": 8329,

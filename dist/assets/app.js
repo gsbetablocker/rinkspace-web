@@ -1,11 +1,13 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261204p5';
+import { mountReplay, playerMarkup } from './replay.js?v=20261205p2';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
   UI_ICONS as icons,
-  assetHref,
+  catalogEvents,
   esc,
   fmtTime,
+  formatAthleteLabel,
+  formatEventSegment,
   makeTr,
   normalizeRoute,
   pageMeta,
@@ -16,7 +18,7 @@ import {
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261204p5';
+} from './site-ui.js?v=20261205p2';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -30,7 +32,7 @@ let viewer = null;
 let toastTimer;
 let catalog = [];
 let preloadMap = {};
-let databaseState = { q: '', type: 'all' };
+let databaseState = { q: '', event: 'all' };
 
 function detectPreferredLang() {
   try {
@@ -128,28 +130,6 @@ function updateHomeCopyInPlace() {
     techLink.href = routeHref('/technical', lang, root);
     techLink.textContent = tr('了解技术路线', 'How it works');
   }
-  const listTitle = main.querySelector('[data-home-list-title]');
-  if (listTitle) listTitle.textContent = tr('可用回放', 'Available replays');
-  const browseLink = main.querySelector('[data-home-browse-link]');
-  if (browseLink) {
-    browseLink.href = routeHref('/database', lang, root);
-    browseLink.textContent = tr('查看数据库', 'Browse database');
-  }
-  main.querySelectorAll('.home-record[data-record-id]').forEach(card => {
-    const row = catalog.find(r => r.id === card.dataset.recordId);
-    if (!row) return;
-    card.href = routeHref(`/program/${row.id}`, lang, root);
-    const img = card.querySelector('.record-art img');
-    if (img) img.src = assetHref(row.poster, root);
-    const title = card.querySelector('.home-record-copy h3');
-    if (title) title.textContent = row.title[lang];
-    const sub = card.querySelector('.home-record-copy p');
-    if (sub) sub.textContent = tr('人体 · 骨架 · 鞋刀', 'Body · Skeleton · Skates');
-    const statLabel = card.querySelector('.record-stat > span');
-    if (statLabel) statLabel.textContent = tr('时长', 'Duration');
-    const open = card.querySelector('.record-open');
-    if (open) open.textContent = tr('打开回放', 'Open replay');
-  });
 }
 
 function updateProgramCopyInPlace(row) {
@@ -159,9 +139,9 @@ function updateProgramCopyInPlace(row) {
     crumb.textContent = tr('比赛数据库', 'Database');
   }
   const h1 = main.querySelector('[data-program-title]');
-  if (h1) h1.textContent = row.title[lang];
+  if (h1) h1.textContent = formatAthleteLabel(row, lang);
   const sub = main.querySelector('[data-program-subtitle]');
-  if (sub) sub.textContent = `${row.event_name} · ${row.category[lang]} · ${fmtTime(row.duration_seconds)}`;
+  if (sub) sub.textContent = `${formatEventSegment(row, lang)} · ${fmtTime(row.duration_seconds)}`;
   const summary = main.querySelector('[data-note-summary]');
   if (summary) summary.textContent = tr('重建说明与资料来源', 'Reconstruction notes & source');
   const body = main.querySelector('[data-note-body]');
@@ -253,14 +233,26 @@ function renderDatabaseResults() {
     preview.replaceChildren();
   }
   const q = databaseState.q.trim().toLowerCase();
+  const events = catalogEvents(catalog);
   const rows = catalog.filter(row => {
-    const terms = [row.id, row.athlete_name, row.event_name, ...Object.values(row.title), ...row.tags];
-    return (databaseState.type === 'all' || databaseState.type === row.data_kind) && terms.join(' ').toLowerCase().includes(q);
+    const terms = [
+      row.id,
+      row.athlete_name,
+      row.athlete?.zh,
+      row.athlete?.en,
+      row.country,
+      row.event_name,
+      row.segment?.zh,
+      row.segment?.en,
+      ...Object.values(row.title || {}),
+      ...(row.tags || []),
+    ];
+    return (databaseState.event === 'all' || databaseState.event === row.event_name) && terms.join(' ').toLowerCase().includes(q);
   });
   const countEl = document.getElementById('result-count');
   if (countEl) countEl.textContent = tr(`${rows.length} 条记录`, `${rows.length} record(s)`);
   document.querySelectorAll('[data-filter]').forEach(el => {
-    const active = el.dataset.filter === databaseState.type;
+    const active = events.length <= 1 ? true : el.dataset.filter === databaseState.event;
     el.classList.toggle('active', active);
     el.setAttribute('aria-pressed', String(active));
   });
@@ -299,7 +291,7 @@ function updateDatabase() {
   renderDatabaseResults();
   const params = new URLSearchParams();
   if (databaseState.q) params.set('q', databaseState.q);
-  if (databaseState.type !== 'all') params.set('type', databaseState.type);
+  if (databaseState.event !== 'all') params.set('event', databaseState.event);
   const queryStr = params.size ? '?' + params.toString() : '';
   history.replaceState(null, '', location.pathname + queryStr);
   document.querySelectorAll('[data-lang-switch]').forEach(a => {
@@ -309,12 +301,14 @@ function updateDatabase() {
 }
 
 function initDatabase(params) {
+  const events = catalogEvents(catalog);
+  const requestedEvent = params.get('event') || 'all';
   databaseState.q = params.get('q') || '';
-  databaseState.type = ['all', 'reconstruction'].includes(params.get('type')) ? params.get('type') : 'all';
+  databaseState.event = events.includes(requestedEvent) ? requestedEvent : 'all';
   const searchInput = document.getElementById('database-search');
   if (searchInput) searchInput.value = databaseState.q;
 
-  if (databaseState.q || databaseState.type !== 'all') {
+  if (databaseState.q || databaseState.event !== 'all') {
     renderDatabaseResults();
   } else {
     bindPreviewButtons();
@@ -328,14 +322,15 @@ function initDatabase(params) {
   }
   document.querySelectorAll('[data-filter]').forEach(el => {
     el.onclick = () => {
-      databaseState.type = el.dataset.filter;
+      if (events.length <= 1) return;
+      databaseState.event = el.dataset.filter;
       updateDatabase();
     };
   });
   const resetBtn = document.getElementById('reset-search');
   if (resetBtn) {
     resetBtn.onclick = () => {
-      databaseState = { q: '', type: 'all' };
+      databaseState = { q: '', event: 'all' };
       if (searchInput) {
         searchInput.value = '';
         searchInput.focus();
