@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261204p5';
+export const ASSET_VERSION = '20261205p2';
 export const PLAYER_BUNDLE_VERSION = '20261204p5';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -101,10 +101,14 @@ export const PLAYER_ICONS = {
   ),
   prev: playerIcon('<path d="M6 6v12"/><path d="M18 6.5 9.5 12 18 17.5Z" fill="currentColor" stroke="none"/>', 18),
   next: playerIcon('<path d="M18 6v12"/><path d="M6 6.5 14.5 12 6 17.5Z" fill="currentColor" stroke="none"/>', 18),
+  camera: playerIcon('<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.2 5.5-3.2v10l-5.5-3.2"/>', 17),
+  chevronDown: playerIcon('<path d="m6 9 6 6 6-6"/>', 13),
+  settings: playerIcon('<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>', 18),
+  reset: playerIcon('<path d="M4 10a8 8 0 1 1 1.5 6.5M4 4.5V10h5.5"/>', 15),
   layers: playerIcon('<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>', 18),
-  help: playerIcon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.7.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>', 18),
-  share: playerIcon('<path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>', 18),
-  check: playerIcon('<path d="m5 12 4.5 4.5L19 7"/>', 18),
+  help: playerIcon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.7.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>', 16),
+  share: playerIcon('<path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>', 16),
+  check: playerIcon('<path d="m5 12 4.5 4.5L19 7"/>', 16),
   fsEnter: playerIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 19),
   fsExit: playerIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', 19),
   orbit: playerIcon('<path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3c2.5 2.4 4 5.6 4 9s-1.5 6.6-4 9"/><path d="M3 12h18"/><path d="m17 3 4 1-1 4"/>', 15),
@@ -112,15 +116,43 @@ export const PLAYER_ICONS = {
   zoom: playerIcon('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/>', 15),
 };
 
+export function formatAthleteLabel(row, lang = 'en') {
+  const name = row?.athlete?.[lang] || row?.title?.[lang] || row?.athlete_name || '';
+  if (row?.athlete?.[lang] && row?.country) return `${name} (${row.country})`;
+  return name;
+}
+
+export function formatEventSegment(row, lang = 'en') {
+  const event = row?.event_name || '';
+  const seg = row?.segment?.[lang] || '';
+  return event && seg ? `${event} · ${seg}` : event || seg;
+}
+
+export function catalogEvents(catalog) {
+  const seen = new Set();
+  const events = [];
+  for (const row of catalog || []) {
+    if (row?.event_name && !seen.has(row.event_name)) {
+      seen.add(row.event_name);
+      events.push(row.event_name);
+    }
+  }
+  return events;
+}
+
 export function pageMeta(route, lang, row = null) {
   const tr = makeTr(lang);
   const clean = normalizeRoute(route);
   if (row) {
+    const athleteZh = formatAthleteLabel(row, 'zh');
+    const athleteEn = formatAthleteLabel(row, 'en');
+    const eventSegZh = formatEventSegment(row, 'zh');
+    const eventSegEn = formatEventSegment(row, 'en');
     return {
-      title: `${row.title[lang]} (${row.event_name}) — RinkSpace`,
+      title: `${formatAthleteLabel(row, lang)} · ${formatEventSegment(row, lang)} — RinkSpace`,
       description: tr(
-        `${row.title.zh}（${row.event_name}）三维空间回放。${row.description.zh} 支持自由视角、逐帧检查与坐标下载。`,
-        `Interactive 3D spatial replay of ${row.title.en} (${row.event_name}). ${row.description.en} Orbit freely, step frame by frame, and download coordinates.`
+        `${athleteZh}，${eventSegZh} 三维空间回放。${row.description.zh} 支持自由视角、逐帧检查与坐标下载。`,
+        `Interactive 3D spatial replay of ${athleteEn} — ${eventSegEn}. ${row.description.en} Orbit freely, step frame by frame, and download coordinates.`
       ),
       ogImage: row.poster,
     };
@@ -289,7 +321,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           </div>
           ${
             compact
-              ? `<div class="motion-title-pill" data-title-pill><span>${esc(row.event_name)}</span><strong>${esc(row.title[lang])}</strong></div>`
+              ? `<div class="motion-title-pill" data-title-pill><span>${esc(formatEventSegment(row, lang))}</span><strong>${esc(formatAthleteLabel(row, lang))}</strong></div>`
               : ''
           }
         </div>
@@ -335,7 +367,33 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
 
       ${noscriptNotice}
 
-      <div class="motion-popover" data-popover hidden role="dialog" aria-label="${tr('显示图层与动作', 'Display & elements')}">
+      <div class="motion-popover motion-view-popover" data-view-popover hidden role="dialog" aria-label="${tr('机位视角', 'Camera view')}">
+        <div class="motion-pop-section">
+          <div class="motion-pop-title" data-i18n="popViews">${tr('机位视角', 'Camera view')}</div>
+          <div class="motion-view-grid" role="group" aria-label="${tr('机位视角', 'Camera view')}">
+            ${views
+              .map(
+                (v, i) =>
+                  `<button class="motion-view-option" type="button" data-view="${v}" aria-pressed="${v === 'follow'}"><span data-view-text>${viewLabels[i]}</span><kbd>${i + 1}</kbd></button>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <button class="motion-pop-action" type="button" data-action="reset-view">
+          <span class="motion-pop-action-main">${PLAYER_ICONS.reset}<span data-i18n="resetView">${tr('复位当前视角', 'Reset camera view')}</span></span>
+          <kbd>R</kbd>
+        </button>
+      </div>
+
+      <div class="motion-popover motion-settings-popover" data-popover hidden role="dialog" aria-label="${tr('播放与显示设置', 'Playback & display settings')}">
+        <div class="motion-pop-section">
+          <div class="motion-pop-title" data-i18n="popRate">${tr('播放倍速', 'Playback speed')}</div>
+          <div class="motion-seg motion-seg-4" role="group" aria-label="${tr('播放倍速', 'Playback speed')}">
+            ${[0.25, 0.5, 1, 2]
+              .map(r => `<button type="button" data-rate="${r}" aria-pressed="${r === 1}">${r}×</button>`)
+              .join('')}
+          </div>
+        </div>
         <div class="motion-pop-section">
           <div class="motion-pop-title" data-i18n="popDisplay">${tr('显示图层', 'Display')}</div>
           <div class="motion-pop-toggles">
@@ -357,27 +415,43 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <div class="motion-pop-title" data-i18n="popElements">${tr('跳转技术动作', 'Jump to element')}</div>
           <div class="motion-el-chips" data-el-chips></div>
         </div>
-      </div>
-
-      <div class="motion-popover motion-help-popover" data-help-popover hidden role="dialog" aria-label="${tr('视角与快捷键指南', 'Controls & shortcuts')}">
-        <div class="motion-pop-section">
-          <div class="motion-pop-title" data-i18n="helpCamTitle">${tr('3D 视角操作', '3D Camera Controls')}</div>
-          <dl class="motion-help-list">
-            <div><dt data-i18n="helpLeftDt">${tr('左键按住拖动', 'Left-click drag')}</dt><dd data-i18n="helpLeftDd">${tr('360° 旋转视角', 'Orbit 360°')}</dd></div>
-            <div><dt data-i18n="helpRightDt">${tr('右键按住拖动', 'Right-click drag')}</dt><dd data-i18n="helpRightDd">${tr('平移冰场', 'Pan rink')}</dd></div>
-            <div><dt data-i18n="helpWheelDt">${tr('鼠标滚轮', 'Scroll wheel')}</dt><dd data-i18n="helpWheelDd">${tr('缩放拉近 / 拉远', 'Zoom in / out')}</dd></div>
-          </dl>
-        </div>
-        <div class="motion-pop-section">
-          <div class="motion-pop-title" data-i18n="helpKeyTitle">${tr('键盘快捷键', 'Keyboard Shortcuts')}</div>
-          <dl class="motion-help-list">
-            <div><dt><kbd>Space</kbd> / <kbd>K</kbd></dt><dd data-i18n="helpPlay">${tr('播放 / 暂停', 'Play / Pause')}</dd></div>
-            <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd data-i18n="helpStep">${tr('上一帧 / 下一帧', 'Previous / Next frame')}</dd></div>
-            <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd data-i18n="helpViews">${tr('跟随 / 全场 / 俯视 / 侧视', 'Follow / Rink / Top / Side')}</dd></div>
-            <div><dt><kbd>R</kbd></dt><dd data-i18n="helpReset">${tr('复位当前视角', 'Reset camera view')}</dd></div>
-            <div><dt><kbd>F</kbd></dt><dd data-i18n="helpFs">${tr('进入 / 退出全屏', 'Toggle fullscreen')}</dd></div>
-            <div><dt><kbd>?</kbd></dt><dd data-i18n="helpGuide">${tr('显示 / 隐藏操作说明', 'Toggle this guide')}</dd></div>
-          </dl>
+        <div class="motion-pop-footer">
+          ${
+            compact
+              ? ''
+              : `<button class="motion-pop-action" type="button" data-action="share" aria-label="${tr('复制当前帧链接', 'Copy link to moment')}"><span class="motion-pop-action-main"><span class="motion-pop-icon" data-share-icon>${PLAYER_ICONS.share}</span><span data-share-label data-i18n="shareMoment">${tr('复制当前帧链接', 'Copy link to moment')}</span></span></button>`
+          }
+          <details class="motion-pop-help" data-help-details>
+            <summary><span class="motion-pop-action-main">${PLAYER_ICONS.help}<span data-i18n="helpSummary">${tr('操作与快捷键指南', 'Controls & shortcuts')}</span></span><span class="motion-pop-chevron">${PLAYER_ICONS.chevronDown}</span></summary>
+            <div class="motion-help-body">
+              <div class="motion-help-group motion-help-touch-only">
+                <div class="motion-pop-subtitle" data-i18n="helpTouchTitle">${tr('触屏 3D 手势', 'Touch 3D Gestures')}</div>
+                <dl class="motion-help-list">
+                  <div><dt data-i18n="helpTouch1Dt">${tr('单指拖动', '1-finger drag')}</dt><dd data-i18n="helpTouch1Dd">${tr('360° 旋转视角', 'Orbit 360°')}</dd></div>
+                  <div><dt data-i18n="helpTouch2Dt">${tr('双指捏合 / 拖动', '2-finger pinch / drag')}</dt><dd data-i18n="helpTouch2Dd">${tr('缩放与平移冰场', 'Zoom & pan rink')}</dd></div>
+                </dl>
+              </div>
+              <div class="motion-help-group motion-help-mouse-only">
+                <div class="motion-pop-subtitle" data-i18n="helpCamTitle">${tr('3D 视角操作', '3D Camera Controls')}</div>
+                <dl class="motion-help-list">
+                  <div><dt data-i18n="helpLeftDt">${tr('左键按住拖动', 'Left-click drag')}</dt><dd data-i18n="helpLeftDd">${tr('360° 旋转视角', 'Orbit 360°')}</dd></div>
+                  <div><dt data-i18n="helpRightDt">${tr('右键按住拖动', 'Right-click drag')}</dt><dd data-i18n="helpRightDd">${tr('平移冰场', 'Pan rink')}</dd></div>
+                  <div><dt data-i18n="helpWheelDt">${tr('鼠标滚轮', 'Scroll wheel')}</dt><dd data-i18n="helpWheelDd">${tr('缩放拉近 / 拉远', 'Zoom in / out')}</dd></div>
+                </dl>
+              </div>
+              <div class="motion-help-group motion-help-mouse-only">
+                <div class="motion-pop-subtitle" data-i18n="helpKeyTitle">${tr('键盘快捷键', 'Keyboard Shortcuts')}</div>
+                <dl class="motion-help-list">
+                  <div><dt><kbd>Space</kbd> / <kbd>K</kbd></dt><dd data-i18n="helpPlay">${tr('播放 / 暂停', 'Play / Pause')}</dd></div>
+                  <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd data-i18n="helpStep">${tr('上一帧 / 下一帧', 'Previous / Next frame')}</dd></div>
+                  <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd data-i18n="helpViews">${tr('跟随 / 全场 / 俯视 / 侧视', 'Follow / Rink / Top / Side')}</dd></div>
+                  <div><dt><kbd>R</kbd></dt><dd data-i18n="helpReset">${tr('复位当前视角', 'Reset camera view')}</dd></div>
+                  <div><dt><kbd>F</kbd></dt><dd data-i18n="helpFs">${tr('进入 / 退出全屏', 'Toggle fullscreen')}</dd></div>
+                  <div><dt><kbd>?</kbd></dt><dd data-i18n="helpGuide">${tr('显示 / 隐藏操作说明', 'Toggle this guide')}</dd></div>
+                </dl>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -395,29 +469,16 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
         <div class="motion-bar">
           <div class="motion-bar-left">
             <button class="motion-icon-btn motion-play-btn" type="button" data-action="play" aria-label="${tr('播放', 'Play')}" title="${tr('播放 / 暂停 (Space)', 'Play / Pause (Space)')}" disabled>${PLAYER_ICONS.play}</button>
-            <button class="motion-icon-btn" type="button" data-action="prev" aria-label="${tr('上一帧', 'Previous frame')}" title="${tr('上一帧 (←)', 'Previous frame (←)')}">${PLAYER_ICONS.prev}</button>
-            <button class="motion-icon-btn" type="button" data-action="next" aria-label="${tr('下一帧', 'Next frame')}" title="${tr('下一帧 (→)', 'Next frame (→)')}">${PLAYER_ICONS.next}</button>
-            <span class="motion-time"><output data-time>0:00.00</output> <span class="motion-time-sep">/</span> <span class="motion-duration">${fmtShort(row.duration_seconds)}</span></span>
+            <button class="motion-icon-btn motion-step-btn" type="button" data-action="prev" aria-label="${tr('上一帧', 'Previous frame')}" title="${tr('上一帧 (←)', 'Previous frame (←)')}">${PLAYER_ICONS.prev}</button>
+            <button class="motion-icon-btn motion-step-btn" type="button" data-action="next" aria-label="${tr('下一帧', 'Next frame')}" title="${tr('下一帧 (→)', 'Next frame (→)')}">${PLAYER_ICONS.next}</button>
+            <span class="motion-time"><output data-time>0:00.00</output><span class="motion-time-total"> <span class="motion-time-sep">/</span> <span class="motion-duration">${fmtShort(row.duration_seconds)}</span></span></span>
           </div>
 
           <div class="motion-bar-right">
-            <div class="motion-views" role="group" aria-label="${tr('机位视角', 'Camera view')}">
-              ${views
-                .map(
-                  (v, i) =>
-                    `<button type="button" data-view="${v}" aria-pressed="${v === 'follow'}">${viewLabels[i]}</button>`
-                )
-                .join('')}
-            </div>
-            <button class="motion-text-btn" type="button" data-action="rate" aria-label="${tr('播放倍速', 'Playback speed')}" title="${tr('切换播放倍速', 'Cycle playback speed')}">1×</button>
-            <button class="motion-icon-btn" type="button" data-action="menu" aria-expanded="false" aria-label="${tr('显示图层与动作', 'Display & elements')}" title="${tr('显示图层与动作跳转', 'Display & elements')}">${PLAYER_ICONS.layers}</button>
-            <button class="motion-icon-btn" type="button" data-action="help" aria-expanded="false" aria-label="${tr('操作与快捷键说明', 'Controls & shortcuts')}" title="${tr('操作与快捷键说明 (?)', 'Controls & shortcuts (?)')}">${PLAYER_ICONS.help}</button>
-            ${
-              compact
-                ? ''
-                : `<button class="motion-icon-btn" type="button" data-action="share" aria-label="${tr('复制当前帧链接', 'Copy link to moment')}" title="${tr('复制当前帧链接', 'Copy link to moment')}">${PLAYER_ICONS.share}</button>`
-            }
-            <button class="motion-icon-btn" type="button" data-action="fullscreen" aria-label="${tr('全屏播放', 'Fullscreen')}" title="${tr('全屏 (F)', 'Fullscreen (F)')}">${PLAYER_ICONS.fsEnter}</button>
+            <button class="motion-view-trigger" type="button" data-action="views" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr('机位视角：跟随', 'Camera view: Follow')}" title="${tr('切换机位视角 (1–4)', 'Switch camera view (1–4)')}">${PLAYER_ICONS.camera}<span class="motion-view-label" data-view-label>${viewLabels[0]}</span><span class="motion-view-caret">${PLAYER_ICONS.chevronDown}</span></button>
+            <button class="motion-text-btn motion-rate-btn" type="button" data-action="rate" aria-label="${tr('播放倍速', 'Playback speed')}" title="${tr('切换播放倍速', 'Cycle playback speed')}">1×</button>
+            <button class="motion-icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr('播放与显示设置', 'Playback & display settings')}" title="${tr('设置、图层与操作说明', 'Settings, layers & help')}">${PLAYER_ICONS.settings}</button>
+            <button class="motion-icon-btn motion-fs-btn" type="button" data-action="fullscreen" aria-label="${tr('全屏播放', 'Fullscreen')}" title="${tr('全屏 (F)', 'Fullscreen (F)')}">${PLAYER_ICONS.fsEnter}</button>
           </div>
         </div>
       </div>
@@ -455,22 +516,6 @@ export function renderHome(catalog, lang, root, preloadBytes = 0) {
       <span data-home-caption>${tr('三维人体与双鞋刀空间回放', '3D body and skate spatial replay')}</span>
       <a href="${esc(routeHref('/technical', lang, root))}" data-home-tech-link>${tr('了解技术路线', 'How it works')}</a>
     </div>
-  </section>
-  <section class="wrap home-database">
-    <div class="section-heading">
-      <h2 data-home-list-title>${tr('可用回放', 'Available replays')}</h2>
-      <a class="text-link" href="${esc(routeHref('/database', lang, root))}" data-home-browse-link>${tr('查看数据库', 'Browse database')}</a>
-    </div>
-    ${catalog
-      .map(
-        r => `<a class="home-record" data-record-id="${esc(r.id)}" href="${esc(routeHref(`/program/${r.id}`, lang, root))}">
-          <div class="record-art"><img src="${esc(assetHref(r.poster, root))}" alt="" loading="lazy" decoding="async"></div>
-          <div class="home-record-copy"><small>${esc(r.event_name)}</small><h3>${esc(r.title[lang])}</h3><p>${tr('人体 · 骨架 · 鞋刀', 'Body · Skeleton · Skates')}</p></div>
-          <div class="record-stat"><span>${tr('时长', 'Duration')}</span><strong>${fmtTime(r.duration_seconds)}</strong></div>
-          <span class="record-open">${tr('打开回放', 'Open replay')}</span>
-        </a>`
-      )
-      .join('')}
   </section>`;
 }
 
@@ -482,29 +527,44 @@ export function renderDatabaseRecords(rows, lang, root) {
   return rows
     .map(
       row => `<article class="motion-record">
-        <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.poster, root))}" alt="${esc(row.title[lang])}" loading="lazy" decoding="async"></a>
+        <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
         <div>
-          <small>${esc(row.event_name)} · ${esc(row.country)}</small>
-          <h2><a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${esc(row.title[lang])}</a></h2>
-          <p>${esc(row.category[lang])} · ${fmtTime(row.duration_seconds)}</p>
+          <small>${esc(formatEventSegment(row, lang))}</small>
+          <h2><a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${esc(formatAthleteLabel(row, lang))}</a></h2>
+          <p>${tr('时长', 'Duration')} ${fmtTime(row.duration_seconds)}</p>
         </div>
         <div class="motion-record-actions">
           <button class="button secondary" type="button" data-preview="${esc(row.id)}">${tr('在此回放', 'Preview here')}</button>
-          <a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${tr('节目详情', 'Programme details')}</a>
         </div>
       </article>`
     )
     .join('');
 }
 
-export function renderDatabasePage(catalog, lang, root, state = { q: '', type: 'all' }) {
+export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 'all' }) {
   const tr = makeTr(lang);
   const q = (state.q || '').trim().toLowerCase();
-  const type = state.type || 'all';
+  const events = catalogEvents(catalog);
+  const activeEvent = state.event && events.includes(state.event) ? state.event : 'all';
   const rows = catalog.filter(row => {
-    const terms = [row.id, row.athlete_name, row.event_name, ...Object.values(row.title), ...row.tags];
-    return (type === 'all' || type === row.data_kind) && terms.join(' ').toLowerCase().includes(q);
+    const terms = [
+      row.id,
+      row.athlete_name,
+      row.athlete?.zh,
+      row.athlete?.en,
+      row.country,
+      row.event_name,
+      row.segment?.zh,
+      row.segment?.en,
+      ...Object.values(row.title || {}),
+      ...(row.tags || []),
+    ];
+    return (activeEvent === 'all' || activeEvent === row.event_name) && terms.join(' ').toLowerCase().includes(q);
   });
+  const filterItems =
+    events.length > 1
+      ? [['all', tr('全部赛事', 'All events')], ...events.map(ev => [ev, ev])]
+      : events.map(ev => [ev, ev]);
   return `<div class="wrap database-page">
     <div class="page-heading">
       <div><h1>${tr('比赛数据库', 'Competition database')}</h1></div>
@@ -512,16 +572,13 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', type: '
     </div>
     <div class="database-layout">
       <aside class="database-sidebar">
-        <h2>${tr('数据类型', 'Data type')}</h2>
+        <h2>${tr('赛事', 'Events')}</h2>
         <div class="filter-buttons">
-          ${[
-            ['all', tr('全部记录', 'All records')],
-            ['reconstruction', tr('比赛重建', 'Reconstructions')],
-          ]
-            .map(([filterType, label]) => {
-              const active = filterType === type;
-              const count = catalog.filter(r => filterType === 'all' || r.data_kind === filterType).length;
-              return `<button type="button" data-filter="${filterType}"${active ? ' class="active"' : ''} aria-pressed="${active}"><span>${label}</span><b>${count}</b></button>`;
+          ${filterItems
+            .map(([filterVal, label]) => {
+              const active = events.length <= 1 ? true : filterVal === activeEvent;
+              const count = catalog.filter(r => filterVal === 'all' || r.event_name === filterVal).length;
+              return `<button type="button" data-filter="${esc(filterVal)}"${active ? ' class="active"' : ''} aria-pressed="${active}"><span>${esc(label)}</span><b>${count}</b></button>`;
             })
             .join('')}
         </div>
@@ -544,8 +601,8 @@ export function renderProgramPage(row, lang, root, { version = null, preloadByte
   const shownVersion = version || row.version;
   return `<article class="wrap replay-page" data-program-article="${esc(row.id)}">
     <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}" data-crumb-db>${tr('比赛数据库', 'Database')}</a><span>/</span><span>${esc(row.event_name)}</span></div>
-    <h1 data-program-title>${esc(row.title[lang])}</h1>
-    <p class="motion-subtitle" data-program-subtitle>${esc(row.event_name)} · ${esc(row.category[lang])} · ${fmtTime(row.duration_seconds)}</p>
+    <h1 data-program-title>${esc(formatAthleteLabel(row, lang))}</h1>
+    <p class="motion-subtitle" data-program-subtitle>${esc(formatEventSegment(row, lang))} · ${fmtTime(row.duration_seconds)}</p>
     ${renderPlayerMarkup(row, lang, { compact: false, root, preloadBytes, downloads })}
     <section class="motion-note">
       <details class="motion-note-drawer">

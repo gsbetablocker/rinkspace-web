@@ -5,10 +5,12 @@ import {
   esc,
   fmtMB,
   fmtShort as formatShort,
+  formatAthleteLabel,
+  formatEventSegment,
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261204p5';
+} from './site-ui.js?v=20261205p2';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -118,13 +120,18 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   const heroOverlay = find('[data-hero-overlay]');
   const heroPlay = find('[data-action="hero-play"]');
   const guideCard = find('[data-guide]');
+  const viewsBtn = find('[data-action="views"]');
+  const viewLabel = find('[data-view-label]');
+  const viewPopover = find('[data-view-popover]');
+  const resetViewBtn = find('[data-action="reset-view"]');
   const rateBtn = find('[data-action="rate"]');
   const menuBtn = find('[data-action="menu"]');
-  const helpBtn = find('[data-action="help"]');
   const fsBtn = find('[data-action="fullscreen"]');
   const shareBtn = find('[data-action="share"]');
+  const shareIcon = find('[data-share-icon]');
+  const shareLabel = find('[data-share-label]');
   const popover = find('[data-popover]');
-  const helpPopover = find('[data-help-popover]');
+  const helpDetails = find('[data-help-details]');
   const bar = find('[data-timebar]');
   const fill = find('[data-fill]');
   const thumb = find('[data-thumb]');
@@ -144,7 +151,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   const version = params.get('v') || row.version;
 
   let scene, manifest, base, analysis, analysisRequest, raf = 0, anchor = 0, startFrame = 0;
-  let hideTimer = 0, pseudoFs = false, heroDismissed = false, guideDismissed = false;
+  let hideTimer = 0, shareTimer = 0, pseudoFs = false, heroDismissed = false, guideDismissed = false;
+  let shareCopied = false, touchScrubbing = false, prevBodyOverflow = '', prevDocOverflow = '';
   let loaderState = { mode: 'loading', stage: 'engine', pct: 0, loaded: 0, total: preload?.totalBytes || 0 };
 
   const initLayers = {
@@ -221,6 +229,11 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   }
 
   function syncFullscreenUI() {
+    if ((document.fullscreenElement === el || document.webkitFullscreenElement === el) && pseudoFs) {
+      pseudoFs = false;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevDocOverflow;
+    }
     const fs = isFullscreen();
     el.classList.toggle('motion-fullscreen', fs);
     fsBtn.innerHTML = fs ? ICONS.fsExit : ICONS.fsEnter;
@@ -241,23 +254,53 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     }
     if (pseudoFs) {
       pseudoFs = false;
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevDocOverflow;
       syncFullscreenUI();
       return;
     }
-    try {
-      if (el.requestFullscreen) await el.requestFullscreen();
-      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-      else throw new Error('Fullscreen API unavailable');
-    } catch {
+    const enterPseudoFs = () => {
+      if (pseudoFs || document.fullscreenElement === el || document.webkitFullscreenElement === el) return;
+      prevBodyOverflow = document.body.style.overflow;
+      prevDocOverflow = document.documentElement.style.overflow;
       pseudoFs = true;
       document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
       syncFullscreenUI();
+    };
+    try {
+      const nativeAllowed =
+        document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+      if (nativeAllowed && el.requestFullscreen) {
+        let timer = 0;
+        try {
+          await Promise.race([
+            el.requestFullscreen(),
+            new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error('Fullscreen timeout')), 250);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
+        if (document.fullscreenElement !== el && document.webkitFullscreenElement !== el) {
+          enterPseudoFs();
+        }
+      } else if (nativeAllowed && el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+        setTimeout(() => {
+          if (!signal.aborted && !isFullscreen()) enterPseudoFs();
+        }, 120);
+      } else {
+        enterPseudoFs();
+      }
+    } catch {
+      enterPseudoFs();
     }
   }
 
   function anyPopoverOpen() {
-    return !popover.hidden || !helpPopover.hidden;
+    return !popover.hidden || !viewPopover.hidden;
   }
 
   function wakeChrome() {
@@ -387,10 +430,29 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     draw(false);
   }
 
+  const viewLabelFor = v => {
+    const map = {
+      follow: tr('跟随', 'Follow'),
+      full: tr('全场', 'Rink'),
+      top: tr('俯视', 'Top'),
+      side: tr('侧视', 'Side'),
+    };
+    return map[v] || map.follow;
+  };
+
+  function syncViewUI() {
+    const currentLabel = viewLabelFor(state.view);
+    all('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+    if (viewLabel) viewLabel.textContent = currentLabel;
+    if (viewsBtn) {
+      viewsBtn.setAttribute('aria-label', tr(`机位视角：${currentLabel}`, `Camera view: ${currentLabel}`));
+    }
+  }
+
   function selectView(v, animate = true) {
     state.view = v;
     scene?.setView(v, animate);
-    all('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+    syncViewUI();
   }
 
   function setRate(r) {
@@ -398,6 +460,18 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     anchor = performance.now();
     state.rate = r;
     rateBtn.textContent = r + '×';
+    all('[data-rate]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === r)));
+  }
+
+  function syncShareButton() {
+    if (!shareBtn) return;
+    if (shareIcon) shareIcon.innerHTML = shareCopied ? ICONS.check : ICONS.share;
+    if (shareLabel) {
+      shareLabel.textContent = shareCopied
+        ? tr('已复制当前帧链接', 'Moment link copied')
+        : tr('复制当前帧链接', 'Copy link to moment');
+    }
+    shareBtn.setAttribute('aria-label', tr('复制当前帧链接', 'Copy link to moment'));
   }
 
   function refreshLayerControls() {
@@ -414,20 +488,34 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     popover.hidden = !open;
     menuBtn.setAttribute('aria-expanded', String(open));
     if (open) {
-      helpPopover.hidden = true;
-      helpBtn.setAttribute('aria-expanded', 'false');
+      viewPopover.hidden = true;
+      viewsBtn.setAttribute('aria-expanded', 'false');
     }
     wakeChrome();
   }
 
-  function setHelpOpen(open) {
-    helpPopover.hidden = !open;
-    helpBtn.setAttribute('aria-expanded', String(open));
+  function setViewPopoverOpen(open) {
+    viewPopover.hidden = !open;
+    viewsBtn.setAttribute('aria-expanded', String(open));
     if (open) {
       popover.hidden = true;
       menuBtn.setAttribute('aria-expanded', 'false');
     }
     wakeChrome();
+  }
+
+  function toggleHelpGuide() {
+    const alreadyShowing = !popover.hidden && Boolean(helpDetails?.open);
+    if (alreadyShowing) {
+      if (helpDetails) helpDetails.open = false;
+      setPopoverOpen(false);
+      return;
+    }
+    setPopoverOpen(true);
+    if (helpDetails) {
+      helpDetails.open = true;
+      requestAnimationFrame(() => helpDetails.scrollIntoView({ block: 'nearest' }));
+    }
   }
 
   function populateElementsUI() {
@@ -536,8 +624,10 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     );
     if (speedHud) speedHud.title = tr('人体模型质心水平滑速', 'Model COM horizontal speed');
 
+    const titleSpan = find('[data-title-pill] span');
+    if (titleSpan) titleSpan.textContent = formatEventSegment(row, lang);
     const titleStrong = find('[data-title-pill] strong');
-    if (titleStrong) titleStrong.textContent = row.title[lang];
+    if (titleStrong) titleStrong.textContent = formatAthleteLabel(row, lang);
     const open = find('[data-open]');
     if (open) {
       open.href = scene ? momentHref() : routeHref(`/program/${row.id}`, lang, root);
@@ -560,6 +650,9 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       gTouchOrbit: tr('旋转视角', 'Orbit'),
       gTouch2: tr('双指捏合 / 拖动', '2-finger pinch'),
       gTouchZoom: tr('缩放与平移', 'Zoom & pan'),
+      popViews: tr('机位视角', 'Camera view'),
+      resetView: tr('复位当前视角', 'Reset camera view'),
+      popRate: tr('播放倍速', 'Playback speed'),
       popDisplay: tr('显示图层', 'Display'),
       layerBody: tr('人体', 'Skater'),
       layerShoes: tr('冰鞋', 'Skates'),
@@ -570,6 +663,13 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       trailRecent: tr('尾迹', 'Trail'),
       trailOff: tr('关闭', 'Off'),
       popElements: tr('跳转技术动作', 'Jump to element'),
+      shareMoment: tr('复制当前帧链接', 'Copy link to moment'),
+      helpSummary: tr('操作与快捷键指南', 'Controls & shortcuts'),
+      helpTouchTitle: tr('触屏 3D 手势', 'Touch 3D Gestures'),
+      helpTouch1Dt: tr('单指拖动', '1-finger drag'),
+      helpTouch1Dd: tr('360° 旋转视角', 'Orbit 360°'),
+      helpTouch2Dt: tr('双指捏合 / 拖动', '2-finger pinch / drag'),
+      helpTouch2Dd: tr('缩放与平移冰场', 'Zoom & pan rink'),
       helpCamTitle: tr('3D 视角操作', '3D Camera Controls'),
       helpLeftDt: tr('左键按住拖动', 'Left-click drag'),
       helpLeftDd: tr('360° 旋转视角', 'Orbit 360°'),
@@ -591,13 +691,17 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       if (key in i18nMap) node.textContent = i18nMap[key];
     });
 
-    const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
-    all('[data-view]').forEach((b, i) => {
-      if (viewLabels[i]) b.textContent = viewLabels[i];
+    all('[data-view]').forEach(b => {
+      const txt = b.querySelector('[data-view-text]');
+      if (txt) txt.textContent = viewLabelFor(b.dataset.view);
     });
-    find('.motion-views')?.setAttribute('aria-label', tr('机位视角', 'Camera view'));
-    popover?.setAttribute('aria-label', tr('显示图层与动作', 'Display & elements'));
-    helpPopover?.setAttribute('aria-label', tr('视角与快捷键指南', 'Controls & shortcuts'));
+    syncViewUI();
+    syncShareButton();
+    viewPopover?.setAttribute('aria-label', tr('机位视角', 'Camera view'));
+    find('.motion-view-grid')?.setAttribute('aria-label', tr('机位视角', 'Camera view'));
+    find('.motion-seg-4')?.setAttribute('aria-label', tr('播放倍速', 'Playback speed'));
+    find('.motion-seg:not(.motion-seg-4)')?.setAttribute('aria-label', tr('轨迹模式', 'Path mode'));
+    popover?.setAttribute('aria-label', tr('播放与显示设置', 'Playback & display settings'));
     bar.setAttribute('aria-label', tr('节目进度', 'Programme timeline'));
     heroPlay.setAttribute('aria-label', tr('播放回放', 'Play replay'));
     playBtn.title = tr('播放 / 暂停 (Space)', 'Play / Pause (Space)');
@@ -607,16 +711,11 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     prevBtn.title = tr('上一帧 (←)', 'Previous frame (←)');
     nextBtn.setAttribute('aria-label', tr('下一帧', 'Next frame'));
     nextBtn.title = tr('下一帧 (→)', 'Next frame (→)');
+    viewsBtn.title = tr('切换机位视角 (1–4)', 'Switch camera view (1–4)');
     rateBtn.setAttribute('aria-label', tr('播放倍速', 'Playback speed'));
     rateBtn.title = tr('切换播放倍速', 'Cycle playback speed');
-    menuBtn.setAttribute('aria-label', tr('显示图层与动作', 'Display & elements'));
-    menuBtn.title = tr('显示图层与动作跳转', 'Display & elements');
-    helpBtn.setAttribute('aria-label', tr('操作与快捷键说明', 'Controls & shortcuts'));
-    helpBtn.title = tr('操作与快捷键说明 (?)', 'Controls & shortcuts (?)');
-    if (shareBtn) {
-      shareBtn.setAttribute('aria-label', tr('复制当前帧链接', 'Copy link to moment'));
-      shareBtn.title = tr('复制当前帧链接', 'Copy link to moment');
-    }
+    menuBtn.setAttribute('aria-label', tr('播放与显示设置', 'Playback & display settings'));
+    menuBtn.title = tr('设置、图层与操作说明', 'Settings, layers & help');
 
     syncPlayButtons();
     syncFullscreenUI();
@@ -628,26 +727,75 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     }
   }
 
+  function showScrubTipAt(ratio) {
+    if (!manifest) return;
+    const clamped = Math.min(1, Math.max(0, ratio));
+    const hoveredFrame = Math.round(clamped * (manifest.clock.frames - 1));
+    const elHit = findElementAt(hoveredFrame);
+    scrubTip.textContent = elHit
+      ? `${formatShort(hoveredFrame / manifest.clock.fps)} · ${elHit.label}`
+      : format(hoveredFrame / manifest.clock.fps);
+    scrubTip.style.left = Math.min(90, Math.max(10, clamped * 100)) + '%';
+    scrubTip.hidden = false;
+  }
+
+  function endTouchScrub() {
+    if (!touchScrubbing) return;
+    touchScrubbing = false;
+    scrubTip.hidden = true;
+  }
+
   playBtn.onclick = () => (state.playing ? pause() : play());
   heroPlay.onclick = () => play();
   find('[data-action="prev"]').onclick = () => seek(state.frame - 1);
   find('[data-action="next"]').onclick = () => seek(state.frame + 1);
-  bar.oninput = () => seek(bar.value);
+  bar.oninput = () => {
+    seek(bar.value);
+    if (touchScrubbing && manifest) {
+      showScrubTipAt(state.frame / Math.max(1, manifest.clock.frames - 1));
+    }
+  };
+  bar.addEventListener(
+    'pointerdown',
+    e => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        touchScrubbing = true;
+        if (manifest) showScrubTipAt(state.frame / Math.max(1, manifest.clock.frames - 1));
+      }
+    },
+    { signal }
+  );
+  bar.addEventListener('change', endTouchScrub, { signal });
+  window.addEventListener('pointerup', endTouchScrub, { signal });
+  window.addEventListener('pointercancel', endTouchScrub, { signal });
+
+  viewsBtn.onclick = e => {
+    e.stopPropagation();
+    setViewPopoverOpen(viewPopover.hidden);
+  };
+  if (resetViewBtn) {
+    resetViewBtn.onclick = () => {
+      scene?.resetView();
+      setViewPopoverOpen(false);
+    };
+  }
   rateBtn.onclick = () => {
     const next = rates[(rates.indexOf(state.rate) + 1) % rates.length];
     setRate(next);
   };
+  all('[data-rate]').forEach(b => {
+    b.onclick = () => setRate(Number(b.dataset.rate));
+  });
   menuBtn.onclick = e => {
     e.stopPropagation();
     setPopoverOpen(popover.hidden);
   };
-  helpBtn.onclick = e => {
-    e.stopPropagation();
-    setHelpOpen(helpPopover.hidden);
-  };
   fsBtn.onclick = () => toggleFullscreen();
   all('[data-view]').forEach(b => {
-    b.onclick = () => selectView(b.dataset.view, true);
+    b.onclick = () => {
+      selectView(b.dataset.view, true);
+      setViewPopoverOpen(false);
+    };
   });
   all('[data-layer]').forEach(b => {
     b.onchange = () => {
@@ -666,21 +814,15 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   scrub.addEventListener(
     'pointermove',
     e => {
-      if (!manifest) return;
+      if (!manifest || e.pointerType === 'touch') return;
       const rect = scrub.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
-      const hoveredFrame = Math.round(ratio * (manifest.clock.frames - 1));
-      const elHit = findElementAt(hoveredFrame);
-      scrubTip.textContent = elHit
-        ? `${formatShort(hoveredFrame / manifest.clock.fps)} · ${elHit.label}`
-        : format(hoveredFrame / manifest.clock.fps);
-      scrubTip.style.left = Math.min(92, Math.max(8, ratio * 100)) + '%';
-      scrubTip.hidden = false;
+      const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
+      showScrubTipAt(ratio);
     },
     { signal }
   );
   scrub.addEventListener('pointerleave', () => {
-    scrubTip.hidden = true;
+    if (!touchScrubbing) scrubTip.hidden = true;
   }, { signal });
 
   stage.addEventListener('pointermove', wakeChrome, { signal });
@@ -691,8 +833,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       if (!popover.hidden && !popover.contains(e.target) && !menuBtn.contains(e.target)) {
         setPopoverOpen(false);
       }
-      if (!helpPopover.hidden && !helpPopover.contains(e.target) && !helpBtn.contains(e.target)) {
-        setHelpOpen(false);
+      if (!viewPopover.hidden && !viewPopover.contains(e.target) && !viewsBtn.contains(e.target)) {
+        setViewPopoverOpen(false);
       }
       if (e.target === canvas) {
         dismissGuide();
@@ -708,9 +850,12 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       const url = moment().href;
       try {
         await navigator.clipboard.writeText(url);
-        shareBtn.innerHTML = ICONS.check;
-        setTimeout(() => {
-          shareBtn.innerHTML = ICONS.share;
+        shareCopied = true;
+        syncShareButton();
+        clearTimeout(shareTimer);
+        shareTimer = setTimeout(() => {
+          shareCopied = false;
+          syncShareButton();
         }, 1600);
       } catch {
         const input = document.createElement('input');
@@ -718,6 +863,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
         input.value = url;
         input.setAttribute('aria-label', tr('当前帧链接', 'Current frame link'));
         find('[data-share]').replaceChildren(input);
+        setPopoverOpen(false);
         input.select();
       }
     };
@@ -726,7 +872,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   el.addEventListener(
     'keydown',
     e => {
-      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) && e.target !== bar) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'].includes(e.target.tagName) && e.target !== bar) return;
       if (e.code === 'Space' || e.key === 'k' || e.key === 'K') {
         e.preventDefault();
         state.playing ? pause() : play();
@@ -744,13 +890,13 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
         scene?.resetView();
       } else if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
         e.preventDefault();
-        setHelpOpen(helpPopover.hidden);
+        toggleHelpGuide();
       } else if (['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
         selectView(views[Number(e.key) - 1], true);
       } else if (e.key === 'Escape') {
         if (!popover.hidden) setPopoverOpen(false);
-        else if (!helpPopover.hidden) setHelpOpen(false);
+        else if (!viewPopover.hidden) setViewPopoverOpen(false);
         else if (pseudoFs) toggleFullscreen();
       }
     },
@@ -900,7 +1046,11 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     setLocale: applyLocale,
     dispose() {
       clearTimeout(hideTimer);
-      if (pseudoFs) document.body.style.overflow = '';
+      clearTimeout(shareTimer);
+      if (pseudoFs) {
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overflow = prevDocOverflow;
+      }
       controller.abort();
       pause();
       scene?.dispose();
