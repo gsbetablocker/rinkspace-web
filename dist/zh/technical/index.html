@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261205p2">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261206p2">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -74,7 +74,7 @@
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>全帧校验与浏览器渲染</h3>
-            <p>将验证后的关节运动、原生鞋刀几何与质心轨迹打包为轻量化静态 glTF 资产，经全帧自动回读校验后，在浏览器端驱动原创光滑人偶与纹理冰场实时呈现。</p>
+            <p>将验证后的关节运动、原生鞋刀几何与质心轨迹打包为轻量化静态 glTF 资产，经全帧自动回读校验后，在浏览器端驱动适配 Anny（Apache-2.0）的人体素模与纹理冰场实时呈现。</p>
           </article>
         </div>
       </section>
@@ -123,7 +123,7 @@
               </tr>
               <tr>
                 <td><strong>三维滑手与双鞋刀</strong></td>
-                <td>原生三维关节旋转驱动原创光滑蒙皮人偶，搭配项目自建的刚性鞋靴与高光钢刃几何，按独立世界位姿同步播放。</td>
+                <td>原生三维关节旋转与双四元数蒙皮（DQS）驱动经 22 关节重映射与足部裁剪的 NAVER Anny（Apache-2.0，基于 MakeHuman CC0 1.0 拓扑）解剖素模，搭配项目自建的刚性鞋靴与高光钢刃几何按独立世界位姿同步播放。</td>
               </tr>
               <tr>
                 <td><strong>动作时间轴与坐标下载</strong></td>
@@ -131,7 +131,7 @@
               </tr>
               <tr>
                 <td><strong>单机位边界与资产合规</strong></td>
-                <td>单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界，各版本的具体核验附注随节目页公开。本站不托管原片视频，也不分发受限的第三方人体模板；完整条款见 GitHub 许可声明。</td>
+                <td>单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界，各版本的具体核验附注随节目页公开。本站不托管原片视频，也不分发仅限非商业用途的第三方人体模板（如 SMPL / SMPL-X）。三维人体素模改编自 NAVER Anny（<a class="inline-link" href="../../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑），浏览器端集成 Three.js（<a class="inline-link" href="../../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>），详见 <a class="inline-link" href="../../zh/about/#licensing">开源许可说明</a> 与 GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>。</td>
               </tr>
             </tbody>
           </table>
@@ -182,10 +182,11 @@
     <div class="footer-links">
       <a href="../../zh/technical/">技术与数据说明</a>
       <a href="../../zh/about/">关于研究室</a>
+      <a href="../../zh/about/#licensing">开源许可</a>
       <span>© 2026</span>
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261205p2"></script>
+  <script type="module" src="../../assets/nav.js?v=20261206p2"></script>
 </body>
 </html>

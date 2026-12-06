@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="RinkScience Lab 是专注花样滑冰空间运动分析的独立研究项目，以计算机视觉与三维几何重建让冰上路线与滑行力学变得可自由探索。">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261205p2">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261206p2">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -87,10 +87,10 @@
           <p>在底层，我们用自研 C++17 / CUDA / cuDSS 求解器严格对齐原片整数时间戳与物理相机几何，并在每个节目页开放逐帧三维坐标和核验版本，确保数据经得起复查。在前台，我们把这些结果打磨成打开即播、随手可转、支持全屏与真冰面质感的网页播放器——不必先学摄影测量术语，任何人都可以直接感受到冰上运动的力学美感。</p>
         </article>
 
-        <article>
+        <article id="licensing">
           <span class="section-number">03 / 许可与资产边界</span>
           <h2>透明的来源与分项许可</h2>
-          <p>本站仅分发由研究管线派生的运动数据、冰场几何、自建鞋靴与原创简化人偶，不托管比赛原片视频，也不分发受限的第三方人体模板。完整的项目许可及第三方开源组件归属，请参阅 GitHub 上的 <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>，前端渲染引擎 Three.js 许可见本站 <a class="inline-link" href="../../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">three-LICENSE.txt</a>。</p>
+          <p>本站仅分发由研究管线派生的运动数据、冰场几何与自建刚性鞋靴/冰刀，不托管比赛原片视频或仅限非商业用途的人体模板。三维人体素模基于 <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER LABS Anny ↗</a>（<a class="inline-link" href="../../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>，底层拓扑源自 <a class="inline-link" href="https://static.makehumancommunity.org/" target="_blank" rel="noreferrer">MakeHuman / MPFB2 ↗</a> CC0 1.0），经 22 关节重映射与足部裁剪适配；前端渲染集成 <a class="inline-link" href="https://threejs.org/" target="_blank" rel="noreferrer">Three.js ↗</a>（<a class="inline-link" href="../../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>）。完整项目条款见 GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>。</p>
         </article>
       </section>
 
@@ -111,10 +111,11 @@
     <div class="footer-links">
       <a href="../../zh/technical/">技术与数据说明</a>
       <a href="../../zh/about/">关于研究室</a>
+      <a href="../../zh/about/#licensing">开源许可</a>
       <span>© 2026</span>
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261205p2"></script>
+  <script type="module" src="../../assets/nav.js?v=20261206p2"></script>
 </body>
 </html>

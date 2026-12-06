@@ -10,7 +10,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261205p2';
+} from './site-ui.js?v=20261206p2';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -562,6 +562,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     if (!analysis || !manifest) return;
     const box = find('[data-analysis]');
     const defaultIdx = selectedIndex ?? manifest.analysis.points.indexOf('model_com');
+    const annyLicUrl = new URL('assets/anny-LICENSE.txt', siteBase).href;
+    const threeLicUrl = new URL('assets/three-LICENSE.txt', siteBase).href;
     box.innerHTML = `<div class="motion-research-grid">
       <label>${tr('采样点坐标', 'Point coordinates')} <select data-point>${manifest.analysis.points
         .map((p, idx) => `<option value="${idx}" ${idx === defaultIdx ? 'selected' : ''}>${esc(p)}</option>`)
@@ -578,7 +580,11 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       [tr('逐帧坐标 BIN', 'Analysis BIN'), new URL(manifest.analysis.path, base)],
     ]
       .map(([name, url]) => `<a href="${esc(url.href)}" download>${name}</a>`)
-      .join('')}</div>`;
+      .join('')}</div>
+    <p class="motion-research-note motion-research-licenses">${tr(
+      `模型与渲染归属：三维人体素模改编自 <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER Anny ↗</a>（<a class="inline-link" href="${esc(annyLicUrl)}" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑）· 前端渲染 Three.js（<a class="inline-link" href="${esc(threeLicUrl)}" target="_blank" rel="noreferrer">MIT</a>）`,
+      `Model & viewer notices: 3D human mesh adapts <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER Anny ↗</a> (<a class="inline-link" href="${esc(annyLicUrl)}" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) · Renderer Three.js (<a class="inline-link" href="${esc(threeLicUrl)}" target="_blank" rel="noreferrer">MIT</a>)`
+    )}</p>`;
     find('[data-point]').onchange = readFrame;
     readFrame();
   }

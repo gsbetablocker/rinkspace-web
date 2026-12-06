@@ -4,8 +4,8 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261205p2';
-export const PLAYER_BUNDLE_VERSION = '20261204p5';
+export const ASSET_VERSION = '20261206p2';
+export const PLAYER_BUNDLE_VERSION = '20261206p2';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
 export const esc = value =>
@@ -270,6 +270,7 @@ export function renderFooter(lang, root) {
     <div class="footer-links">
       <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术与数据说明', 'Technical & data notes')}</a>
       <a href="${esc(routeHref('/about', lang, root))}">${tr('关于研究室', 'About the lab')}</a>
+      <a href="${esc(routeHref('/about', lang, root))}#licensing">${tr('开源许可', 'Open-source notices')}</a>
       <span>© 2026</span>
     </div>
   </div>`;
@@ -304,7 +305,10 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <a href="${esc(assetHref(downloads.manifest, root))}" download>${tr('清单 JSON', 'Manifest JSON')}</a>
           <a href="${esc(assetHref(downloads.replay, root))}" download>${tr('三维回放 GLB', 'Replay GLB')}</a>
           <a href="${esc(assetHref(downloads.analysis, root))}" download>${tr('逐帧坐标 BIN', 'Analysis BIN')}</a>
-        </div></noscript>`
+        </div><p class="motion-research-note motion-research-licenses">${tr(
+          `模型与渲染归属：三维人体素模改编自 NAVER Anny（<a class="inline-link" href="${esc(assetHref('assets/anny-LICENSE.txt', root))}" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑）· 前端渲染 Three.js（<a class="inline-link" href="${esc(assetHref('assets/three-LICENSE.txt', root))}" target="_blank" rel="noreferrer">MIT</a>）`,
+          `Model & viewer notices: 3D human mesh adapts NAVER Anny (<a class="inline-link" href="${esc(assetHref('assets/anny-LICENSE.txt', root))}" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) · Renderer Three.js (<a class="inline-link" href="${esc(assetHref('assets/three-LICENSE.txt', root))}" target="_blank" rel="noreferrer">MIT</a>)`
+        )}</p></noscript>`
       : '';
 
   return `<section class="motion-player${compact ? ' motion-compact' : ''}" data-programme-id="${esc(row.id)}" tabindex="0" aria-label="${tr('三维空间回放播放器', '3D spatial replay player')}">

@@ -1108,6 +1108,13 @@
   margin: 0.65rem 0;
 }
 
+.motion-research-licenses {
+  margin: 0.72rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: #61788a;
+}
+
 .motion-downloads {
   display: flex;
   flex-wrap: wrap;

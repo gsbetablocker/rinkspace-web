@@ -2,13 +2,15 @@
 import argparse
 import hashlib
 import json
+import struct
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.spatial.transform import Rotation
 
-from replay_glb import Glb, material, smooth_normals
+from anny_body import build_anny_body, build_competition_boot
+from replay_glb import Glb, material
 
 
 SITE = Path(__file__).resolve().parents[1] / "dist"
@@ -495,28 +497,23 @@ def _compact_submesh(verts, faces):
     return verts[uniq].astype("<f4"), inv.reshape(-1, 3).astype(np.int32)
 
 
-def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r):
-    # Materials:
-    # 0: Deep sapphire-ice skating dress bodice (satin)
-    # 1: Subtle deeper navy skating skirt
-    # 2: Warm studio porcelain (head, neck, arms, legs)
-    # 3: Sculpted slate-espresso hair chignon
-    # 4: Pearl-white figure skating boot upper
-    # 5: Dark walnut-slate outsole & heel block
-    # 6: Polished chrome steel blade & stanchions
-    g.doc["materials"] = [
-        material((0.075, 0.21, 0.37), roughness=0.40, metallic=0.06, double_sided=False),
-        material((0.06, 0.175, 0.32), roughness=0.44, metallic=0.04, double_sided=True),
-        material((0.80, 0.66, 0.58), roughness=0.50, metallic=0.01, double_sided=False),
-        material((0.11, 0.13, 0.17), roughness=0.46, metallic=0.05, double_sided=True),
-        material((0.90, 0.92, 0.95), roughness=0.38, metallic=0.02, double_sided=True),
-        material((0.13, 0.15, 0.19), roughness=0.55, metallic=0.04, double_sided=True),
-        material((0.76, 0.82, 0.88), roughness=0.20, metallic=0.88, double_sided=True),
+def _skater_materials():
+    # Style 1: Olympic / sports-science studio ceramic-titanium anatomical model
+    # 0: Matte satin pearl-titanium anatomical body (Anny Apache-2.0)
+    # 1: Crisp pearl-silver competition skate boot upper
+    # 2: Dark slate contoured outsole & stacked heel block
+    # 3: Mirror-polished chrome steel blade & stanchions
+    return [
+        material((0.56, 0.61, 0.67), roughness=0.42, metallic=0.14, double_sided=False),
+        material((0.86, 0.89, 0.93), roughness=0.34, metallic=0.06, double_sided=False),
+        material((0.12, 0.14, 0.18), roughness=0.48, metallic=0.06, double_sided=False),
+        material((0.82, 0.87, 0.93), roughness=0.10, metallic=0.95, double_sided=True),
     ]
 
-    bind = np.zeros((len(JOINTS), 3), dtype=np.float64)
-    for j in range(1, len(JOINTS)):
-        bind[j] = bind[PARENTS[j]] + offsets[j]
+
+def _add_skater_meshes(g, nodes, bind, shoe_nodes):
+    g.doc["materials"] = _skater_materials()
+
     inverse = np.repeat(np.eye(4)[None], len(JOINTS), axis=0)
     inverse[:, :3, 3] = -bind
     g.doc["skins"] = [dict(
@@ -524,49 +521,46 @@ def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r
         inverseBindMatrices=g.array(inverse.transpose(0, 2, 1).reshape(len(JOINTS), 16)),
     )]
 
-    def add_skinned(name, data, mat_idx):
-        verts, faces, j_idx, w_val = data
-        m = g.indexed_mesh(verts, faces, mat_idx, joints=j_idx, weights=w_val)
-        g.node(name, mesh=m, skin=0)
+    body = build_anny_body(bind)
+    m_body = g.indexed_mesh(
+        body["verts"], body["faces"], 0,
+        normals=body["normals"], joints=body["joints"], weights=body["weights"],
+    )
+    g.node("body_anatomical", mesh=m_body, skin=0)
 
-    # All body parts are original procedural sculptures bound to the 22 solved joints.
-    add_skinned("body_bodice", _build_torso(bind), 0)
-    add_skinned("body_skirt", _build_skirt(bind), 1)
-    add_skinned("body_head_neck", _build_neck_head(bind), 2)
-    add_skinned("body_hair", _build_hair_chignon(bind), 3)
-    add_skinned("body_leg_left", _build_leg(bind, "left"), 2)
-    add_skinned("body_leg_right", _build_leg(bind, "right"), 2)
-    add_skinned("body_arm_left", _build_arm(bind, "left"), 2)
-    add_skinned("body_arm_right", _build_arm(bind, "right"), 2)
+    boot_up, boot_so = build_competition_boot()
+    for foot, node in enumerate(shoe_nodes):
+        g.node("boot_upper_" + str(foot), node, mesh=g.indexed_mesh(boot_up["verts"], boot_up["faces"], 1, normals=boot_up["normals"]))
+        g.node("boot_sole_" + str(foot), node, mesh=g.indexed_mesh(boot_so["verts"], boot_so["faces"], 2, normals=boot_so["normals"]))
 
-    has_native_skates = all(k in z.files for k in (
-        "skate_lower_world_mid", "skate_lower_faces", "skate_lower_face_parts",
-        "skate_upper_world_mid", "skate_upper_faces"
+
+def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r):
+    bind = np.zeros((len(JOINTS), 3), dtype=np.float64)
+    for j in range(1, len(JOINTS)):
+        bind[j] = bind[PARENTS[j]] + offsets[j]
+
+    _add_skater_meshes(g, nodes, bind, shoe_nodes)
+
+    has_native_blades = all(k in z.files for k in (
+        "skate_lower_world_mid", "skate_lower_faces", "skate_lower_face_parts"
     ))
-    if has_native_skates:
+    if has_native_blades:
         lower_faces = z["skate_lower_faces"]
         parts = z["skate_lower_face_parts"]
         sole_mask = np.isin(parts, ["outsole", "heel_block"])
-        sole_faces_all = lower_faces[sole_mask]
         blade_faces_all = lower_faces[~sole_mask]
-        upper_faces_all = z["skate_upper_faces"]
 
     for foot, node in enumerate(shoe_nodes):
         edge = local_edges[foot]
         # Keep steel_0/steel_1 exact runner strip for check_replays.mjs readback verification.
         raised = edge + [0, 0, .014]
         blade = np.stack([edge[:-1], edge[1:], raised[1:], edge[:-1], raised[1:], raised[:-1]], axis=1)
-        g.node("steel_" + str(foot), node, mesh=g.mesh(blade.reshape(-1, 3), 6))
+        g.node("steel_" + str(foot), node, mesh=g.mesh(blade.reshape(-1, 3), 3))
 
-        if has_native_skates:
+        if has_native_blades:
             lo_local = np.einsum("ji,vj->vi", shoe_r[0, foot], z["skate_lower_world_mid"][0, foot] - shoe_p[0, foot])
-            up_local = np.einsum("ji,vj->vi", shoe_r[0, foot], z["skate_upper_world_mid"][0, foot] - shoe_p[0, foot])
-            v_up, f_up = _compact_submesh(up_local, upper_faces_all)
-            v_sole, f_sole = _compact_submesh(lo_local, sole_faces_all)
             v_blade, f_blade = _compact_submesh(lo_local, blade_faces_all)
-            g.node("boot_upper_" + str(foot), node, mesh=g.indexed_mesh(v_up, f_up, 4))
-            g.node("boot_sole_" + str(foot), node, mesh=g.indexed_mesh(v_sole, f_sole, 5))
-            g.node("blade_mesh_" + str(foot), node, mesh=g.indexed_mesh(v_blade, f_blade, 6))
+            g.node("blade_mesh_" + str(foot), node, mesh=g.indexed_mesh(v_blade, f_blade, 3))
 
 
 def replay(z, pts, seconds):
@@ -729,9 +723,105 @@ def export(registration, output):
     print("Frames:",len(pts),"Replay:",len(glb),"Rink:",len(scene),"Analysis:",analysis.nbytes)
 
 
+def upgrade_manifest_glb(manifest_path):
+    """Rebuild the replay GLB body/boot mesh from an existing manifest/GLB, preserving motion & blades."""
+    manifest_path = Path(manifest_path).resolve()
+    manifest = read(manifest_path)
+    folder = manifest_path.parent
+    old_glb_path = folder / manifest["replay"]["path"]
+    raw = old_glb_path.read_bytes()
+    jlen = struct.unpack("<I", raw[12:16])[0]
+    old_doc = json.loads(raw[20:20 + jlen])
+    blen = struct.unpack("<I", raw[20 + jlen:24 + jlen])[0]
+    old_bin = raw[28 + jlen:28 + jlen + blen]
+
+    def read_acc(idx):
+        acc = old_doc["accessors"][idx]
+        bv = old_doc["bufferViews"][acc["bufferView"]]
+        off = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32}[acc["componentType"]]
+        cnt = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[acc["type"]]
+        return np.frombuffer(old_bin, dtype=dt, count=acc["count"] * cnt, offset=off).reshape(acc["count"], cnt)
+
+    old_nodes = {n["name"]: n for n in old_doc["nodes"]}
+    old_anim = old_doc["animations"][0]
+    tracks = {}
+    clock_arr = None
+    for ch in old_anim["channels"]:
+        samp = old_anim["samplers"][ch["sampler"]]
+        if clock_arr is None:
+            clock_arr = read_acc(samp["input"]).reshape(-1)
+        nname = old_doc["nodes"][ch["target"]["node"]]["name"]
+        tracks[(nname, ch["target"]["path"])] = read_acc(samp["output"])
+
+    g = Glb()
+    world = g.node("RinkSpace_Z_up", rotation=Z_TO_Y)
+    nodes = []
+    anim = {"name": "programme", "channels": [], "samplers": []}
+    g.doc["animations"] = [anim]
+    clock = g.array(clock_arr)
+
+    def add_track(node_idx, prop, values):
+        idx = len(anim["samplers"])
+        anim["samplers"].append(dict(input=clock, output=g.array(values), interpolation="STEP"))
+        anim["channels"].append(dict(sampler=idx, target=dict(node=node_idx, path=prop)))
+
+    for j, name in enumerate(JOINTS):
+        parent = PARENTS[j]
+        fields = {}
+        if j:
+            fields["translation"] = old_nodes[name]["translation"]
+        node_idx = g.node(name, nodes[parent] if j else world, **fields)
+        nodes.append(node_idx)
+        add_track(node_idx, "rotation", tracks[(name, "rotation")])
+        if not j:
+            add_track(node_idx, "translation", tracks[(name, "translation")])
+
+    shoe_nodes = []
+    for sname in ("left_skate", "right_skate"):
+        node_idx = g.node(sname, world)
+        shoe_nodes.append(node_idx)
+        add_track(node_idx, "rotation", tracks[(sname, "rotation")])
+        add_track(node_idx, "translation", tracks[(sname, "translation")])
+
+    skin = old_doc["skins"][0]
+    ibm = read_acc(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    bind = -ibm[:, :3, 3]
+    _add_skater_meshes(g, nodes, bind, shoe_nodes)
+
+    for foot, node_idx in enumerate(shoe_nodes):
+        sn = old_nodes[f"steel_{foot}"]
+        sp = old_doc["meshes"][sn["mesh"]]["primitives"][0]
+        steel_pos = read_acc(sp["attributes"]["POSITION"])
+        g.node(f"steel_{foot}", node_idx, mesh=g.mesh(steel_pos, 3))
+
+        bname = f"blade_mesh_{foot}"
+        if bname in old_nodes:
+            bn = old_nodes[bname]
+            bp = old_doc["meshes"][bn["mesh"]]["primitives"][0]
+            b_pos = read_acc(bp["attributes"]["POSITION"])
+            b_norm = read_acc(bp["attributes"]["NORMAL"])
+            b_idx = read_acc(bp["indices"]).reshape(-1)
+            g.node(bname, node_idx, mesh=g.indexed_mesh(b_pos, b_idx, 3, normals=b_norm))
+
+    old_extras = old_doc.get("extras", {})
+    g.doc["extras"] = {k: g.array(read_acc(v).reshape(-1) if read_acc(v).shape[1] == 1 else read_acc(v)) for k, v in old_extras.items()}
+
+    new_bytes = g.finish()
+    if old_glb_path.exists():
+        old_glb_path.unlink()
+    manifest["replay"] = asset(folder, "replay", "glb", new_bytes)
+    write_json(manifest_path, manifest)
+    print(f"Upgraded {manifest['programme']}: {old_glb_path.name} -> {manifest['replay']['path']} ({len(new_bytes)} bytes)")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("registration",type=Path,help="Programme registration JSON (e.g. fit_v11/local_review_a2257c1c.json)")
-    parser.add_argument("--output",type=Path,default=SITE/"programs")
-    args=parser.parse_args()
-    export(args.registration.resolve(),args.output)
+    parser.add_argument("registration", type=Path, help="Programme registration JSON or manifest.json (with --upgrade-manifest)")
+    parser.add_argument("--output", type=Path, default=SITE / "programs")
+    parser.add_argument("--upgrade-manifest", action="store_true", help="Rebuild skater body inside an existing web replay manifest/GLB")
+    args = parser.parse_args()
+    if args.upgrade_manifest:
+        upgrade_manifest_glb(args.registration)
+    else:
+        export(args.registration.resolve(), args.output)
