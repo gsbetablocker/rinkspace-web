@@ -1,3 +1,4 @@
+/*! Bundles Three.js v0.187.0 (MIT License, Copyright 2010-2026 three.js authors) - see ./three-LICENSE.txt */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -6,6 +7,129 @@ const vector = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const xyz = new THREE.Vector3();
 const glbCache = new Map();
 const iceCanvasCache = new Map();
+
+const DQS_PARS_GLSL = /* glsl */`
+#ifdef USE_SKINNING
+vec4 dqsMat3ToQuat(mat3 m) {
+  float tr = m[0][0] + m[1][1] + m[2][2];
+  vec4 q;
+  if (tr > 0.0) {
+    float s = sqrt(tr + 1.0) * 2.0;
+    q = vec4((m[1][2] - m[2][1]) / s, (m[2][0] - m[0][2]) / s, (m[0][1] - m[1][0]) / s, 0.25 * s);
+  } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
+    float s = sqrt(max(1e-8, 1.0 + m[0][0] - m[1][1] - m[2][2])) * 2.0;
+    q = vec4(0.25 * s, (m[1][0] + m[0][1]) / s, (m[2][0] + m[0][2]) / s, (m[1][2] - m[2][1]) / s);
+  } else if (m[1][1] > m[2][2]) {
+    float s = sqrt(max(1e-8, 1.0 + m[1][1] - m[0][0] - m[2][2])) * 2.0;
+    q = vec4((m[1][0] + m[0][1]) / s, 0.25 * s, (m[2][1] + m[1][2]) / s, (m[2][0] - m[0][2]) / s);
+  } else {
+    float s = sqrt(max(1e-8, 1.0 + m[2][2] - m[0][0] - m[1][1])) * 2.0;
+    q = vec4((m[2][0] + m[0][2]) / s, (m[2][1] + m[1][2]) / s, 0.25 * s, (m[0][1] - m[1][0]) / s);
+  }
+  return normalize(q);
+}
+
+void dqsFromMat4(mat4 m, out vec4 qr, out vec4 qd) {
+  qr = dqsMat3ToQuat(mat3(m));
+  vec3 t = m[3].xyz;
+  qd = 0.5 * vec4(
+    t.x * qr.w + t.y * qr.z - t.z * qr.y,
+   -t.x * qr.z + t.y * qr.w + t.z * qr.x,
+    t.x * qr.y - t.y * qr.x + t.z * qr.w,
+   -dot(t, qr.xyz)
+  );
+}
+
+vec3 dqsRotateVec(vec4 q, vec3 v) {
+  return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+#endif
+`;
+
+const DQS_BASE_GLSL = /* glsl */`
+#include <skinbase_vertex>
+#ifdef USE_SKINNING
+  vec4 qrX, qdX, qrY, qdY, qrZ, qdZ, qrW, qdW;
+  dqsFromMat4(boneMatX, qrX, qdX);
+  dqsFromMat4(boneMatY, qrY, qdY);
+  dqsFromMat4(boneMatZ, qrZ, qdZ);
+  dqsFromMat4(boneMatW, qrW, qdW);
+  float wY = dot(qrX, qrY) < 0.0 ? -skinWeight.y : skinWeight.y;
+  float wZ = dot(qrX, qrZ) < 0.0 ? -skinWeight.z : skinWeight.z;
+  float wW = dot(qrX, qrW) < 0.0 ? -skinWeight.w : skinWeight.w;
+  vec4 dqsQr = qrX * skinWeight.x + qrY * wY + qrZ * wZ + qrW * wW;
+  vec4 dqsQd = qdX * skinWeight.x + qdY * wY + qdZ * wZ + qdW * wW;
+  float dqsInvLen = 1.0 / max(length(dqsQr), 1e-6);
+  dqsQr *= dqsInvLen;
+  dqsQd *= dqsInvLen;
+#endif
+`;
+
+const DQS_NORMAL_GLSL = /* glsl */`
+#ifdef USE_SKINNING
+  objectNormal = mat3(bindMatrixInverse) * dqsRotateVec(dqsQr, mat3(bindMatrix) * objectNormal);
+  #ifdef USE_TANGENT
+    objectTangent = mat3(bindMatrixInverse) * dqsRotateVec(dqsQr, mat3(bindMatrix) * objectTangent);
+  #endif
+#endif
+`;
+
+const DQS_VERTEX_GLSL = /* glsl */`
+#ifdef USE_SKINNING
+  vec4 skinVertex = bindMatrix * vec4(transformed, 1.0);
+  vec3 dqsPos = dqsRotateVec(dqsQr, skinVertex.xyz);
+  vec3 dqsTrans = 2.0 * (dqsQr.w * dqsQd.xyz - dqsQd.w * dqsQr.xyz + cross(dqsQr.xyz, dqsQd.xyz));
+  transformed = (bindMatrixInverse * vec4(dqsPos + dqsTrans, 1.0)).xyz;
+#endif
+`;
+
+function applyDualQuaternionSkinning(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <skinning_pars_vertex>', '#include <skinning_pars_vertex>\n' + DQS_PARS_GLSL)
+    .replace('#include <skinbase_vertex>', DQS_BASE_GLSL)
+    .replace('#include <skinnormal_vertex>', DQS_NORMAL_GLSL)
+    .replace('#include <skinning_vertex>', DQS_VERTEX_GLSL);
+}
+
+function createStudioBodyMaterial() {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x76889b,
+    roughness: 0.37,
+    metalness: 0.22,
+    clearcoat: 0.26,
+    clearcoatRoughness: 0.30,
+    sheen: 0.38,
+    sheenRoughness: 0.44,
+    sheenColor: new THREE.Color(0xbce8ff),
+    envMapIntensity: 1.12,
+  });
+  mat.customProgramCacheKey = () => 'rinkspace-studio-ceramic-dqs-v2';
+  mat.onBeforeCompile = shader => {
+    applyDualQuaternionSkinning(shader);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      /* glsl */`
+      float studioNV = saturate(dot(geometryNormal, geometryViewDir));
+      float studioRim = pow(1.0 - studioNV, 2.65);
+      float studioUpMask = 0.52 + 0.48 * clamp(geometryNormal.y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 studioRimCol = vec3(0.46, 0.90, 1.00) * studioRim * studioUpMask * 0.68;
+      float studioWrap = pow(saturate(1.0 - studioNV * 0.72), 1.5) * 0.026;
+      outgoingLight += studioRimCol + diffuseColor.rgb * studioWrap;
+      #include <opaque_fragment>
+      `
+    );
+  };
+  return mat;
+}
+
+function createDqsDepthMaterial() {
+  const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depthMat.customProgramCacheKey = () => 'rinkspace-dqs-depth-v1';
+  depthMat.onBeforeCompile = shader => {
+    applyDualQuaternionSkinning(shader);
+  };
+  return depthMat;
+}
 
 function rememberGlb(key, buffer) {
   if (glbCache.size >= 4) {
@@ -511,9 +635,42 @@ class ReplayScene {
     this.hasNativeBlades = Boolean(
       motion.scene.getObjectByName('blade_mesh_0') || motion.scene.getObjectByName('blade_mesh_1')
     );
+    const context = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const studioBodyMat = context ? createStudioBodyMaterial() : null;
+    const dqsDepthMat = context ? createDqsDepthMaterial() : null;
+    const bootUpperMat = context
+      ? new THREE.MeshPhysicalMaterial({
+          color: 0xdce5ee,
+          roughness: 0.32,
+          metalness: 0.06,
+          clearcoat: 0.42,
+          clearcoatRoughness: 0.28,
+          envMapIntensity: 1.1,
+        })
+      : null;
+    const bootSoleMat = context
+      ? new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: 0.48, metalness: 0.12 })
+      : null;
+    const bladeChromeMat = context
+      ? new THREE.MeshPhysicalMaterial({
+          color: 0xe4eef6,
+          roughness: 0.09,
+          metalness: 0.96,
+          clearcoat: 0.5,
+          envMapIntensity: 1.55,
+        })
+      : null;
+
     this.model.traverse(obj => {
       if (obj.name.startsWith('body_')) this.bodyPieces.push(obj);
-      if (obj.isSkinnedMesh) obj.frustumCulled = false;
+      if (obj.isSkinnedMesh) {
+        obj.frustumCulled = false;
+        if (studioBodyMat && obj.name.startsWith('body_')) {
+          obj.material?.dispose?.();
+          obj.material = studioBodyMat;
+          obj.customDepthMaterial = dqsDepthMat;
+        }
+      }
       if (obj.isMesh) {
         if (this.hasNativeBlades && (obj.name === 'steel_0' || obj.name === 'steel_1')) {
           obj.visible = false;
@@ -521,13 +678,22 @@ class ReplayScene {
         } else {
           obj.castShadow = true;
           obj.receiveShadow = true;
+          if (bootUpperMat && obj.name.startsWith('boot_upper_')) {
+            obj.material?.dispose?.();
+            obj.material = bootUpperMat;
+          } else if (bootSoleMat && obj.name.startsWith('boot_sole_')) {
+            obj.material?.dispose?.();
+            obj.material = bootSoleMat;
+          } else if (bladeChromeMat && obj.name.startsWith('blade_mesh_')) {
+            obj.material?.dispose?.();
+            obj.material = bladeChromeMat;
+          }
         }
       }
     });
     this.scene.add(this.model);
 
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.04, 260);
-    const context = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (context) {
       this.renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -572,22 +738,28 @@ class ReplayScene {
     });
 
     // Balanced, comfortable studio arena lighting with strong skater sculpting & grounded shadow.
-    this.keyLight = new THREE.DirectionalLight(0xfff6ea, 2.05);
+    this.keyLight = new THREE.DirectionalLight(0xfff7ed, 2.15);
     this.keyLight.position.set(5.2, 11.0, 5.8);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(1024, 1024);
+    const isCompactDevice =
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 680 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
+    const shadowRes = isCompactDevice ? 1024 : 2048;
+    this.keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     this.keyLight.shadow.camera.near = 1;
     this.keyLight.shadow.camera.far = 26;
-    const s = 3.2;
+    const s = 2.4;
     Object.assign(this.keyLight.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
-    this.keyLight.shadow.bias = -0.0004;
-    this.keyLight.shadow.normalBias = 0.015;
-    this.keyLight.shadow.radius = 2.4;
+    this.keyLight.shadow.bias = -0.00035;
+    this.keyLight.shadow.normalBias = 0.014;
+    this.keyLight.shadow.radius = 2.2;
     this.scene.add(this.keyLight, this.keyLight.target);
 
-    const rim = new THREE.DirectionalLight(0x9ec9f2, 0.92);
-    rim.position.set(-10, 7.0, -11);
-    this.scene.add(rim, new THREE.HemisphereLight(0xdceaf5, 0x6c8aa3, 0.62));
+    const rim = new THREE.DirectionalLight(0x82dcff, 1.32);
+    rim.position.set(-9.5, 7.2, -10.5);
+    const sideFill = new THREE.DirectionalLight(0xffe9d8, 0.42);
+    sideFill.position.set(-6.0, 3.8, 7.5);
+    this.scene.add(rim, sideFill, new THREE.HemisphereLight(0xe4f1fb, 0x7694ae, 0.65));
 
     this.joints = manifest.joints.map(name => motion.scene.getObjectByName(name));
     this.shoes = ['left_skate', 'right_skate'].map(name => motion.scene.getObjectByName(name));
@@ -1148,6 +1320,7 @@ class ReplayScene {
     this.scene.traverse(obj => {
       if (obj.geometry) geometries.add(obj.geometry);
       if (obj.material) for (const m of [].concat(obj.material)) materials.add(m);
+      if (obj.customDepthMaterial) materials.add(obj.customDepthMaterial);
     });
     geometries.forEach(g => g.dispose());
     materials.forEach(m => m.dispose());

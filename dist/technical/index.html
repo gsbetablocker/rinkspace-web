@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-  <link rel="stylesheet" href="../assets/style.css?v=20261205p2">
+  <link rel="stylesheet" href="../assets/style.css?v=20261206p2">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -74,7 +74,7 @@
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>Verified browser delivery</h3>
-            <p>Packages verified joint motion, native skate geometry and COM paths into lightweight static glTF bundles checked across every frame, rendered live in the browser with an original smooth figure and textured ice.</p>
+            <p>Packages verified joint motion, native skate geometry and COM paths into lightweight static glTF bundles checked across every frame, rendered live in the browser with an adapted Anny (Apache-2.0) body mesh and textured ice.</p>
           </article>
         </div>
       </section>
@@ -123,7 +123,7 @@
               </tr>
               <tr>
                 <td><strong>3D skater & twin skates</strong></td>
-                <td>Native 3D joint rotations driving an original smooth skinned figure, paired with project-built rigid boot and steel blade geometry animated in independent world poses.</td>
+                <td>Native 3D joint rotations and Dual-Quaternion Skinning (DQS) drive a 22-joint-remapped, boot-trimmed NAVER Anny (Apache-2.0; MakeHuman CC0 1.0 topology) anatomical mesh, paired with project-built rigid boot and steel blade geometry animated in independent world poses.</td>
               </tr>
               <tr>
                 <td><strong>Element timeline & downloads</strong></td>
@@ -131,7 +131,7 @@
               </tr>
               <tr>
                 <td><strong>Single-view scope & licensing</strong></td>
-                <td>Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. No broadcast footage or restricted third-party body templates are redistributed; see GitHub LICENSE.md for full terms.</td>
+                <td>Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. Broadcast footage and non-commercial restricted templates (such as SMPL / SMPL-X) are never redistributed. The 3D body adapts NAVER Anny (<a class="inline-link" href="../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) and the viewer bundles Three.js (<a class="inline-link" href="../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>); see <a class="inline-link" href="../about/#licensing">open-source notices</a> and GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>.</td>
               </tr>
             </tbody>
           </table>
@@ -182,10 +182,11 @@
     <div class="footer-links">
       <a href="../technical/">Technical & data notes</a>
       <a href="../about/">About the lab</a>
+      <a href="../about/#licensing">Open-source notices</a>
       <span>© 2026</span>
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../assets/nav.js?v=20261205p2"></script>
+  <script type="module" src="../assets/nav.js?v=20261206p2"></script>
 </body>
 </html>

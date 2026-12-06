@@ -9,7 +9,7 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 | 项目 | 网页数据 |
 | --- | --- |
 | 源时钟 | 50 fps，8,329 帧，S01–S09。第 0 帧为原片 0:22.120，第 8,328 帧为 3:08.680。PTS 时基为 1/12800，每帧间隔 256 |
-| 人体 | 22 个主要关节的原生旋转和骨盆世界轨迹，驱动程序生成的中性人体。展示模型简化了手指和外形 |
+| 人体 | 22 个主要关节的原生旋转和骨盆世界轨迹，驱动经重映射与足部裁剪适配的 NAVER Anny（Apache-2.0，基于 MakeHuman CC0 1.0 拓扑）解剖素模，搭配自建刚性鞋靴与高光钢刃 |
 | 双鞋刀 | 左右鞋使用各自的世界位姿，钢刃按结果中的刀身中心线绘制 |
 | 坐标与速度 | 分析坐标为冰场 XYZ，Z 向上，单位为米。冰面轨迹与速度均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的投影与水平速度分量。模型尺度尚待独立验证 |
 | 逐帧分析 | 22 个关节、双刀各 3 个固定材料点与人体模型质心（`model_com`），保留源时间、切镜、源观测缺失与推断标记。动作导航取自该节目的动作时间表 |
@@ -43,7 +43,7 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 ```
 
 - `scripts/build_site.mjs` 根据 `dist/data/catalog.json` 与共享模板 `dist/assets/site-ui.js` / `dist/assets/content.js` 预渲染英文根路径（`/`）与中文路径（`/zh/`）的全部静态 HTML 页面与 `404.html`；`npm run check:site` 校验所有静态页的多语言元数据、资源相对路径与预渲染结构。
-- `web/replay-scene.js` 实现场景、相机、流式进度加载与人体动画。修改后运行 `npm run build` 更新浏览器包与静态页面。Three.js 的许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)。
+- `web/replay-scene.js` 实现场景、相机、流式进度加载与人体动画。修改后运行 `npm run build` 更新浏览器包与静态页面。Three.js 许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)，人体素模 NAVER Anny 许可与改动说明见 [anny-LICENSE.txt](dist/assets/anny-LICENSE.txt)。
 - `dist/assets/replay.js` 管理播放时钟、逐帧、图层、按需加载和分享。浏览器使用同一组原生时间戳播放骨架和双鞋刀。切到后台会暂停。
 - `dist/data/catalog.json` 绑定节目、结果版本、封面与清单。`dist/programs/` 下各版本的清单记录时间、场地身份、资源哈希、分析点顺序和模型状态。分析文件按帧、点、XYZ 排列，采用小端 Float32。
 - `scripts/check_replays.mjs` 用 Three.js 重新读取发布包，核对全部帧的 GLB 关节及刀身材料点、分析数据和文件哈希。
@@ -58,7 +58,7 @@ python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/o
 node scripts/check_replays.mjs
 ```
 
-更新版本时，将目录记录指向新的参数哈希目录并保留已分享的旧版。站点资源包含派生的运动数据、简化人体和冰场线条。原片、第三方人体模板和求解缓存留在研究项目中。
+更新版本时，将目录记录指向新的参数哈希目录并保留已分享的旧版。站点资源包含派生的运动数据、自建冰场与鞋刀几何，以及改编自 NAVER Anny（Apache-2.0）的三维人体素模；比赛原片与非商业受限人体模板（如 SMPL / SMPL-X）留在研究项目中。
 
 ## 发布到 GitHub Pages
 

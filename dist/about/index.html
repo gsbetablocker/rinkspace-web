@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="RinkScience Lab is an independent research project focused on spatial movement analysis in figure skating through computer vision and 3D geometric reconstruction.">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-  <link rel="stylesheet" href="../assets/style.css?v=20261205p2">
+  <link rel="stylesheet" href="../assets/style.css?v=20261206p2">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -87,10 +87,10 @@
           <p>Under the hood, our C++17 / CUDA / cuDSS solver respects native integer video timestamps and physical camera geometry, and every published programme exposes versioned 3D coordinates for inspection. On the surface, we craft an immediate, low-glare interactive 3D player with fullscreen and free-camera controls—so anyone can feel the mechanics of skating without first reading a photogrammetry paper.</p>
         </article>
 
-        <article>
+        <article id="licensing">
           <span class="section-number">03 / RIGHTS & LICENSING</span>
           <h2>Clear provenance and layered licensing</h2>
-          <p>This site distributes only derived motion data, rink geometry, project-built skate meshes and an original simplified figure—never broadcast video files or restricted third-party body templates. For complete project terms and upstream open-source attributions, see <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a> on GitHub, and <a class="inline-link" href="../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">three-LICENSE.txt</a> for the bundled Three.js renderer.</p>
+          <p>This site distributes derived motion data, rink geometry and project-built rigid skates—never broadcast video files or non-commercial restricted body models. The 3D body mesh adapts <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER LABS Anny ↗</a> (<a class="inline-link" href="../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>, built on <a class="inline-link" href="https://static.makehumancommunity.org/" target="_blank" rel="noreferrer">MakeHuman / MPFB2 ↗</a> CC0 1.0 topology) via 22-joint remapping and boot trimming; browser rendering bundles <a class="inline-link" href="https://threejs.org/" target="_blank" rel="noreferrer">Three.js ↗</a> (<a class="inline-link" href="../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>). Full project terms live in <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a> on GitHub.</p>
         </article>
       </section>
 
@@ -111,10 +111,11 @@
     <div class="footer-links">
       <a href="../technical/">Technical & data notes</a>
       <a href="../about/">About the lab</a>
+      <a href="../about/#licensing">Open-source notices</a>
       <span>© 2026</span>
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../assets/nav.js?v=20261205p2"></script>
+  <script type="module" src="../assets/nav.js?v=20261206p2"></script>
 </body>
 </html>

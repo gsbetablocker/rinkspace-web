@@ -49,8 +49,8 @@ export function renderEditorial(route, tr, ctx = {}) {
             <span class="tech-step">04</span>
             <h3>${tr('全帧校验与浏览器渲染', 'Verified browser delivery')}</h3>
             <p>${tr(
-              '将验证后的关节运动、原生鞋刀几何与质心轨迹打包为轻量化静态 glTF 资产，经全帧自动回读校验后，在浏览器端驱动原创光滑人偶与纹理冰场实时呈现。',
-              'Packages verified joint motion, native skate geometry and COM paths into lightweight static glTF bundles checked across every frame, rendered live in the browser with an original smooth figure and textured ice.'
+              '将验证后的关节运动、原生鞋刀几何与质心轨迹打包为轻量化静态 glTF 资产，经全帧自动回读校验后，在浏览器端驱动适配 Anny（Apache-2.0）的人体素模与纹理冰场实时呈现。',
+              'Packages verified joint motion, native skate geometry and COM paths into lightweight static glTF bundles checked across every frame, rendered live in the browser with an adapted Anny (Apache-2.0) body mesh and textured ice.'
             )}</p>
           </article>
         </div>
@@ -113,8 +113,8 @@ export function renderEditorial(route, tr, ctx = {}) {
               <tr>
                 <td><strong>${tr('三维滑手与双鞋刀', '3D skater & twin skates')}</strong></td>
                 <td>${tr(
-                  '原生三维关节旋转驱动原创光滑蒙皮人偶，搭配项目自建的刚性鞋靴与高光钢刃几何，按独立世界位姿同步播放。',
-                  'Native 3D joint rotations driving an original smooth skinned figure, paired with project-built rigid boot and steel blade geometry animated in independent world poses.'
+                  '原生三维关节旋转与双四元数蒙皮（DQS）驱动经 22 关节重映射与足部裁剪的 NAVER Anny（Apache-2.0，基于 MakeHuman CC0 1.0 拓扑）解剖素模，搭配项目自建的刚性鞋靴与高光钢刃几何按独立世界位姿同步播放。',
+                  'Native 3D joint rotations and Dual-Quaternion Skinning (DQS) drive a 22-joint-remapped, boot-trimmed NAVER Anny (Apache-2.0; MakeHuman CC0 1.0 topology) anatomical mesh, paired with project-built rigid boot and steel blade geometry animated in independent world poses.'
                 )}</td>
               </tr>
               <tr>
@@ -127,9 +127,9 @@ export function renderEditorial(route, tr, ctx = {}) {
               <tr>
                 <td><strong>${tr('单机位边界与资产合规', 'Single-view scope & licensing')}</strong></td>
                 <td>${tr(
-                  '单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界，各版本的具体核验附注随节目页公开。本站不托管原片视频，也不分发受限的第三方人体模板；完整条款见 GitHub 许可声明。',
-                  'Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. No broadcast footage or restricted third-party body templates are redistributed; see GitHub LICENSE.md for full terms.'
-                )}</td>
+                  '单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界，各版本的具体核验附注随节目页公开。本站不托管原片视频，也不分发仅限非商业用途的第三方人体模板（如 SMPL / SMPL-X）。三维人体素模改编自 NAVER Anny（',
+                  'Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. Broadcast footage and non-commercial restricted templates (such as SMPL / SMPL-X) are never redistributed. The 3D body adapts NAVER Anny ('
+                )}<a class="inline-link" href="${asset('assets/anny-LICENSE.txt')}" target="_blank" rel="noreferrer">Apache-2.0</a>${tr('，MakeHuman CC0 1.0 拓扑），浏览器端集成 Three.js（', ', MakeHuman CC0 1.0 topology) and the viewer bundles Three.js (')}<a class="inline-link" href="${asset('assets/three-LICENSE.txt')}" target="_blank" rel="noreferrer">MIT</a>${tr('），详见 ', '); see ')}<a class="inline-link" href="${link('/about')}#licensing">${tr('开源许可说明', 'open-source notices')}</a>${tr(' 与 GitHub ', ' and GitHub ')}<a class="inline-link" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">LICENSE.md ↗</a>${tr('。', '.')}</td>
               </tr>
             </tbody>
           </table>
@@ -231,13 +231,13 @@ export function renderEditorial(route, tr, ctx = {}) {
           )}</p>
         </article>
 
-        <article>
+        <article id="licensing">
           <span class="section-number">03 / ${tr('许可与资产边界', 'RIGHTS & LICENSING')}</span>
           <h2>${tr('透明的来源与分项许可', 'Clear provenance and layered licensing')}</h2>
           <p>${tr(
-            '本站仅分发由研究管线派生的运动数据、冰场几何、自建鞋靴与原创简化人偶，不托管比赛原片视频，也不分发受限的第三方人体模板。完整的项目许可及第三方开源组件归属，请参阅 GitHub 上的',
-            'This site distributes only derived motion data, rink geometry, project-built skate meshes and an original simplified figure—never broadcast video files or restricted third-party body templates. For complete project terms and upstream open-source attributions, see'
-          )} <a class="inline-link" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">LICENSE.md ↗</a>${tr('，前端渲染引擎 Three.js 许可见本站 ', ' on GitHub, and ')}<a class="inline-link" href="${asset('assets/three-LICENSE.txt')}" target="_blank" rel="noreferrer">three-LICENSE.txt</a>${tr('。', ' for the bundled Three.js renderer.')}</p>
+            '本站仅分发由研究管线派生的运动数据、冰场几何与自建刚性鞋靴/冰刀，不托管比赛原片视频或仅限非商业用途的人体模板。三维人体素模基于',
+            'This site distributes derived motion data, rink geometry and project-built rigid skates—never broadcast video files or non-commercial restricted body models. The 3D body mesh adapts'
+          )} <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER LABS Anny ↗</a>${tr('（', ' (')}<a class="inline-link" href="${asset('assets/anny-LICENSE.txt')}" target="_blank" rel="noreferrer">Apache-2.0</a>${tr('，底层拓扑源自 ', ', built on ')}<a class="inline-link" href="https://static.makehumancommunity.org/" target="_blank" rel="noreferrer">MakeHuman / MPFB2 ↗</a>${tr(' CC0 1.0），经 22 关节重映射与足部裁剪适配；前端渲染集成 ', ' CC0 1.0 topology) via 22-joint remapping and boot trimming; browser rendering bundles ')}<a class="inline-link" href="https://threejs.org/" target="_blank" rel="noreferrer">Three.js ↗</a>${tr('（', ' (')}<a class="inline-link" href="${asset('assets/three-LICENSE.txt')}" target="_blank" rel="noreferrer">MIT</a>${tr('）。完整项目条款见 GitHub ', '). Full project terms live in ')}<a class="inline-link" href="${DOC('LICENSE.md')}" target="_blank" rel="noreferrer">LICENSE.md ↗</a>${tr('。', ' on GitHub.')}</p>
         </article>
       </section>
 
