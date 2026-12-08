@@ -5,7 +5,7 @@
   "type": "module",
   "description": "RinkScience Lab research website and RinkSpace archive framework",
   "scripts": {
-    "check": "node --check dist/assets/app.js && node --check dist/assets/site-ui.js && node --check dist/assets/nav.js && node --check dist/assets/content.js && node --check dist/assets/viewer.js && node --check dist/assets/replay.js && node --check web/replay-scene.js && node --check dist/assets/replay-scene.min.js && node --check scripts/build_site.mjs && node --check scripts/check_site.mjs",
+    "check": "node --check dist/assets/app.js && node --check dist/assets/site-ui.js && node --check dist/assets/nav.js && node --check dist/assets/content.js && node --check dist/assets/viewer.js && node --check dist/assets/replay.js && node --check web/replay-scene.js && node --check web/rink-template.js && node --check dist/assets/replay-scene.min.js && node --check scripts/build_site.mjs && node --check scripts/check_site.mjs",
     "check:site": "node scripts/check_site.mjs",
     "build:player": "esbuild web/replay-scene.js --bundle --minify --format=esm --target=es2022 --outfile=dist/assets/replay-scene.min.js",
     "build:site": "node scripts/build_site.mjs",

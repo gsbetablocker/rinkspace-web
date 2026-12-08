@@ -4,8 +4,8 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261206p2';
-export const PLAYER_BUNDLE_VERSION = '20261206p2';
+export const ASSET_VERSION = '20261208a';
+export const PLAYER_BUNDLE_VERSION = '20261208f';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
 export const esc = value =>
@@ -405,6 +405,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
             <label><input type="checkbox" data-layer="shoes" checked><span data-i18n="layerShoes">${tr('冰鞋', 'Skates')}</span></label>
             <label><input type="checkbox" data-layer="skeleton"><span data-i18n="layerSkel">${tr('骨架', 'Skeleton')}</span></label>
             <label><input type="checkbox" data-layer="speed" checked><span data-i18n="layerSpeed">${tr('滑速显示', 'Speed HUD')}</span></label>
+            <label title="${tr('IIHF 标准位置示意，非该场馆实测', 'IIHF standard positions for reference, not venue-measured')}"><input type="checkbox" data-layer="markings"><span data-i18n="layerMarkings">${tr('冰面参考线', 'Rink markings')}</span></label>
           </div>
         </div>
         <div class="motion-pop-section">

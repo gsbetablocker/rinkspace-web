@@ -44,6 +44,8 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 
 - `scripts/build_site.mjs` 根据 `dist/data/catalog.json` 与共享模板 `dist/assets/site-ui.js` / `dist/assets/content.js` 预渲染英文根路径（`/`）与中文路径（`/zh/`）的全部静态 HTML 页面与 `404.html`；`npm run check:site` 校验所有静态页的多语言元数据、资源相对路径与预渲染结构。
 - `web/replay-scene.js` 实现场景、相机、流式进度加载与人体动画。修改后运行 `npm run build` 更新浏览器包与静态页面。Three.js 许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)，人体素模 NAVER Anny 许可与改动说明见 [anny-LICENSE.txt](dist/assets/anny-LICENSE.txt)。
+- 播放器冰场为通用模板（`web/rink-template.js`，默认 60 × 30 m、圆角 R 8.5 m，原点在中圈），不再读取场馆重建的场地线；干净白冰、中圈 RinkScience Lab 标志、夜场灯光与看台均由程序生成。「冰面参考线」图层按 IIHF 标准位置示意，非场馆实测。清单可选填 `rink_template: { length_m, width_m, corner_radius_m }` 覆盖模板尺寸；`rink.*.glb` 仅作研究存档，播放器不再下载。
+- `scripts/render_poster.py` 用同一模板和分析数据中的 `model_com` 重绘节目封面：`python scripts/render_poster.py dist/programs/<id>/<version>/manifest.json`。
 - `dist/assets/replay.js` 管理播放时钟、逐帧、图层、按需加载和分享。浏览器使用同一组原生时间戳播放骨架和双鞋刀。切到后台会暂停。
 - `dist/data/catalog.json` 绑定节目、结果版本、封面与清单。`dist/programs/` 下各版本的清单记录时间、场地身份、资源哈希、分析点顺序和模型状态。分析文件按帧、点、XYZ 排列，采用小端 Float32。
 - `scripts/check_replays.mjs` 用 Three.js 重新读取发布包，核对全部帧的 GLB 关节及刀身材料点、分析数据和文件哈希。
