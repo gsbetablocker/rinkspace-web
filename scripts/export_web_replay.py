@@ -649,14 +649,9 @@ def rink(scene_dir, binding):
 
 
 def poster(path, paths, com_proj):
-    image = Image.new("RGB",(960,480),"#dbe6f0")
-    draw = ImageDraw.Draw(image)
-    def project(line):
-        return [(round(480+x*14),round(240-y*14)) for x,y,*_ in line]
-    for pts in paths:
-        draw.line(project(pts), fill="#9fb7ca",width=2)
-    draw.line(project(com_proj),fill="#166f8c",width=3)
-    image.save(path,quality=84,method=6)
+    # Generic night-arena rink template (matches web/rink-template.js); venue lines are not drawn.
+    from render_poster import draw_poster
+    draw_poster(np.asarray(com_proj)[:, :2], path)
 
 
 def runs(values):

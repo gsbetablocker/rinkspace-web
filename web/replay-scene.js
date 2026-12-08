@@ -2,11 +2,26 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { resolveRink, rinkOutline, referenceMarkings } from './rink-template.js';
 
 const vector = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const xyz = new THREE.Vector3();
 const glbCache = new Map();
 const iceCanvasCache = new Map();
+const BRAND_FONT = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+const BRAND_BLUE = '#367c9d';
+const BRAND_NAVY = '#243247';
+
+function isCompactDevice() {
+  return (
+    typeof window !== 'undefined' &&
+    (window.innerWidth <= 680 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches))
+  );
+}
 
 const DQS_PARS_GLSL = /* glsl */`
 #ifdef USE_SKINNING
@@ -199,10 +214,11 @@ const nextFrame = () =>
 
 export async function loadScene(canvas, manifest, base, signal, options = {}) {
   const { onProgress, buffers } = options;
-  const totalBytes = (manifest.replay?.bytes || 0) + (manifest.rink?.bytes || 0);
-  const received = { replay: 0, rink: 0 };
+  // The rink is a generic procedural template; the archived venue rink GLB is not downloaded.
+  const totalBytes = manifest.replay?.bytes || 0;
+  const received = { replay: 0 };
   const reportDownload = () => {
-    onProgress?.({ stage: 'download', loaded: Math.min(totalBytes, received.replay + received.rink), total: totalBytes });
+    onProgress?.({ stage: 'download', loaded: Math.min(totalBytes, received.replay), total: totalBytes });
   };
 
   const getBuffer = async (slot, file, prefetched) => {
@@ -219,20 +235,14 @@ export async function loadScene(canvas, manifest, base, signal, options = {}) {
     });
   };
 
-  const [motionBytes, rinkBytes] = await Promise.all([
-    getBuffer('replay', manifest.replay, buffers?.replay),
-    getBuffer('rink', manifest.rink, buffers?.rink),
-  ]);
+  const motionBytes = await getBuffer('replay', manifest.replay, buffers?.replay);
   signal.throwIfAborted();
 
   onProgress?.({ stage: 'parse', loaded: totalBytes, total: totalBytes });
   await nextFrame();
   signal.throwIfAborted();
 
-  const [motion, rink] = await Promise.all([
-    new GLTFLoader().parseAsync(motionBytes.slice(0), ''),
-    new GLTFLoader().parseAsync(rinkBytes.slice(0), ''),
-  ]);
+  const motion = await new GLTFLoader().parseAsync(motionBytes.slice(0), '');
   signal.throwIfAborted();
   const extras = motion.parser.json.extras || {};
   const speedAcc = extras.comPlanarSpeed ?? extras.pelvisPlanarSpeed;
@@ -242,38 +252,50 @@ export async function loadScene(canvas, manifest, base, signal, options = {}) {
     comProj = (await motion.parser.getDependency('accessor', extras.comProjection)).array;
   }
   signal.throwIfAborted();
-  return new ReplayScene(canvas, manifest, motion, rink, speed.array, comProj);
+  return new ReplayScene(canvas, manifest, motion, speed.array, comProj);
 }
 
 function createArenaEnv(renderer) {
-  // Soft, diffused arena environment — eliminates harsh mirror glare hotspots on ice while
-  // preserving natural reflections on chrome blades and sculpted porcelain/satin surfaces.
+  // Night-arena environment: a dark venue box lit by rows of HDR ceiling light banks.
+  // Gives chrome blades / ceramic body crisp highlights and the ice a soft broadcast sheen,
+  // without the bright grey-white wash of a daylight studio.
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = new THREE.Scene();
-  env.background = new THREE.Color(0x9fb5c8);
-  const wallMat = new THREE.MeshBasicMaterial({ color: 0xb6cadb, side: THREE.BackSide });
-  env.add(new THREE.Mesh(new THREE.BoxGeometry(44, 22, 44), wallMat));
+  env.background = new THREE.Color(0x060d16);
+  const wallMat = new THREE.MeshBasicMaterial({ color: 0x0d1a29, side: THREE.BackSide });
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(64, 24, 44), wallMat));
+  // Lit ice below bounces cool light back onto the skater.
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(44, 44),
-    new THREE.MeshBasicMaterial({ color: 0xc5d7e6 })
+    new THREE.PlaneGeometry(56, 28),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.30, 0.36, 0.42) })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -5;
   env.add(floor);
-  // Broad, gentle overhead skylights (soft off-white, not blinding pure white)
-  const skyMat = new THREE.MeshBasicMaterial({ color: 0xe6eff6 });
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(34, 24), skyMat);
-  ceiling.position.set(0, 10.5, 0);
-  ceiling.rotation.x = Math.PI / 2;
-  env.add(ceiling);
-  const sideFill = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 8),
-    new THREE.MeshBasicMaterial({ color: 0xeae4dc })
+  // Rows of overhead light banks (HDR > 1 so PMREM keeps real highlights).
+  const bankMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 2.0, 2.2), side: THREE.DoubleSide });
+  for (const z of [-9, -3, 3, 9]) {
+    const bank = new THREE.Mesh(new THREE.PlaneGeometry(30, 1.1), bankMat);
+    bank.position.set(0, 10.5, z);
+    bank.rotation.x = Math.PI / 2;
+    env.add(bank);
+  }
+  // Faint warm scoreboard / stand glow on one side for blade sparkle variety.
+  const sideGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, 5),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.42, 0.30) })
   );
-  sideFill.position.set(16, 4, 18);
-  sideFill.lookAt(0, 0, 0);
-  env.add(sideFill);
-  const tex = pmrem.fromScene(env, 0.08).texture;
+  sideGlow.position.set(14, 4, 20);
+  sideGlow.lookAt(0, 2, 0);
+  env.add(sideGlow);
+  const coolGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, 5),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.16, 0.34, 0.50) })
+  );
+  coolGlow.position.set(-16, 4, -20);
+  coolGlow.lookAt(0, 2, 0);
+  env.add(coolGlow);
+  const tex = pmrem.fromScene(env, 0.04).texture;
   pmrem.dispose();
   env.traverse(o => {
     if (o.geometry) o.geometry.dispose();
@@ -297,11 +319,11 @@ function getIceCanvases(size) {
   roughCanvas.height = size;
   const rc = roughCanvas.getContext('2d');
 
-  // 1. Base calm glacial-blue ice tone (low glare, comfortable on bright displays)
-  ac.fillStyle = '#c8d9e7';
+  // 1. Competition white ice (white paint beneath the sheet); depth comes from lighting, not albedo.
+  ac.fillStyle = '#dde6ee';
   ac.fillRect(0, 0, size, size);
   // Base satin roughness (~0.36 -> rgb 92) so ice has a soft sheen without blinding mirror blobs
-  rc.fillStyle = 'rgb(96,96,96)';
+  rc.fillStyle = 'rgb(128,128,128)';
   rc.fillRect(0, 0, size, size);
 
   let seed = 42071;
@@ -323,8 +345,8 @@ function getIceCanvases(size) {
     const y = rand() * size;
     const r = (65 + rand() * 175) * scale;
     const cool = rand() > 0.45;
-    const col0 = cool ? 'rgba(174, 198, 219, 0.24)' : 'rgba(220, 232, 242, 0.22)';
-    const col1 = cool ? 'rgba(174, 198, 219, 0)' : 'rgba(220, 232, 242, 0)';
+    const col0 = cool ? 'rgba(196, 213, 229, 0.09)' : 'rgba(250, 252, 255, 0.12)';
+    const col1 = cool ? 'rgba(196, 213, 229, 0)' : 'rgba(250, 252, 255, 0)';
     const rv = cool ? 84 : 112;
     for (const [ox, oy] of wrapOffsets) {
       const cx = x + ox, cy = y + oy;
@@ -354,11 +376,11 @@ function getIceCanvases(size) {
     const y0 = i * laneH;
     const grad = ac.createLinearGradient(0, y0, 0, y0 + laneH);
     const bright = i % 2 === 0;
-    grad.addColorStop(0.0, 'rgba(164, 188, 210, 0.14)');
-    grad.addColorStop(0.08, bright ? 'rgba(219, 231, 242, 0.14)' : 'rgba(182, 204, 224, 0.08)');
-    grad.addColorStop(0.5, bright ? 'rgba(224, 236, 246, 0.16)' : 'rgba(178, 200, 220, 0.10)');
-    grad.addColorStop(0.92, bright ? 'rgba(219, 231, 242, 0.12)' : 'rgba(182, 204, 224, 0.08)');
-    grad.addColorStop(1.0, 'rgba(164, 188, 210, 0.14)');
+    grad.addColorStop(0.0, 'rgba(198, 212, 226, 0.05)');
+    grad.addColorStop(0.08, bright ? 'rgba(248, 251, 254, 0.06)' : 'rgba(216, 227, 238, 0.03)');
+    grad.addColorStop(0.5, bright ? 'rgba(252, 253, 255, 0.07)' : 'rgba(212, 224, 236, 0.04)');
+    grad.addColorStop(0.92, bright ? 'rgba(248, 251, 254, 0.05)' : 'rgba(216, 227, 238, 0.03)');
+    grad.addColorStop(1.0, 'rgba(198, 212, 226, 0.05)');
     ac.fillStyle = grad;
     ac.fillRect(0, y0, size, laneH);
 
@@ -383,7 +405,7 @@ function getIceCanvases(size) {
     const frosty = rand() > 0.32;
     const w = (frosty ? (0.55 + rand() * 1.15) : (0.7 + rand() * 1.1)) * Math.max(0.75, scale);
     const alphaA = frosty ? (0.14 + rand() * 0.20) : (0.07 + rand() * 0.10);
-    const strokeA = frosty ? `rgba(236, 244, 251, ${alphaA.toFixed(3)})` : `rgba(134, 160, 186, ${alphaA.toFixed(3)})`;
+    const strokeA = frosty ? `rgba(255, 255, 255, ${alphaA.toFixed(3)})` : `rgba(148, 170, 192, ${alphaA.toFixed(3)})`;
     const strokeR = frosty ? 'rgba(196, 196, 196, 0.42)' : 'rgba(150, 150, 150, 0.24)';
 
     for (const [ox, oy] of wrapOffsets) {
@@ -415,7 +437,7 @@ function getIceCanvases(size) {
       for (const [ox, oy] of wrapOffsets) {
         const cx = x + ox, cy = y + oy;
         if (cx + rr < 0 || cx - rr > size || cy + rr < 0 || cy - rr > size) continue;
-        ac.strokeStyle = 'rgba(232, 241, 249, 0.16)';
+        ac.strokeStyle = 'rgba(176, 194, 212, 0.14)';
         ac.lineWidth = 0.85 * Math.max(0.8, scale);
         ac.beginPath();
         ac.arc(cx, cy, rr, a0, a0 + span);
@@ -436,10 +458,8 @@ function getIceCanvases(size) {
 }
 
 function createIceTextureSet() {
-  const isCompactDevice =
-    typeof window !== 'undefined' &&
-    (window.innerWidth <= 680 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
-  const { albedoCanvas, roughCanvas } = getIceCanvases(isCompactDevice ? 512 : 1024);
+  const compact = isCompactDevice();
+  const { albedoCanvas, roughCanvas } = getIceCanvases(compact ? 512 : 1024);
 
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
@@ -447,15 +467,145 @@ function createIceTextureSet() {
   albedoMap.wrapT = THREE.RepeatWrapping;
   // ShapeGeometry UVs are in metres -> 0.11 repeats/m puts each tile across ~9.1 m of ice.
   albedoMap.repeat.set(0.11, 0.11);
-  albedoMap.anisotropy = isCompactDevice ? 4 : 8;
+  albedoMap.anisotropy = compact ? 4 : 8;
 
   const roughMap = new THREE.CanvasTexture(roughCanvas);
   roughMap.wrapS = THREE.RepeatWrapping;
   roughMap.wrapT = THREE.RepeatWrapping;
   roughMap.repeat.set(0.11, 0.11);
-  roughMap.anisotropy = isCompactDevice ? 4 : 8;
+  roughMap.anisotropy = compact ? 4 : 8;
 
   return { albedoMap, roughMap };
+}
+
+// Centre-ice watermark: borderless "RinkSpace" wordmark frozen beneath the sheet.
+// "Rink" light + "Space" semibold in two close blues; the i's tittle becomes a small cyan
+// tracking dot (the point a skater leaves on the ice) - the only accent.
+function createCenterLogoTexture(width) {
+  const height = width / 4;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d');
+  const s = width / 2048;
+  // Soft edges so the letters read as paint under the ice rather than a printed sticker.
+  g.filter = `blur(${(2.2 * s).toFixed(2)}px)`;
+  g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
+
+  const light = px => `300 ${px}px ${BRAND_FONT}`;
+  const bold = px => `600 ${px}px ${BRAND_FONT}`;
+  const tracking = 0.012;
+  const measureRun = (text, font, px) => {
+    g.font = font(px);
+    return [...text].reduce((w, ch) => w + g.measureText(ch).width, 0) + tracking * px * (text.length - 1);
+  };
+  const drawRun = (text, font, px, x, y) => {
+    g.font = font(px);
+    for (const ch of text) {
+      g.fillText(ch, x, y);
+      x += g.measureText(ch).width + tracking * px;
+    }
+    return x;
+  };
+
+  // Fit the wordmark to ~88% of the canvas width.
+  let px = 390 * s;
+  const rinkText = 'R\u0131nk'; // dotless i; the tittle is drawn as the accent dot
+  const total = measureRun(rinkText, light, px) + tracking * px + measureRun('Space', bold, px);
+  px *= (1800 * s) / total;
+  const rinkW = measureRun(rinkText, light, px);
+  const spaceW = measureRun('Space', bold, px);
+  const fullW = rinkW + tracking * px + spaceW;
+
+  g.font = bold(px);
+  const capH = g.measureText('S').actualBoundingBoxAscent || px * 0.72;
+  const baseY = height / 2 + capH / 2;
+  const x0 = (width - fullW) / 2;
+
+  g.fillStyle = '#7aa2bb';
+  drawRun(rinkText, light, px, x0, baseY);
+  g.fillStyle = '#3d7696';
+  drawRun('Space', bold, px, x0 + rinkW + tracking * px, baseY);
+
+  // Accent tittle over the dotless i.
+  g.font = light(px);
+  const wR = g.measureText('R').width + tracking * px;
+  const wI = g.measureText('\u0131').width;
+  const xH = g.measureText('\u0131').actualBoundingBoxAscent || px * 0.53;
+  const dotR = px * 0.066;
+  g.fillStyle = '#2fb3d9';
+  g.beginPath();
+  g.arc(x0 + wR + wI / 2, baseY - xH - px * 0.12 - dotR, dotR, 0, Math.PI * 2);
+  g.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// Dasher-board livery tile: deep navy panel with a pale repeating wordmark.
+function createBoardLiveryTexture() {
+  const w = 2048, h = 168;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#16324d');
+  bg.addColorStop(0.55, '#102a43');
+  bg.addColorStop(1, '#0c2238');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(120, 200, 235, 0.22)';
+  g.fillRect(0, 0, w, 3);
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  const px = 72;
+  g.font = `650 ${px}px ${BRAND_FONT}`;
+  const parts = [
+    ['Rink', 'rgba(126, 206, 238, 0.62)'],
+    ['Science ', 'rgba(214, 232, 244, 0.46)'],
+    ['Lab', 'rgba(214, 232, 244, 0.46)'],
+  ];
+  g.font = `650 ${px}px ${BRAND_FONT}`;
+  const word = parts.map(([t]) => g.measureText(t).width).reduce((a, b) => a + b, 0);
+  g.font = `italic 400 ${px * 0.62}px ${BRAND_FONT}`;
+  const motto = '  \u00B7  Scientia in Glacie';
+  const mottoW = g.measureText(motto).width;
+  let x = (w - word - mottoW) / 2;
+  const y = h / 2 + 4;
+  g.font = `650 ${px}px ${BRAND_FONT}`;
+  for (const [t, c] of parts) {
+    g.fillStyle = c;
+    g.fillText(t, x, y);
+    x += g.measureText(t).width;
+  }
+  g.font = `italic 400 ${px * 0.62}px ${BRAND_FONT}`;
+  g.fillStyle = 'rgba(170, 210, 232, 0.40)';
+  g.fillText(motto, x, y + 4);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function createGlowSpriteTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function buildRibbonGeometry(points, width, yOffset, closed = false) {
@@ -533,7 +683,7 @@ function mergeGeometries(list) {
   return merged;
 }
 
-function buildWallBand(loop, y0, y1, offset = 0) {
+function buildWallBand(loop, y0, y1, offset = 0, uvTile = 0) {
   const n = loop.length;
   const pts = [];
   for (let i = 0; i < n; i++) {
@@ -548,14 +698,34 @@ function buildWallBand(loop, y0, y1, offset = 0) {
   }
   const positions = new Float32Array((n + 1) * 2 * 3);
   const normals = new Float32Array((n + 1) * 2 * 3);
+  const uvs = uvTile > 0 ? new Float32Array((n + 1) * 2 * 2) : null;
+  let perimeter = 0;
+  if (uvs) {
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      perimeter += Math.hypot(b.x - a.x, b.z - a.z);
+    }
+  }
+  // Snap tile length so the lettering repeats seamlessly around the closed loop.
+  const tile = uvs ? perimeter / Math.max(1, Math.round(perimeter / uvTile)) : 1;
   const indices = [];
+  let run = 0;
   for (let i = 0; i <= n; i++) {
     const p = pts[i % n];
+    if (i > 0) {
+      const q = pts[i - 1];
+      run += Math.hypot(p.x - q.x, p.z - q.z);
+    }
     const base = i * 6;
     positions[base] = p.x; positions[base + 1] = y0; positions[base + 2] = p.z;
     positions[base + 3] = p.x; positions[base + 4] = y1; positions[base + 5] = p.z;
     normals[base] = -p.ox; normals[base + 1] = 0; normals[base + 2] = -p.oz;
     normals[base + 3] = -p.ox; normals[base + 4] = 0; normals[base + 5] = -p.oz;
+    if (uvs) {
+      const u = run / tile;
+      uvs[i * 4] = u; uvs[i * 4 + 1] = 0;
+      uvs[i * 4 + 2] = u; uvs[i * 4 + 3] = 1;
+    }
     if (i < n) {
       const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
       indices.push(a, b, c, b, d, c);
@@ -564,6 +734,7 @@ function buildWallBand(loop, y0, y1, offset = 0) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  if (uvs) g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   g.setIndex(indices);
   return g;
 }
@@ -621,14 +792,15 @@ function speedColor(mps, out) {
 }
 
 class ReplayScene {
-  constructor(canvas, manifest, motion, rink, speed, comProj) {
+  constructor(canvas, manifest, motion, speed, comProj) {
     this.canvas = canvas;
     this.manifest = manifest;
     this.speed = speed;
+    this.rink = resolveRink(manifest);
     this.scene = new THREE.Scene();
-    // Calm, low-glare Nordic ice-slate arena atmosphere
-    this.scene.background = new THREE.Color(0x9fb5c7);
-    this.scene.fog = new THREE.Fog(0x9fb5c7, 56, 148);
+    // Night-arena atmosphere: deep navy venue, the lit ice sheet is the stage.
+    this.scene.background = new THREE.Color(0x070f19);
+    this.scene.fog = new THREE.Fog(0x08121d, 48, 135);
 
     this.model = motion.scene;
     this.bodyPieces = [];
@@ -698,7 +870,7 @@ class ReplayScene {
       this.renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.90;
+      this.renderer.toneMappingExposure = 1.0;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -737,29 +909,32 @@ class ReplayScene {
       this.dampRaf = requestAnimationFrame(step);
     });
 
-    // Balanced, comfortable studio arena lighting with strong skater sculpting & grounded shadow.
-    this.keyLight = new THREE.DirectionalLight(0xfff7ed, 2.15);
-    this.keyLight.position.set(5.2, 11.0, 5.8);
-    this.keyLight.castShadow = true;
-    const isCompactDevice =
-      typeof window !== 'undefined' &&
-      (window.innerWidth <= 680 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
-    const shadowRes = isCompactDevice ? 1024 : 2048;
-    this.keyLight.shadow.mapSize.set(shadowRes, shadowRes);
-    this.keyLight.shadow.camera.near = 1;
-    this.keyLight.shadow.camera.far = 26;
-    const s = 2.4;
-    Object.assign(this.keyLight.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
-    this.keyLight.shadow.bias = -0.00035;
-    this.keyLight.shadow.normalBias = 0.014;
-    this.keyLight.shadow.radius = 2.2;
-    this.scene.add(this.keyLight, this.keyLight.target);
+    // Night-arena lighting: a soft overhead spotlight follows the skater (light pool + grounded shadow),
+    // a gentle venue wash keeps the whole sheet readable, and a cool rim light separates the body
+    // from the dark background.
+    const compact = isCompactDevice();
+    this.poolLight = new THREE.SpotLight(0xf6f9ff, 1.9, 0, 0.34, 1, 0);
+    this.poolOffset = vector(5.6, 13.6, 6.3);
+    this.poolLight.position.copy(this.poolOffset);
+    this.poolLight.castShadow = true;
+    const shadowRes = compact ? 1024 : 2048;
+    this.poolLight.shadow.mapSize.set(shadowRes, shadowRes);
+    this.poolLight.shadow.camera.near = 4;
+    this.poolLight.shadow.camera.far = 34;
+    this.poolLight.shadow.focus = 0.42;
+    this.poolLight.shadow.bias = -0.00035;
+    this.poolLight.shadow.normalBias = 0.014;
+    this.poolLight.shadow.radius = 2.2;
+    this.scene.add(this.poolLight, this.poolLight.target);
 
-    const rim = new THREE.DirectionalLight(0x82dcff, 1.32);
+    this.arenaWash = new THREE.DirectionalLight(0xe4edff, 0.3);
+    this.arenaWash.position.set(-3, 20, 7);
+    const rim = new THREE.DirectionalLight(0x6fd0ff, 1.5);
     rim.position.set(-9.5, 7.2, -10.5);
-    const sideFill = new THREE.DirectionalLight(0xffe9d8, 0.42);
+    const sideFill = new THREE.DirectionalLight(0xffe2c8, 0.32);
     sideFill.position.set(-6.0, 3.8, 7.5);
-    this.scene.add(rim, sideFill, new THREE.HemisphereLight(0xe4f1fb, 0x7694ae, 0.65));
+    this.hemi = new THREE.HemisphereLight(0x9fb8d6, 0x0a1420, 0.32);
+    this.scene.add(this.arenaWash, rim, sideFill, this.hemi);
 
     this.joints = manifest.joints.map(name => motion.scene.getObjectByName(name));
     this.shoes = ['left_skate', 'right_skate'].map(name => motion.scene.getObjectByName(name));
@@ -781,9 +956,10 @@ class ReplayScene {
 
     this.buildContinuousTrails();
     this.buildSkeletonOverlay();
-    this.buildArenaRink(rink);
+    this.buildArena(this.rink);
+    this.setupPostProcessing();
 
-    this.layers = { body: true, shoes: true, skeleton: false, trail: true, trailMode: 'full' };
+    this.layers = { body: true, shoes: true, skeleton: false, trail: true, trailMode: 'full', markings: false };
     this.target = vector();
     this.cameraAnchor = vector();
     this.frame = 0;
@@ -857,8 +1033,8 @@ class ReplayScene {
     const pos = this.recentTrail.geometry.attributes.position.array;
     const col = this.recentTrail.geometry.attributes.color.array;
     const c = this._tmpColor;
-    // Blend tail softly into the textured cool-glacier ice tone.
-    const iceTint = { r: 0.74, g: 0.82, b: 0.88 };
+    // Blend tail softly into the white competition ice.
+    const iceTint = { r: 0.80, g: 0.86, b: 0.91 };
     for (let k = 0; k < count; k++) {
       const fi = start + k;
       const p = this.comPoints[fi];
@@ -898,234 +1074,297 @@ class ReplayScene {
     this.scene.add(this.bones);
   }
 
-  buildArenaRink(rink) {
-    this.rinkLines = [];
+  buildArena(rink) {
     this.arenaGroup = new THREE.Group();
-    rink.scene.updateMatrixWorld(true);
-    let boardBottom = null, boardTop = null;
-    const groups = {
-      redWide: [],
-      blueWide: [],
-      redThin: [],
-      blueThin: [],
-      curling: [],
-      creases: [],
-    };
+    const compact = isCompactDevice();
+    // Closed rounded-rectangle board line from the generic template (first point not repeated).
+    const loop = rinkOutline(rink, compact ? 18 : 28).map(p => vector(p.x, 0, p.z));
+    this.rinkLoop = loop;
+    this.rinkLines = [[...loop, loop[0].clone()]];
 
-    rink.scene.traverse(obj => {
-      if (!obj.isLine) return;
-      const attr = obj.geometry.getAttribute('position');
-      const pts = Array.from({ length: attr.count }, (_, i) =>
-        vector().fromBufferAttribute(attr, i).applyMatrix4(obj.matrixWorld)
-      );
-      this.rinkLines.push(pts);
-      const meta = obj.userData || {};
-      const label = String(meta.label || '');
-      const layer = String(meta.layer || '');
-      const closed = Boolean(meta.closed);
-
-      if (layer === 'board' || label.startsWith('board.')) {
-        const avgY = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-        if (label === 'board.bottom' || avgY < 0.25) boardBottom = pts;
-        else boardTop = pts;
-        return;
-      }
-
-      if (label.startsWith('ice.C:') || label === 'ice.C:segment0') {
-        groups.redWide.push({ pts, closed });
-      } else if (label.startsWith('ice.B1:') || label.startsWith('ice.B2:')) {
-        groups.blueWide.push({ pts, closed });
-      } else if (label.startsWith('ice.goal_crease')) {
-        groups.creases.push(pts);
-        groups.redThin.push({ pts, closed: false });
-      } else if (label.startsWith('ice.goal_line') || label.startsWith('ice.A') || label.startsWith('ice.goal_trapezoid')) {
-        groups.redThin.push({ pts, closed });
-      } else if (label.startsWith('ice.C0:')) {
-        groups.blueThin.push({ pts, closed });
-      } else if (label) {
-        groups.curling.push({ pts, closed });
-      } else {
-        const avgY = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-        const dx = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x));
-        const dz = Math.max(...pts.map(p => p.z)) - Math.min(...pts.map(p => p.z));
-        if (dx > 55 && dz > 28) {
-          if (avgY < 0.25) boardBottom = pts;
-          else boardTop = pts;
-        } else {
-          groups.blueThin.push({ pts, closed: false });
-        }
-      }
-    });
-
-    // Calm cool-slate outer arena floor so the white/ice-blue rink sits grounded in a venue.
+    // Dark venue floor so the lit sheet reads as the stage.
     const apron = new THREE.Mesh(
       new THREE.PlaneGeometry(260, 220),
-      new THREE.MeshStandardMaterial({ color: 0x8ea6ba, roughness: 0.92, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({ color: 0x0b1520, roughness: 0.94, metalness: 0.0 })
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.04;
     apron.receiveShadow = true;
     this.arenaGroup.add(apron);
 
-    // Multi-layered textured competition ice sheet.
-    if (boardBottom) {
-      this.iceTextures = createIceTextureSet();
-      const outline = new THREE.Shape(boardBottom.map(p => new THREE.Vector2(p.x, -p.z)));
-      const iceMat = this.renderer
-        ? new THREE.MeshPhysicalMaterial({
-            color: 0xffffff,
-            map: this.iceTextures.albedoMap,
-            roughness: 0.85,
-            roughnessMap: this.iceTextures.roughMap,
-            metalness: 0.01,
-            clearcoat: 0.34,
-            clearcoatRoughness: 0.34,
-            envMapIntensity: 0.42,
-            bumpMap: this.iceTextures.roughMap,
-            bumpScale: 0.009,
-          })
-        : new THREE.MeshBasicMaterial({ color: 0xc8d9e7 });
-      const ice = new THREE.Mesh(new THREE.ShapeGeometry(outline), iceMat);
-      ice.rotation.x = -Math.PI / 2;
-      ice.position.y = -0.002;
-      ice.receiveShadow = true;
-      this.arenaGroup.add(ice);
-
-      const boardH = boardTop ? Math.max(0.95, boardTop.reduce((a, p) => a + p.y, 0) / boardTop.length) : 1.016;
-      const kickH = 0.16;
-      const capH = 0.06;
-      const wallTop = boardH - capH;
-      const glassTop = boardH + 1.32;
-      const loop = boardBottom.length > 2 && boardBottom[0].distanceTo(boardBottom[boardBottom.length - 1]) < 0.01
-        ? boardBottom.slice(0, -1)
-        : boardBottom;
-
-      const addBoardMesh = (geom, mat, shadow = false) => {
-        const mesh = new THREE.Mesh(geom, mat);
-        mesh.receiveShadow = shadow;
-        this.arenaGroup.add(mesh);
-      };
-
-      // Subtle ice-perimeter shadow strip grounding the boards onto the ice sheet.
-      const perimeterAO = new THREE.Mesh(
-        buildCapRing(loop, 0.0005, -0.55, 0.02),
-        new THREE.MeshBasicMaterial({
-          color: 0x5c7c99,
-          transparent: true,
-          opacity: 0.11,
-          depthWrite: false,
+    // Clean competition-white ice sheet.
+    this.iceTextures = createIceTextureSet();
+    const outline = new THREE.Shape(loop.map(p => new THREE.Vector2(p.x, -p.z)));
+    const iceMat = this.renderer
+      ? new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          map: this.iceTextures.albedoMap,
+          roughness: 1.0,
+          roughnessMap: this.iceTextures.roughMap,
+          metalness: 0.0,
+          specularIntensity: 0.45,
+          clearcoat: 0.16,
+          clearcoatRoughness: 0.5,
+          envMapIntensity: 0.32,
+          bumpMap: this.iceTextures.roughMap,
+          bumpScale: 0.009,
         })
-      );
-      this.arenaGroup.add(perimeterAO);
+      : new THREE.MeshBasicMaterial({ color: 0xe8eff5 });
+    const ice = new THREE.Mesh(new THREE.ShapeGeometry(outline, compact ? 6 : 12), iceMat);
+    ice.rotation.x = -Math.PI / 2;
+    ice.position.y = -0.002;
+    ice.receiveShadow = true;
+    this.arenaGroup.add(ice);
 
-      // Muted warm-amber kickplate
-      addBoardMesh(
-        buildWallBand(loop, -0.01, kickH, 0.0),
-        new THREE.MeshStandardMaterial({ color: 0xd4ba58, roughness: 0.56, metalness: 0.02, side: THREE.DoubleSide }),
-        true
-      );
-      // Soft off-white dasher wall (calm, non-glaring)
-      addBoardMesh(
-        buildWallBand(loop, kickH, wallTop, 0.0),
-        new THREE.MeshStandardMaterial({ color: 0xdbe5ee, roughness: 0.46, metalness: 0.02, side: THREE.DoubleSide }),
-        true
-      );
-      // Outer shell of board wall
-      addBoardMesh(
-        buildWallBand(loop, -0.04, boardH, 0.16),
-        new THREE.MeshStandardMaterial({ color: 0x99b0c4, roughness: 0.68, metalness: 0.04, side: THREE.DoubleSide }),
-        false
-      );
-      // Deep Nordic ice-blue handrail cap
-      const capMat = new THREE.MeshStandardMaterial({ color: 0x1e5278, roughness: 0.38, metalness: 0.08, side: THREE.DoubleSide });
-      addBoardMesh(buildWallBand(loop, wallTop, boardH, -0.015), capMat, false);
-      addBoardMesh(buildCapRing(loop, boardH, -0.015, 0.17), capMat, false);
-
-      // Subtle translucent tempered-glass arena shield
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xc5dced,
-        roughness: 0.12,
-        metalness: 0.04,
+    // Centre-ice "RinkSpace" watermark, frozen beneath the sheet (no frame; shadows fall across it).
+    this.logoTexture = createCenterLogoTexture(compact ? 1024 : 2048);
+    const logoW = 17;
+    const logo = new THREE.Mesh(
+      new THREE.PlaneGeometry(logoW, logoW / 4),
+      new THREE.MeshPhysicalMaterial({
+        map: this.logoTexture,
         transparent: true,
-        opacity: 0.15,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const glassMesh = new THREE.Mesh(buildWallBand(loop, boardH, glassTop, 0.08), glassMat);
-      glassMesh.renderOrder = 4;
-      this.arenaGroup.add(glassMesh);
-
-      const rimPts = loop.map(p => vector(p.x, glassTop, p.z));
-      rimPts.push(rimPts[0].clone());
-      this.arenaGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(rimPts),
-        new THREE.LineBasicMaterial({ color: 0x6f93b0, transparent: true, opacity: 0.42 })
-      ));
-      const postPos = [];
-      let accum = 0;
-      for (let i = 0; i < loop.length; i++) {
-        const a = loop[i], b = loop[(i + 1) % loop.length];
-        accum += a.distanceTo(b);
-        if (accum >= 2.75) {
-          accum = 0;
-          postPos.push(a.x, boardH, a.z, a.x, glassTop, a.z);
-        }
-      }
-      const postGeom = new THREE.BufferGeometry();
-      postGeom.setAttribute('position', new THREE.Float32BufferAttribute(postPos, 3));
-      this.arenaGroup.add(new THREE.LineSegments(
-        postGeom,
-        new THREE.LineBasicMaterial({ color: 0x7e9fb9, transparent: true, opacity: 0.28 })
-      ));
-    }
-
-    // Physical-width under-ice markings (softly submerged beneath ice haze)
-    const addMarkings = (items, width, color, opacity, y) => {
-      const geoms = items.map(it => buildRibbonGeometry(it.pts, width, y, it.closed)).filter(Boolean);
-      const merged = mergeGeometries(geoms);
-      if (!merged) return;
-      const mat = new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.42,
-        metalness: 0.0,
-        transparent: true,
-        opacity,
+        opacity: 0.4,
+        roughness: 0.5,
+        metalness: 0,
+        specularIntensity: 0.45,
+        clearcoat: 0.16,
+        clearcoatRoughness: 0.5,
+        envMapIntensity: 0.32,
         depthWrite: false,
         polygonOffset: true,
-        polygonOffsetFactor: -1,
-      });
-      const mesh = new THREE.Mesh(merged, mat);
-      mesh.receiveShadow = true;
-      mesh.renderOrder = 1;
-      this.arenaGroup.add(mesh);
-    };
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    logo.rotation.x = -Math.PI / 2;
+    logo.position.y = 0.0008;
+    logo.receiveShadow = true;
+    logo.renderOrder = 1;
+    this.arenaGroup.add(logo);
 
-    addMarkings(groups.curling, 0.035, 0x7b98b0, 0.20, 0.0012);
-    addMarkings(groups.blueThin, 0.055, 0x2d68ab, 0.46, 0.0018);
-    addMarkings(groups.redThin, 0.055, 0xb84e58, 0.44, 0.0020);
-    addMarkings(groups.blueWide, 0.28, 0x2a66aa, 0.52, 0.0024);
-    addMarkings(groups.redWide, 0.28, 0xb8444e, 0.52, 0.0026);
-
-    for (const creasePts of groups.creases) {
-      if (creasePts.length < 3) continue;
-      const shape = new THREE.Shape(creasePts.map(p => new THREE.Vector2(p.x, -p.z)));
-      const crease = new THREE.Mesh(
-        new THREE.ShapeGeometry(shape),
+    // Optional faint IIHF reference markings (toggle: layers.markings, default off).
+    this.markingsGroup = new THREE.Group();
+    this.markingsGroup.visible = false;
+    this.markingLines = [];
+    const markColors = { red: 0xc0505a, blue: 0x2d6aaf };
+    const byStyle = new Map();
+    for (const m of referenceMarkings(rink)) {
+      const pts = m.pts.map(p => vector(p.x, 0, p.z));
+      this.markingLines.push(m.closed ? [...pts, pts[0].clone()] : pts);
+      const key = `${m.kind}:${m.width}`;
+      if (!byStyle.has(key)) byStyle.set(key, { color: markColors[m.kind], width: m.width, items: [] });
+      byStyle.get(key).items.push({ pts, closed: m.closed });
+    }
+    let markY = 0.0012;
+    for (const style of byStyle.values()) {
+      const merged = mergeGeometries(
+        style.items.map(it => buildRibbonGeometry(it.pts, style.width, markY, it.closed)).filter(Boolean)
+      );
+      markY += 0.0002;
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(
+        merged,
         new THREE.MeshStandardMaterial({
-          color: 0x6ca9cf,
-          roughness: 0.4,
+          color: style.color,
+          roughness: 0.42,
           transparent: true,
-          opacity: 0.24,
+          opacity: style.width > 0.1 ? 0.34 : 0.4,
           depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3,
         })
       );
-      crease.rotation.x = -Math.PI / 2;
-      crease.position.y = 0.0016;
-      crease.receiveShadow = true;
-      this.arenaGroup.add(crease);
+      mesh.receiveShadow = true;
+      mesh.renderOrder = 1;
+      this.markingsGroup.add(mesh);
     }
+    this.arenaGroup.add(this.markingsGroup);
 
+    this.buildBoards(loop);
+    this.buildStands(loop, compact);
     this.scene.add(this.arenaGroup);
+  }
+
+  buildBoards(loop) {
+    const boardH = 1.07;
+    const kickH = 0.16;
+    const capH = 0.06;
+    const wallTop = boardH - capH;
+    const glassTop = boardH + 1.32;
+    const add = (geom, mat, shadow = false) => {
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.receiveShadow = shadow;
+      this.arenaGroup.add(mesh);
+      return mesh;
+    };
+
+    // Soft contact shadow where the boards meet the ice.
+    add(
+      buildCapRing(loop, 0.0005, -0.6, 0.02),
+      new THREE.MeshBasicMaterial({ color: 0x24384d, transparent: true, opacity: 0.16, depthWrite: false })
+    );
+    // Graphite kick plate.
+    add(
+      buildWallBand(loop, -0.01, kickH, 0.0),
+      new THREE.MeshStandardMaterial({ color: 0x1b2735, roughness: 0.6, metalness: 0.04, side: THREE.DoubleSide }),
+      true
+    );
+    // Deep-navy dasher panels with repeating RinkScience Lab livery.
+    this.boardTexture = createBoardLiveryTexture();
+    add(
+      buildWallBand(loop, kickH, wallTop, 0.0, 9.6),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: this.boardTexture,
+        roughness: 0.42,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      }),
+      true
+    );
+    // Outer shell.
+    add(
+      buildWallBand(loop, -0.04, boardH, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x0f1c2a, roughness: 0.8, metalness: 0.04, side: THREE.DoubleSide })
+    );
+    // Steel-blue cap rail.
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x24384d, roughness: 0.36, metalness: 0.2, side: THREE.DoubleSide });
+    add(buildWallBand(loop, wallTop, boardH, -0.015), capMat);
+    add(buildCapRing(loop, boardH, -0.015, 0.17), capMat);
+    // Soft cyan LED ribbon along the inner cap edge: diffuse glow, kept below the bloom threshold.
+    add(
+      buildWallBand(loop, wallTop - 0.03, wallTop - 0.01, -0.018),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.2, 0.62, 0.85),
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide,
+      })
+    );
+
+    // Tempered-glass shield.
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9fc2dd,
+      roughness: 0.08,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.1,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      envMapIntensity: 0.8,
+    });
+    const glassMesh = new THREE.Mesh(buildWallBand(loop, boardH, glassTop, 0.08), glassMat);
+    glassMesh.renderOrder = 4;
+    this.arenaGroup.add(glassMesh);
+
+    const rimPts = loop.map(p => vector(p.x, glassTop, p.z));
+    rimPts.push(rimPts[0].clone());
+    this.arenaGroup.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(rimPts),
+      new THREE.LineBasicMaterial({ color: 0x5f88a8, transparent: true, opacity: 0.5 })
+    ));
+    const postPos = [];
+    let accum = 0;
+    for (let i = 0; i < loop.length; i++) {
+      const a = loop[i], b = loop[(i + 1) % loop.length];
+      accum += a.distanceTo(b);
+      if (accum >= 2.75) {
+        accum = 0;
+        postPos.push(a.x, boardH, a.z, a.x, glassTop, a.z);
+      }
+    }
+    const postGeom = new THREE.BufferGeometry();
+    postGeom.setAttribute('position', new THREE.Float32BufferAttribute(postPos, 3));
+    this.arenaGroup.add(new THREE.LineSegments(
+      postGeom,
+      new THREE.LineBasicMaterial({ color: 0x5f88a8, transparent: true, opacity: 0.32 })
+    ));
+  }
+
+  buildStands(loop, compact) {
+    // Stepped seating bowl silhouette: dark tiers that fade into the fog.
+    const rows = compact ? 10 : 14;
+    const start = 3.0, depth = 0.85, rise = 0.42, firstH = 1.15;
+    const even = [], odd = [];
+    for (let k = 0; k < rows; k++) {
+      const d0 = start + k * depth;
+      const h = firstH + k * rise;
+      const target = k % 2 ? odd : even;
+      target.push(buildWallBand(loop, k === 0 ? -0.04 : h - rise, h, d0));
+      target.push(buildCapRing(loop, h, d0, d0 + depth));
+    }
+    const backD = start + rows * depth;
+    const topH = firstH + (rows - 1) * rise;
+    even.push(buildWallBand(loop, topH, topH + 4.5, backD));
+    const seatMat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide });
+    const evenMesh = new THREE.Mesh(mergeGeometries(even), seatMat(0x13263a));
+    const oddMesh = new THREE.Mesh(mergeGeometries(odd), seatMat(0x0e1c2b));
+    this.arenaGroup.add(evenMesh, oddMesh);
+
+    // Warm aisle lights scattered along the tiers.
+    const n = loop.length;
+    const normals = loop.map((p, i) => {
+      const prev = loop[(i - 1 + n) % n], next = loop[(i + 1) % n];
+      const tx = next.x - prev.x, tz = next.z - prev.z;
+      const len = Math.hypot(tx, tz) || 1;
+      let ox = -tz / len, oz = tx / len;
+      if (ox * p.x + oz * p.z < 0) { ox = -ox; oz = -oz; }
+      return [ox, oz];
+    });
+    const aisleIdx = [];
+    let run = 0;
+    for (let i = 0; i < n; i++) {
+      run += loop[i].distanceTo(loop[(i + 1) % n]);
+      if (run >= 7.5) { run = 0; aisleIdx.push(i); }
+    }
+    const pos = [];
+    for (const i of aisleIdx) {
+      const [ox, oz] = normals[i];
+      for (let k = 1; k < rows; k += 2) {
+        const d = start + k * depth + 0.1;
+        pos.push(loop[i].x + ox * d, firstH + k * rise + 0.05, loop[i].z + oz * d);
+      }
+    }
+    if (pos.length) {
+      this.glowTexture = createGlowSpriteTexture();
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const lights = new THREE.Points(
+        geom,
+        new THREE.PointsMaterial({
+          color: new THREE.Color(2.4, 1.7, 1.0),
+          size: 0.32,
+          map: this.glowTexture,
+          transparent: true,
+          depthWrite: false,
+          sizeAttenuation: true,
+        })
+      );
+      this.arenaGroup.add(lights);
+    }
+  }
+
+  setupPostProcessing() {
+    if (!this.renderer || isCompactDevice() || !this.renderer.capabilities.isWebGL2) return;
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    rt.texture.name = 'RinkSpace.bloomInput';
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // Threshold sits above the lit ice (~0.7 linear) so only LEDs, aisle lights and blade glints bloom.
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.5, 1.3);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+  }
+
+  updateViewLighting() {
+    // Strong follow pool up close; broader, flatter venue light for Rink/Top overviews.
+    const d = this.camera.position.distanceTo(this.controls.target);
+    const t = Math.min(1, Math.max(0, (d - 8) / 34));
+    const k = t * t * (3 - 2 * t);
+    this.poolLight.intensity = 1.9 - 0.8 * k;
+    this.arenaWash.intensity = 0.34 + 0.5 * k;
   }
 
   isFrameValid(frame) {
@@ -1137,8 +1376,13 @@ class ReplayScene {
     if (!width || !height) return;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    if (this.renderer) this.renderer.setSize(width, height, false);
-    else {
+    if (this.renderer) {
+      this.renderer.setSize(width, height, false);
+      if (this.composer) {
+        this.composer.setPixelRatio(this.renderer.getPixelRatio());
+        this.composer.setSize(width, height);
+      }
+    } else {
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
       this.canvas.width = Math.round(width * dpr);
       this.canvas.height = Math.round(height * dpr);
@@ -1168,8 +1412,8 @@ class ReplayScene {
     }
     this.target.copy(pos);
 
-    this.keyLight.target.position.set(pos.x, 0, pos.z);
-    this.keyLight.position.set(pos.x + 5.2, 11.0, pos.z + 5.8);
+    this.poolLight.target.position.set(pos.x, 0, pos.z);
+    this.poolLight.position.set(pos.x + this.poolOffset.x, this.poolOffset.y, pos.z + this.poolOffset.z);
 
     const vertices = this.bones.geometry.attributes.position;
     for (let j = 1; j < this.joints.length; j++) {
@@ -1267,14 +1511,18 @@ class ReplayScene {
     this.bodyPieces.forEach(o => { o.visible = this.layers.body; });
     this.shoes.forEach(s => { s.visible = this.layers.shoes; });
     this.bones.visible = valid && this.layers.skeleton;
+    if (this.markingsGroup) this.markingsGroup.visible = Boolean(this.layers.markings);
     this.updateTrails(this.frame);
     if (draw) this.draw();
   }
 
   draw() {
     if (!this.canvas.width || !this.rinkLines) return;
-    if (this.renderer) this.renderer.render(this.scene, this.camera);
-    else this.drawProjected();
+    if (this.renderer) {
+      this.updateViewLighting();
+      if (this.composer) this.composer.render();
+      else this.renderer.render(this.scene, this.camera);
+    } else this.drawProjected();
   }
 
   drawProjected() {
@@ -1291,8 +1539,19 @@ class ReplayScene {
       }
       ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke();
     };
-    ctx.fillStyle = '#c8d9e7'; ctx.fillRect(0, 0, w, h);
-    this.rinkLines.forEach(line => stroke(line, '#8ba8be', 1));
+    ctx.fillStyle = '#070f19'; ctx.fillRect(0, 0, w, h);
+    // Fill the ice sheet white, then outline the boards.
+    ctx.beginPath();
+    let started = false;
+    for (const p of this.rinkLines[0]) {
+      const [x, y, z] = projected(p);
+      if (z < -1 || z > 1) continue;
+      if (started) ctx.lineTo(x, y); else { ctx.moveTo(x, y); started = true; }
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#e8eff5'; ctx.fill();
+    this.rinkLines.forEach(line => stroke(line, '#24384d', 2));
+    if (this.layers.markings) this.markingLines.forEach(line => stroke(line, 'rgba(120,140,170,0.55)', 1));
     if (this.layers.trailMode !== 'off' && this.frame > 0) {
       stroke(this.comPoints.slice(0, this.frame + 1), '#1a6f86', 2);
     }
@@ -1316,6 +1575,13 @@ class ReplayScene {
     this.envTexture?.dispose();
     this.iceTextures?.albedoMap?.dispose();
     this.iceTextures?.roughMap?.dispose();
+    this.logoTexture?.dispose();
+    this.boardTexture?.dispose();
+    this.glowTexture?.dispose();
+    if (this.composer) {
+      this.composer.passes.forEach(p => p.dispose?.());
+      this.composer.dispose();
+    }
     const geometries = new Set(), materials = new Set();
     this.scene.traverse(obj => {
       if (obj.geometry) geometries.add(obj.geometry);

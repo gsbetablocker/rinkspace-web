@@ -10,7 +10,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261206p2';
+} from './site-ui.js?v=20261208a';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -162,6 +162,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     speed: true,
     trail: true,
     trailMode: 'full',
+    markings: false,
     ...restore.layers,
   };
   const state = {
@@ -211,7 +212,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       loaderLabel.textContent = tr('正在加载三维引擎与节目清单…', 'Loading 3D engine & manifest…');
       loaderMeta.textContent = loaderState.total > 0 ? `${pct}% · ${fmtMB(loaderState.total)} MB` : `${pct}%`;
     } else if (loaderState.stage === 'download') {
-      loaderLabel.textContent = tr('正在下载三维冰场与运动数据…', 'Downloading 3D rink & motion data…');
+      loaderLabel.textContent = tr('正在下载三维运动数据…', 'Downloading 3D motion data…');
       loaderMeta.textContent =
         loaderState.total > 0
           ? `${fmtMB(loaderState.loaded)} / ${fmtMB(loaderState.total)} MB · ${pct}%`
@@ -664,6 +665,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       layerShoes: tr('冰鞋', 'Skates'),
       layerSkel: tr('骨架', 'Skeleton'),
       layerSpeed: tr('滑速显示', 'Speed HUD'),
+      layerMarkings: tr('冰面参考线', 'Rink markings'),
       popTrail: tr('质心冰面轨迹', 'COM ice path'),
       trailFull: tr('全程', 'Full'),
       trailRecent: tr('尾迹', 'Trail'),
@@ -942,8 +944,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       const canParallelGlb = Boolean(
         preload &&
           preload.version === version &&
-          preload.replay?.path &&
-          preload.rink?.path
+          preload.replay?.path
       );
       const estimatedTotal = preload?.totalBytes || 0;
       loaderState = { mode: 'loading', stage: 'engine', pct: 6, loaded: 0, total: estimatedTotal };
@@ -958,11 +959,10 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
 
       let prefetchedBuffersPromise = null;
       if (canParallelGlb) {
-        const parallelTotal = (preload.replay.bytes || 0) + (preload.rink.bytes || 0);
-        const rec = { replay: 0, rink: 0 };
-        const onChunk = (slot, bytes) => {
-          rec[slot] = bytes;
-          const loaded = Math.min(parallelTotal, rec.replay + rec.rink);
+        // The rink is a procedural template now; only the motion GLB is streamed.
+        const parallelTotal = preload.replay.bytes || 0;
+        const onChunk = bytes => {
+          const loaded = Math.min(parallelTotal, bytes);
           const ratio = parallelTotal > 0 ? loaded / parallelTotal : 0;
           loaderState = {
             mode: 'loading',
@@ -973,11 +973,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
           };
           renderLoader();
         };
-        prefetchedBuffersPromise = Promise.all([
-          streamBytes(new URL(preload.replay.path, base), preload.replay.bytes, signal, b => onChunk('replay', b)),
-          streamBytes(new URL(preload.rink.path, base), preload.rink.bytes, signal, b => onChunk('rink', b)),
-        ])
-          .then(([replayBuf, rinkBuf]) => ({ replay: replayBuf, rink: rinkBuf }))
+        prefetchedBuffersPromise = streamBytes(new URL(preload.replay.path, base), preload.replay.bytes, signal, onChunk)
+          .then(replayBuf => ({ replay: replayBuf }))
           .catch(() => null);
       }
 
@@ -994,9 +991,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       if (prefetchedBuffersPromise) {
         const matchesManifest =
           manifest.replay?.path === preload.replay.path &&
-          manifest.replay?.bytes === preload.replay.bytes &&
-          manifest.rink?.path === preload.rink.path &&
-          manifest.rink?.bytes === preload.rink.bytes;
+          manifest.replay?.bytes === preload.replay.bytes;
         if (matchesManifest) {
           buffers = await prefetchedBuffersPromise;
         }

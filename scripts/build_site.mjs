@@ -230,7 +230,8 @@ async function main() {
       manifestRel: './' + manifestRel,
       replay: manifestJson.replay,
       rink: manifestJson.rink,
-      totalBytes: (manifestJson.replay?.bytes || 0) + (manifestJson.rink?.bytes || 0),
+      // The player builds a generic rink template; the archived rink GLB is not downloaded.
+      totalBytes: manifestJson.replay?.bytes || 0,
       downloads: {
         manifest: './' + manifestRel,
         replay: './' + path.posix.join(manifestDirRel, manifestJson.replay.path),
