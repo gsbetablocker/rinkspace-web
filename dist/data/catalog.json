@@ -41,16 +41,13 @@
     "version": "a2257c1ca4c2",
     "manifest": "./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json",
     "poster": "./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp",
+    "cover": "./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp",
     "country": "JPN",
     "category": {
       "zh": "青年组女子单人滑",
       "en": "Junior women’s singles"
     },
     "source_start": 22.12,
-    "source_url": "https://www.youtube.com/watch?v=O6j8L8TmfKo",
-    "note": {
-      "zh": "RinkSpace 于 2026 年 12 月 3 日指定的暂定最终版（a2257c1c），覆盖全部九个镜头。单机位深度、尺度、真实接冰与受力仍待独立验证。原片 00:50.120 附近 3T 落冰左膝瞬变、01:31.920 抓脚与 01:47.540 扶髋局部穿模，以及 03:02 附近抓脚深度仍有剩余偏差。",
-      "en": "Provisional final reconstruction (a2257c1c) designated on 3 December 2026 across all nine shots. Single-view depth, scale, true ice contact and forces await independent validation. Known residual issues include a left-knee transient on the 3T landing near 0:50.12, local mesh overlap at 1:31.92 and 1:47.54, and late catch-foot depth near 3:02."
-    }
+    "source_url": "https://www.youtube.com/watch?v=O6j8L8TmfKo"
   }
 ]

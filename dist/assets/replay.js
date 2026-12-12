@@ -1,7 +1,10 @@
 import {
   ASSET_VERSION,
+  DEFAULT_VIEW,
   PLAYER_BUNDLE_VERSION,
   PLAYER_ICONS as ICONS,
+  elementKind,
+  elementKindLabel,
   esc,
   fmtMB,
   fmtShort as formatShort,
@@ -10,10 +13,19 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261208a';
+} from './site-ui.js?v=20261211a';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
+const GUIDE_SEEN_KEY = 'rinkspace-guide-seen';
+const GUIDE_AUTO_HIDE_MS = 5000;
+const guideSeenBefore = () => {
+  try {
+    return localStorage.getItem(GUIDE_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 const clamp = (n, max) => Math.min(max, Math.max(0, Math.round(Number(n) || 0)));
 const format = seconds => {
   const centis = Math.round(seconds * 100);
@@ -147,11 +159,13 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   const canvas = find('canvas');
   const speedHud = find('[data-speed-hud]');
   const speedVal = find('[data-speed]');
-  const speedDot = find('[data-speed-dot]');
+  const speedApprox = find('.motion-speed-approx');
   const version = params.get('v') || row.version;
 
   let scene, manifest, base, analysis, analysisRequest, raf = 0, anchor = 0, startFrame = 0;
-  let hideTimer = 0, shareTimer = 0, pseudoFs = false, heroDismissed = false, guideDismissed = false;
+  let hideTimer = 0, shareTimer = 0, guideTimer = 0, pseudoFs = false, heroDismissed = false;
+  let guideDismissed = guideSeenBefore();
+  let elementEls = { labels: [], chips: [] }, activeElement = -1, labelObserver = null;
   let shareCopied = false, touchScrubbing = false, prevBodyOverflow = '', prevDocOverflow = '';
   let loaderState = { mode: 'loading', stage: 'engine', pct: 0, loaded: 0, total: preload?.totalBytes || 0 };
 
@@ -167,13 +181,14 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   };
   const state = {
     frame: restore.frame ?? Number(params.get('frame') ?? Number(params.get('t') || 0) * row.fps.num),
-    view: restore.view ?? params.get('view') ?? 'follow',
+    view: restore.view ?? params.get('view') ?? DEFAULT_VIEW,
     rate: restore.rate ?? 1,
     playing: false,
     layers: initLayers,
   };
   state.frame = clamp(state.frame, row.frame_count - 1);
-  if (!views.includes(state.view)) state.view = 'follow';
+  if (!views.includes(state.view)) state.view = DEFAULT_VIEW;
+  if (guideDismissed && guideCard) guideCard.hidden = true;
 
   function renderLoader() {
     if (!loader || loader.hidden) return;
@@ -316,7 +331,11 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
 
   function dismissGuide() {
     guideDismissed = true;
+    clearTimeout(guideTimer);
     if (guideCard) guideCard.hidden = true;
+    try {
+      localStorage.setItem(GUIDE_SEEN_KEY, '1');
+    } catch {}
   }
 
   function findElementAt(frame) {
@@ -348,6 +367,57 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     bar.value = frame;
     fill.style.width = pct + '%';
     thumb.style.left = pct + '%';
+    scrub.style.setProperty('--p', pct + '%');
+  }
+
+  /** Highlight the element under the playhead on the timeline labels and the chip row. */
+  function syncActiveElement(frame) {
+    const list = manifest?.elements;
+    if (!list?.length) return;
+    let idx = -1;
+    for (let i = 0; i < list.length; i++) {
+      const end = list[i].end_frame ?? list[i].frame + manifest.clock.fps * 2;
+      if (frame >= list[i].frame && frame < end) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx === activeElement) return;
+    activeElement = idx;
+    elementEls.labels.forEach((n, i) => n.classList.toggle('is-active', i === idx));
+    elementEls.chips.forEach((n, i) => {
+      n.classList.toggle('is-active', i === idx);
+      n.setAttribute('aria-current', i === idx ? 'true' : 'false');
+    });
+    layoutMarkerLabels();
+  }
+
+  /**
+   * Place timeline labels above their segments, clamped to the track. On narrow
+   * screens labels that would collide are hidden; the active element's label is
+   * placed first so it is never the one dropped.
+   */
+  function layoutMarkerLabels() {
+    const box = find('[data-marker-labels]');
+    const labels = elementEls.labels;
+    if (!box || !labels.length) return;
+    const width = box.clientWidth;
+    if (!width) return;
+    const slots = labels.map(node => {
+      node.hidden = false;
+      const w = node.offsetWidth;
+      const center = Number(node.dataset.center) * width;
+      const x = Math.min(width - w, Math.max(0, center - w / 2));
+      node.style.transform = `translateX(${x.toFixed(1)}px)`;
+      return { node, x, w };
+    });
+    const order = activeElement >= 0 ? [slots[activeElement], ...slots.filter((_, i) => i !== activeElement)] : slots;
+    const placed = [];
+    for (const s of order) {
+      const clash = placed.some(p => s.x < p.x + p.w + 6 && p.x < s.x + s.w + 6);
+      if (clash) s.node.hidden = true;
+      else placed.push(s);
+    }
   }
 
   function draw(smooth = false) {
@@ -355,20 +425,19 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     const f = state.frame, c = manifest.clock;
     scene.setFrame(f, smooth);
     updateScrubVisual(f);
+    syncActiveElement(f);
     find('[data-time]').value = format(f / c.fps);
     const valid = rangeValue(manifest.flags.valid, f);
     if (valid) {
       const kmh = (scene.speed[f] || 0) * 3.6;
       const col = speedCssColor(kmh);
-      speedVal.textContent = kmh.toFixed(1);
+      speedVal.textContent = String(Math.round(kmh));
+      if (speedApprox) speedApprox.hidden = false;
       speedVal.style.color = col;
-      speedDot.style.background = col;
-      speedDot.style.boxShadow = `0 0 8px ${col}`;
     } else {
       speedVal.textContent = '—';
+      if (speedApprox) speedApprox.hidden = true;
       speedVal.style.color = '';
-      speedDot.style.background = '#8ea8bd';
-      speedDot.style.boxShadow = 'none';
     }
     const open = find('[data-open]');
     if (open) open.href = momentHref();
@@ -521,33 +590,79 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
 
   function populateElementsUI() {
     if (!manifest?.elements?.length) return;
+    const fps = manifest.clock.fps;
     const max = Math.max(1, manifest.clock.frames - 1);
-    const markers = find('[data-markers]');
-    markers.innerHTML = manifest.elements
+    const items = manifest.elements.map(e => {
+      const end = Math.min(max, e.end_frame ?? e.frame + fps * 2);
+      return { ...e, end, kind: elementKind(e.label) };
+    });
+
+    // Timeline: colored segments (dim base layer + bright layer clipped to the playhead).
+    const segments = items
       .map(e => {
         const left = (e.frame / max) * 100;
-        const end = e.end_frame ?? Math.min(max, e.frame + manifest.clock.fps * 2);
-        const width = Math.max(0.7, ((end - e.frame) / max) * 100);
-        return `<span class="motion-marker" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(e.label)}"></span>`;
+        const width = Math.max(0.7, ((e.end - e.frame) / max) * 100);
+        return `<span class="motion-marker is-${e.kind}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></span>`;
       })
       .join('');
+    find('[data-markers]').innerHTML = segments;
+    const done = find('[data-markers-done]');
+    if (done) done.innerHTML = segments;
+
+    const labelBox = find('[data-marker-labels]');
+    if (labelBox) {
+      labelBox.innerHTML = items
+        .map(e => {
+          const center = (e.frame + e.end) / 2 / max;
+          return `<span class="motion-marker-label is-${e.kind}" data-center="${center.toFixed(4)}">${esc(e.label)}</span>`;
+        })
+        .join('');
+      elementEls.labels = [...labelBox.children];
+      labelObserver?.disconnect();
+      if ('ResizeObserver' in window) {
+        labelObserver = new ResizeObserver(() => layoutMarkerLabels());
+        labelObserver.observe(labelBox);
+      }
+      requestAnimationFrame(layoutMarkerLabels);
+    }
+
+    const chipHtml = e => {
+      const range = `${formatShort(e.frame / fps)}–${formatShort(e.end / fps)}`;
+      return `<button type="button" class="is-${e.kind}" data-jump-frame="${e.frame}" title="${esc(`${elementKindLabel(e.kind, lang)} · ${range}`)}"><i aria-hidden="true"></i><strong>${esc(e.label)}</strong><span>${formatShort(e.frame / fps)}</span></button>`;
+    };
+    const bindJumps = (box, after) =>
+      box.querySelectorAll('[data-jump-frame]').forEach(b => {
+        b.onclick = () => {
+          seek(Number(b.dataset.jumpFrame));
+          after?.();
+        };
+      });
+
+    // Chapter row under the player (full program page).
+    const chapterRow = find('[data-elements]');
+    if (chapterRow) {
+      const kinds = [...new Set(items.map(e => e.kind))];
+      chapterRow.innerHTML = `<div class="motion-elements-legend">${kinds
+        .map(k => `<span class="is-${k}"><i aria-hidden="true"></i>${esc(elementKindLabel(k, lang))}</span>`)
+        .join('')}</div><div class="motion-elements-chips">${items.map(chipHtml).join('')}</div>`;
+      chapterRow.setAttribute('aria-label', tr('技术动作', 'Elements'));
+      chapterRow.hidden = false;
+      bindJumps(chapterRow);
+      elementEls.chips = [...chapterRow.querySelectorAll('[data-jump-frame]')];
+    }
+
+    // Settings popover keeps a compact jump list only where the chapter row is absent (homepage).
     const chipsBox = find('[data-el-chips]');
     const chipsWrap = find('[data-pop-elements]');
     if (chipsBox && chipsWrap) {
-      chipsWrap.hidden = false;
-      chipsBox.innerHTML = manifest.elements
-        .map(
-          e =>
-            `<button type="button" data-jump-frame="${e.frame}"><strong>${esc(e.label)}</strong><span>${formatShort(e.frame / manifest.clock.fps)}</span></button>`
-        )
-        .join('');
-      chipsBox.querySelectorAll('[data-jump-frame]').forEach(b => {
-        b.onclick = () => {
-          seek(Number(b.dataset.jumpFrame));
-          setPopoverOpen(false);
-        };
-      });
+      chipsWrap.hidden = Boolean(chapterRow);
+      if (!chapterRow) {
+        chipsBox.innerHTML = items.map(chipHtml).join('');
+        bindJumps(chipsBox, () => setPopoverOpen(false));
+      }
     }
+    activeElement = -2;
+    syncActiveElement(state.frame);
   }
 
   function readFrame() {
@@ -572,8 +687,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       <pre data-readout></pre>
     </div>
     <p class="motion-research-note">${tr(
-      '坐标系：冰场米制 XYZ，Z 轴向上。冰面轨迹与滑速均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的冰面投影与水平速度分量。',
-      'Coordinates: metric rink XYZ, Z up. Ice path and speed use the model centre of mass (volume + rigid skate proxy, not measured body mass) vertical projection and horizontal velocity.'
+      '坐标系：冰场 XYZ（米），Z 轴向上。冰面轨迹与速度取人体模型重心在冰面上的投影。',
+      'Coordinates: rink XYZ in meters, Z up. Ice path and speed follow the body model’s center of mass projected onto the ice.'
     )}</p>
     <div class="motion-downloads">${[
       [tr('清单 JSON', 'Manifest JSON'), base],
@@ -622,14 +737,14 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     el.setAttribute('aria-label', tr('三维空间回放播放器', '3D spatial replay player'));
     const poster = find('.motion-poster');
     if (poster) {
-      poster.alt = tr('节目质心冰面轨迹预览图', 'Top view of the programme COM path');
+      poster.alt = tr('节目质心冰面轨迹预览图', 'Top view of the program COM path');
       poster.src = new URL(row.poster, siteBase).href;
     }
     canvas.setAttribute(
       'aria-label',
       tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')
     );
-    if (speedHud) speedHud.title = tr('人体模型质心水平滑速', 'Model COM horizontal speed');
+    if (speedHud) speedHud.title = tr('滑行速度', 'Skating speed');
 
     const titleSpan = find('[data-title-pill] span');
     if (titleSpan) titleSpan.textContent = formatEventSegment(row, lang);
@@ -710,7 +825,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     find('.motion-seg-4')?.setAttribute('aria-label', tr('播放倍速', 'Playback speed'));
     find('.motion-seg:not(.motion-seg-4)')?.setAttribute('aria-label', tr('轨迹模式', 'Path mode'));
     popover?.setAttribute('aria-label', tr('播放与显示设置', 'Playback & display settings'));
-    bar.setAttribute('aria-label', tr('节目进度', 'Programme timeline'));
+    bar.setAttribute('aria-label', tr('节目进度', 'Program timeline'));
     heroPlay.setAttribute('aria-label', tr('播放回放', 'Play replay'));
     playBtn.title = tr('播放 / 暂停 (Space)', 'Play / Pause (Space)');
     const prevBtn = find('[data-action="prev"]');
@@ -728,6 +843,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     syncPlayButtons();
     syncFullscreenUI();
     renderLoader();
+    if (manifest) populateElementsUI();
 
     if (analysis) {
       const prevSelect = find('[data-point]');
@@ -881,6 +997,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     'keydown',
     e => {
       if (['INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'].includes(e.target.tagName) && e.target !== bar) return;
+      // Space/Enter on chapter chips and overview buttons should press them, not toggle playback.
+      if (['Space', 'Enter'].includes(e.code) && e.target.closest?.('[data-elements], [data-program-overview]')) return;
       if (e.code === 'Space' || e.key === 'k' || e.key === 'K') {
         e.preventDefault();
         state.playing ? pause() : play();
@@ -912,6 +1030,23 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   );
 
   document.addEventListener('fullscreenchange', syncFullscreenUI, { signal });
+  // Moment buttons in the program overview (known issues, peak speed; re-rendered on
+  // language switch, hence delegated): jump there, show the body up close, and bring
+  // the stage into view.
+  el.addEventListener(
+    'click',
+    e => {
+      const btn = e.target.closest?.('[data-moment-frame]');
+      if (!btn) return;
+      seek(Number(btn.dataset.momentFrame));
+      if (state.view === 'full' || state.view === 'top') selectView('follow', true);
+      const rect = stage.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    },
+    { signal }
+  );
   document.addEventListener('webkitfullscreenchange', syncFullscreenUI, { signal });
   details?.addEventListener('toggle', loadAnalysis, { signal });
   document.addEventListener('visibilitychange', () => {
@@ -1028,6 +1163,18 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       }
       draw(false);
       syncPlayButtons();
+      if (!guideDismissed) {
+        // The guide is a first-visit hint, not permanent chrome: fade it out on its own.
+        guideTimer = setTimeout(() => {
+          if (signal.aborted || guideDismissed) return;
+          guideCard?.classList.add('is-fading');
+          guideTimer = setTimeout(() => {
+            if (signal.aborted) return;
+            dismissGuide();
+            syncPlayButtons();
+          }, 320);
+        }, GUIDE_AUTO_HIDE_MS);
+      }
       if (restore.analysis && details) details.open = true;
       loadAnalysis();
       if (restore.playing) play();
@@ -1048,6 +1195,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     dispose() {
       clearTimeout(hideTimer);
       clearTimeout(shareTimer);
+      clearTimeout(guideTimer);
+      labelObserver?.disconnect();
       if (pseudoFs) {
         document.body.style.overflow = prevBodyOverflow;
         document.documentElement.style.overflow = prevDocOverflow;

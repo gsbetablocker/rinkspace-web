@@ -155,3 +155,9 @@ a.lang-opt:hover{color:var(--blue);background:rgba(255,255,255,.65)}
   .lang-opt{min-width:36px;min-height:36px;padding:0 10px;font-size:12px}
   .home-lead{font-size:13.5px;line-height:1.75;margin-top:8px}
 }
+
+/* Quick-fix pass: CJK phrase wrapping, orphan control, localized kickers */
+.nw{white-space:nowrap}.hero-copy h1 .nw,h1 .nw{color:inherit}
+.page-lead,.about-pillars p,.tech-card p,.stack-card p,.about-contact p{text-wrap:pretty}
+:lang(zh) .page-kicker,:lang(zh) .section-number{letter-spacing:.6px}
+@media(max-width:680px){.hero-caption>a{display:flex;width:fit-content}}

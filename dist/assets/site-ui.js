@@ -4,8 +4,8 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261208a';
-export const PLAYER_BUNDLE_VERSION = '20261208f';
+export const ASSET_VERSION = '20261211a';
+export const PLAYER_BUNDLE_VERSION = '20261211a';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
 export const esc = value =>
@@ -19,20 +19,84 @@ export const esc = value =>
 
 export const makeTr = lang => (zh, en) => (lang === 'zh' ? zh : en);
 
-export function fmtTime(seconds, precise = false) {
-  if (!Number.isFinite(seconds)) return '—';
-  const minutes = Math.floor(seconds / 60);
-  const whole = Math.floor(seconds % 60);
+/** Camera view the player opens with when the URL does not request one. */
+export const DEFAULT_VIEW = 'full';
+
+/**
+ * ISU element code -> kind, used to color the timeline and the element chips.
+ * Order matters: spins (…Sp…) and sequences (…Sq…) are checked before jumps,
+ * because e.g. StSq would otherwise match the Salchow prefix.
+ */
+export function elementKind(label) {
+  const code = String(label || '');
+  if (/Sp/.test(code)) return 'spin';
+  if (/Sq/.test(code)) return 'seq';
+  if (/\+|^[1-4]?(A|T|S|Lo|F|Lz|Eu)/.test(code)) return 'jump';
+  return 'other';
+}
+
+export function elementKindLabel(kind, lang) {
+  const tr = makeTr(lang);
   return (
-    `${String(minutes).padStart(2, '0')}:${String(whole).padStart(2, '0')}` +
-    (precise ? '.' + String(Math.floor((seconds % 1) * 100 + 1e-6)).padStart(2, '0') : '')
+    {
+      jump: tr('跳跃', 'Jump'),
+      spin: tr('旋转', 'Spin'),
+      seq: tr('步法', 'Step sequence'),
+    }[kind] || tr('其他', 'Other')
   );
 }
 
-export function fmtShort(seconds) {
+/**
+ * One clock format for the whole site: `m:ss`, or `m:ss.cc` when precise.
+ * Both variants round to the nearest unit so durations agree everywhere
+ * (database, page subtitle, player total, element chips).
+ */
+export function fmtTime(seconds, precise = false) {
   if (!Number.isFinite(seconds)) return '—';
+  if (precise) {
+    const centis = Math.round(seconds * 100);
+    return `${Math.floor(centis / 6000)}:${String(Math.floor(centis / 100) % 60).padStart(2, '0')}.${String(centis % 100).padStart(2, '0')}`;
+  }
   const total = Math.round(seconds);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export const fmtShort = seconds => fmtTime(seconds, false);
+
+/**
+ * CJK headline helper: split copy on `|` into no-wrap phrases so Chinese titles
+ * only break between words (e.g. never 空/间). Text without `|` is returned as is.
+ */
+export function phrases(text) {
+  const value = String(text ?? '');
+  if (!value.includes('|')) return esc(value);
+  return value
+    .split('|')
+    .map(part => `<span class="nw">${esc(part)}</span>`)
+    .join('');
+}
+
+/** Keep the final phrase of a paragraph together (text after the last `|`) to avoid CJK orphans. */
+export function keepTail(text) {
+  const value = String(text ?? '');
+  const cut = value.lastIndexOf('|');
+  if (cut < 0) return esc(value);
+  return `${esc(value.slice(0, cut))}<span class="nw">${esc(value.slice(cut + 1))}</span>`;
+}
+
+/** Homepage hero copy, shared by the static prerender and in-place language switch. */
+export function homeHeroCopy(lang) {
+  const tr = makeTr(lang);
+  return {
+    titleHtml: `<span class="nw">RinkSpace ·</span> <wbr>${phrases(tr('花样滑冰|赛事空间|回放数据库', 'Figure Skating Spatial Replay Database'))}`,
+    leadHtml: keepTail(tr(
+      '基于单机位比赛转播重建统一三维冰场、逐帧人体姿态与双脚冰刀轨迹，|在浏览器中自由旋转与逐帧回看。',
+      'Reconstructing shared 3D rinks, body motion and both skate blades from broadcast footage, so you can orbit and step through every frame in the browser.'
+    )),
+    cta: tr('进入比赛数据库', 'Enter the database'),
+    caption: tr('三维人体与冰刀空间回放', '3D body and blade spatial replay'),
+    techLink: tr('了解技术路线', 'How it works'),
+  };
 }
 
 export function fmtMB(bytes) {
@@ -154,7 +218,7 @@ export function pageMeta(route, lang, row = null) {
         `${athleteZh}，${eventSegZh} 三维空间回放。${row.description.zh} 支持自由视角、逐帧检查与坐标下载。`,
         `Interactive 3D spatial replay of ${athleteEn} — ${eventSegEn}. ${row.description.en} Orbit freely, step frame by frame, and download coordinates.`
       ),
-      ogImage: row.poster,
+      ogImage: row.cover || row.poster,
     };
   }
   if (clean === '/') {
@@ -174,7 +238,7 @@ export function pageMeta(route, lang, row = null) {
       title: tr('比赛数据库 — RinkSpace | RinkScience Lab', 'Competition Database — RinkSpace | RinkScience Lab'),
       description: tr(
         '按选手、赛事或节目检索 RinkSpace 花样滑冰三维空间重建记录，支持页面内快速预览与逐帧坐标下载。',
-        'Search and browse RinkSpace 3D figure skating reconstructions by athlete, competition, or programme with interactive replay and downloadable frame coordinates.'
+        'Search and browse RinkSpace 3D figure skating reconstructions by athlete, competition, or program with interactive replay and downloadable frame coordinates.'
       ),
     };
   }
@@ -257,7 +321,6 @@ export function renderHeader(activeRoute, lang, root, querySuffix = '') {
     </nav>
     <div class="nav-actions">
       ${langSwitcher}
-      <a class="header-cta" href="${esc(routeHref('/database', lang, root))}">${tr('进入数据库', 'Open database')}${UI_ICONS.diagonal}</a>
       <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="${tr('展开导航', 'Open navigation')}">${UI_ICONS.menu}</button>
     </div>
   </div>`;
@@ -276,10 +339,11 @@ export function renderFooter(lang, root) {
   </div>`;
 }
 
-export function renderPlayerMarkup(row, lang, { compact = false, root = './', preloadBytes = 0, downloads = null } = {}) {
+export function renderPlayerMarkup(row, lang, { compact = false, root = './', preloadBytes = 0, downloads = null, belowStage = '' } = {}) {
   const tr = makeTr(lang);
   const views = ['follow', 'full', 'top', 'side'];
   const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
+  const defaultViewLabel = viewLabels[views.indexOf(DEFAULT_VIEW)];
   const posterSrc = assetHref(row.poster, root);
   const programHref = routeHref(`/program/${row.id}`, lang, root);
   const sizeHint = preloadBytes > 0 ? `${fmtMB(preloadBytes)} MB` : '';
@@ -313,14 +377,14 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
 
   return `<section class="motion-player${compact ? ' motion-compact' : ''}" data-programme-id="${esc(row.id)}" tabindex="0" aria-label="${tr('三维空间回放播放器', '3D spatial replay player')}">
     <div class="motion-stage">
-      <img class="motion-poster" src="${esc(posterSrc)}" alt="${tr('节目质心冰面轨迹预览图', 'Top view of the programme COM path')}" fetchpriority="high" decoding="async">
+      <img class="motion-poster" src="${esc(posterSrc)}" alt="${tr('节目质心冰面轨迹预览图', 'Top view of the program COM path')}" fetchpriority="high" decoding="async">
       <canvas aria-label="${tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')}"></canvas>
 
       <div class="motion-top-hud">
         <div class="motion-top-left">
-          <div class="motion-speed-hud" data-speed-hud title="${tr('人体模型质心水平滑速', 'Model COM horizontal speed')}">
-            <span class="motion-speed-dot" data-speed-dot></span>
-            <strong class="motion-speed-val" data-speed>0.0</strong>
+          <div class="motion-speed-hud" data-speed-hud title="${tr('滑行速度', 'Skating speed')}">
+            <span class="motion-speed-approx" aria-hidden="true">≈</span>
+            <strong class="motion-speed-val" data-speed>0</strong>
             <span class="motion-speed-unit">km/h</span>
           </div>
           ${
@@ -332,7 +396,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
         <div class="motion-top-right">
           ${
             compact
-              ? `<a class="motion-open-pill" href="${esc(programHref)}" data-open><span data-open-label>${tr('完整节目页', 'Full view')}</span> ↗</a>`
+              ? `<a class="motion-open-pill" href="${esc(programHref)}" data-open><span data-open-label>${tr('完整节目页', 'Full view')}</span> →</a>`
               : ''
           }
         </div>
@@ -378,7 +442,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
             ${views
               .map(
                 (v, i) =>
-                  `<button class="motion-view-option" type="button" data-view="${v}" aria-pressed="${v === 'follow'}"><span data-view-text>${viewLabels[i]}</span><kbd>${i + 1}</kbd></button>`
+                  `<button class="motion-view-option" type="button" data-view="${v}" aria-pressed="${v === DEFAULT_VIEW}"><span data-view-text>${viewLabels[i]}</span><kbd>${i + 1}</kbd></button>`
               )
               .join('')}
           </div>
@@ -466,9 +530,11 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <div class="motion-scrub-track">
             <div class="motion-scrub-markers" data-markers></div>
             <div class="motion-scrub-fill" data-fill></div>
+            <div class="motion-scrub-markers is-done" data-markers-done aria-hidden="true"></div>
             <div class="motion-scrub-thumb" data-thumb></div>
           </div>
-          <input class="motion-timeline" data-timebar type="range" min="0" max="${row.frame_count - 1}" value="0" aria-label="${tr('节目进度', 'Programme timeline')}">
+          <div class="motion-scrub-labels" data-marker-labels aria-hidden="true"></div>
+          <input class="motion-timeline" data-timebar type="range" min="0" max="${row.frame_count - 1}" value="0" aria-label="${tr('节目进度', 'Program timeline')}">
         </div>
 
         <div class="motion-bar">
@@ -480,7 +546,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           </div>
 
           <div class="motion-bar-right">
-            <button class="motion-view-trigger" type="button" data-action="views" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr('机位视角：跟随', 'Camera view: Follow')}" title="${tr('切换机位视角 (1–4)', 'Switch camera view (1–4)')}">${PLAYER_ICONS.camera}<span class="motion-view-label" data-view-label>${viewLabels[0]}</span><span class="motion-view-caret">${PLAYER_ICONS.chevronDown}</span></button>
+            <button class="motion-view-trigger" type="button" data-action="views" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr(`机位视角：${defaultViewLabel}`, `Camera view: ${defaultViewLabel}`)}" title="${tr('切换机位视角 (1–4)', 'Switch camera view (1–4)')}">${PLAYER_ICONS.camera}<span class="motion-view-label" data-view-label>${defaultViewLabel}</span><span class="motion-view-caret">${PLAYER_ICONS.chevronDown}</span></button>
             <button class="motion-text-btn motion-rate-btn" type="button" data-action="rate" aria-label="${tr('播放倍速', 'Playback speed')}" title="${tr('切换播放倍速', 'Cycle playback speed')}">1×</button>
             <button class="motion-icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr('播放与显示设置', 'Playback & display settings')}" title="${tr('设置、图层与操作说明', 'Settings, layers & help')}">${PLAYER_ICONS.settings}</button>
             <button class="motion-icon-btn motion-fs-btn" type="button" data-action="fullscreen" aria-label="${tr('全屏播放', 'Fullscreen')}" title="${tr('全屏 (F)', 'Fullscreen (F)')}">${PLAYER_ICONS.fsEnter}</button>
@@ -489,6 +555,12 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
       </div>
     </div>
     <div class="motion-share-fallback" data-share></div>
+    ${
+      compact
+        ? ''
+        : `<nav class="motion-elements" data-elements hidden aria-label="${tr('技术动作', 'Elements')}"></nav>`
+    }
+    ${belowStage}
     ${
       compact
         ? ''
@@ -501,25 +573,23 @@ export function renderHome(catalog, lang, root, preloadBytes = 0) {
   const tr = makeTr(lang);
   const featured = catalog[0];
   if (!featured) {
-    return `<div class="wrap empty-state"><h1>${tr('节目目录暂时无法读取', 'Programme catalog unavailable')}</h1></div>`;
+    return `<div class="wrap empty-state"><h1>${tr('节目目录暂时无法读取', 'Program catalog unavailable')}</h1></div>`;
   }
+  const copy = homeHeroCopy(lang);
   return `<section class="wrap home-hero">
     <div class="home-intro">
       <div class="hero-copy">
-        <h1 class="database-home-title">RinkSpace · <wbr>${tr('花样滑冰赛事空间回放数据库', 'Figure Skating Spatial Replay Database')}</h1>
-        <p class="home-lead">${tr(
-          '基于单机位比赛转播重建统一三维冰场、逐帧人体姿态与双鞋刀轨迹，在浏览器中自由旋转与逐帧回看。',
-          'Reconstructing shared 3D rinks, frame-accurate body kinematics and twin skate trajectories from broadcast footage for interactive browser replay.'
-        )}</p>
+        <h1 class="database-home-title">${copy.titleHtml}</h1>
+        <p class="home-lead">${copy.leadHtml}</p>
       </div>
       <div class="hero-actions">
-        <a class="button primary" href="${esc(routeHref('/database', lang, root))}">${tr('进入比赛数据库', 'Enter the database')}${UI_ICONS.arrow}</a>
+        <a class="button primary" href="${esc(routeHref('/database', lang, root))}">${esc(copy.cta)}${UI_ICONS.arrow}</a>
       </div>
     </div>
     ${renderPlayerMarkup(featured, lang, { compact: true, root, preloadBytes })}
     <div class="hero-caption">
-      <span data-home-caption>${tr('三维人体与双鞋刀空间回放', '3D body and skate spatial replay')}</span>
-      <a href="${esc(routeHref('/technical', lang, root))}" data-home-tech-link>${tr('了解技术路线', 'How it works')}</a>
+      <span data-home-caption>${esc(copy.caption)}</span>
+      <a href="${esc(routeHref('/technical', lang, root))}" data-home-tech-link>${esc(copy.techLink)} →</a>
     </div>
   </section>`;
 }
@@ -527,12 +597,12 @@ export function renderHome(catalog, lang, root, preloadBytes = 0) {
 export function renderDatabaseRecords(rows, lang, root) {
   const tr = makeTr(lang);
   if (!rows.length) {
-    return `<p class="empty-state">${tr('没有匹配的节目', 'No matching programmes')}</p>`;
+    return `<p class="empty-state">${tr('没有匹配的节目', 'No matching programs')}</p>`;
   }
   return rows
     .map(
       row => `<article class="motion-record">
-        <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
+        <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.cover || row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
         <div>
           <small>${esc(formatEventSegment(row, lang))}</small>
           <h2><a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${esc(formatAthleteLabel(row, lang))}</a></h2>
@@ -573,7 +643,7 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
   return `<div class="wrap database-page">
     <div class="page-heading">
       <div><h1>${tr('比赛数据库', 'Competition database')}</h1></div>
-      <div class="database-total"><strong>${catalog.length}</strong><span>${tr('节目', 'Programmes')}</span></div>
+      <div class="database-total"><strong>${catalog.length}</strong><span>${tr('节目', 'Programs')}</span></div>
     </div>
     <div class="database-layout">
       <aside class="database-sidebar">
@@ -601,22 +671,96 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
   </div>`;
 }
 
-export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null } = {}) {
+export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null, overview = null } = {}) {
   const tr = makeTr(lang);
   const shownVersion = version || row.version;
   return `<article class="wrap replay-page" data-program-article="${esc(row.id)}">
-    <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}" data-crumb-db>${tr('比赛数据库', 'Database')}</a><span>/</span><span>${esc(row.event_name)}</span></div>
+    <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}" data-crumb-db>${tr('比赛数据库', 'Database')}</a><span>/</span><span>${esc(row.event_name)}</span><span>/</span><span data-crumb-segment>${esc(row.segment?.[lang] || '')}</span></div>
     <h1 data-program-title>${esc(formatAthleteLabel(row, lang))}</h1>
     <p class="motion-subtitle" data-program-subtitle>${esc(formatEventSegment(row, lang))} · ${fmtTime(row.duration_seconds)}</p>
-    ${renderPlayerMarkup(row, lang, { compact: false, root, preloadBytes, downloads })}
-    <section class="motion-note">
-      <details class="motion-note-drawer">
-        <summary data-note-summary>${tr('重建说明与资料来源', 'Reconstruction notes & source')}</summary>
-        <p data-note-body>${esc(row.note[lang])}</p>
-        <p data-note-meta>${tr('结果版本', 'Result version')} <code>${esc(shownVersion)}</code> · ${tr('原片起点', 'Source start')} ${fmtTime(row.source_start, true)} · <a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${tr('观看原片', 'Source video')}</a></p>
-      </details>
-    </section>
+    ${renderPlayerMarkup(row, lang, {
+      compact: false,
+      root,
+      preloadBytes,
+      downloads,
+      belowStage: renderProgramOverview(row, lang, { version: shownVersion, overview }),
+    })}
   </article>`;
+}
+
+const fmtCount = n => Number(n || 0).toLocaleString('en-US');
+
+/**
+ * Program overview under the player, written for fans: what the performance was
+ * and a few skating numbers. `overview` is computed at build time from the manifest
+ * and replay GLB (same speed data as the player HUD).
+ */
+export function renderProgramOverview(row, lang, { version = null, overview = null } = {}) {
+  const tr = makeTr(lang);
+  const fps = (row.fps?.num || 50) / (row.fps?.den || 1);
+  // Numbers describe the current release; older shared versions show the facts only.
+  const isCurrent = (version || row.version) === row.version;
+  const kinds = overview?.kinds || {};
+  const kindParts = ['jump', 'spin', 'seq', 'other']
+    .filter(k => kinds[k])
+    .map(k => `<span class="is-${k}"><i aria-hidden="true"></i>${esc(elementKindLabel(k, lang))} ${kinds[k]}</span>`)
+    .join('');
+  const elementTotal = Object.values(kinds).reduce((a, b) => a + b, 0);
+  const videoHost = /youtu\.?be/.test(row.source_url || '') ? 'YouTube' : '';
+
+  const facts = [
+    [tr('组别', 'Category'), esc(row.category?.[lang] || '')],
+    [tr('赛事', 'Event'), esc(formatEventSegment(row, lang))],
+    [tr('时长', 'Duration'), fmtTime(row.duration_seconds)],
+    elementTotal ? [tr('技术动作', 'Elements'), `${elementTotal}<span class="po-kinds">${kindParts}</span>`] : null,
+    row.source_url
+      ? [
+          tr('比赛视频', 'Video'),
+          `<a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${esc(
+            videoHost ? tr(`在 ${videoHost} 观看`, `Watch on ${videoHost}`) : tr('观看比赛视频', 'Watch the broadcast')
+          )} ↗</a>${
+            Number(row.source_start) > 0
+              ? ` <span class="po-muted">· ${esc(tr(`节目从 ${fmtTime(row.source_start)} 开始`, `program starts at ${fmtTime(row.source_start)}`))}</span>`
+              : ''
+          }`,
+        ]
+      : null,
+  ].filter(Boolean);
+
+  const stats = isCurrent ? overview?.stats : null;
+  const statTiles = stats
+    ? [
+        [tr('最高速度', 'Top speed'), Math.round(stats.peakKmh), 'km/h', stats.peakFrame],
+        [tr('平均速度', 'Average speed'), Math.round(stats.meanKmh), 'km/h', null],
+        [tr('滑行距离', 'Distance'), fmtCount(Math.round(stats.distanceM / 10) * 10), tr('米', 'm'), null],
+      ]
+        .map(([label, value, unit, frame]) => {
+          const figure = `<span class="po-approx" aria-hidden="true">≈</span><strong>${esc(value)}</strong> <span class="po-unit">${esc(unit)}</span>`;
+          // Top speed links to the frame where the speed HUD shows this value.
+          const body = Number.isFinite(frame)
+            ? `<button type="button" class="po-moment" data-moment-frame="${frame}" title="${esc(tr('跳到这一刻', 'Jump to this moment'))}">${figure}<time>${fmtTime(frame / fps)}</time></button>`
+            : figure;
+          return `<div class="po-stat"><dt>${esc(label)}</dt><dd>${body}</dd></div>`;
+        })
+        .join('')
+    : '';
+
+  return `<section class="program-overview" data-program-overview aria-label="${esc(tr('节目概览', 'Program overview'))}">
+      <div class="po-grid">
+        <div class="po-card">
+          <h2>${tr('节目信息', 'Program')}</h2>
+          <dl class="po-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
+        </div>
+        ${
+          statTiles
+            ? `<div class="po-card">
+          <h2>${tr('滑行数据', 'Skating numbers')}</h2>
+          <dl class="po-stats">${statTiles}</dl>
+        </div>`
+            : ''
+        }
+      </div>
+    </section>`;
 }
 
 export function renderSyntheticDemoPage(lang, root) {
@@ -666,7 +810,7 @@ export function renderSyntheticDemoPage(lang, root) {
               <button class="icon-button frame-button" type="button" id="frame-prev" aria-label="${tr('上一帧', 'Previous frame')}">${UI_ICONS.prev}</button>
               <button class="play-button" type="button" id="play-toggle" aria-label="${tr('播放', 'Play')}">${UI_ICONS.play}</button>
               <button class="icon-button frame-button" type="button" id="frame-next" aria-label="${tr('下一帧', 'Next frame')}">${UI_ICONS.next}</button>
-              <span class="playback-time"><strong id="program-time" class="mono">00:12.00</strong><span class="mono"> / 01:30</span></span>
+              <span class="playback-time"><strong id="program-time" class="mono">0:12.00</strong><span class="mono"> / 1:30</span></span>
             </div>
             <div class="playback-right">
               <span class="frame-counter">${tr('帧', 'FRAME')} <b id="metric-frame" class="mono">600</b></span>
@@ -704,7 +848,7 @@ export function renderSyntheticDemoPage(lang, root) {
             <div><dt>${tr('采样率', 'Sampling')}</dt><dd>50 fps</dd></div>
             <div><dt>${tr('总帧数', 'Frames')}</dt><dd>4,500</dd></div>
           </dl>
-          <button class="gap-jump" type="button" data-seek="28"><span class="gap-square"></span><span>${tr('缺测区间', 'Missing interval')}<strong>00:28 — 00:31</strong></span>${UI_ICONS.chevron}</button>
+          <button class="gap-jump" type="button" data-seek="28"><span class="gap-square"></span><span>${tr('缺测区间', 'Missing interval')}<strong>0:28–0:31</strong></span>${UI_ICONS.chevron}</button>
         </div>
         <div class="sidebar-section export-section">
           <h2>${tr('导出演示数据', 'Export demo data')}</h2>
@@ -725,11 +869,11 @@ export function renderSyntheticDemoPage(lang, root) {
           <div><span>Y / m</span><strong id="metric-y" class="mono">—</strong></div>
           <div><span>${tr('速度', 'SPEED')} / m·s⁻¹</span><strong id="metric-speed" class="mono">—</strong></div>
         </div>
-        <p>${tr('位置为合成根节点的冰面投影，不是人体质心；数值不用于选手表现评价。', 'Position is a synthetic root-point projection, not body centre of mass. Values do not assess athlete performance.')}</p>
+        <p>${tr('位置为合成根节点的冰面投影，不是人体质心；数值不用于选手表现评价。', 'Position is a synthetic root-point projection, not body center of mass. Values do not assess athlete performance.')}</p>
       </details>
       <div class="replay-help">
         <span><kbd>Space</kbd> ${tr('播放 / 暂停', 'Play / pause')} <kbd>←</kbd><kbd>→</kbd> ${tr('逐帧', 'Frame step')}</span>
-        <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术与数据说明', 'Technical & data notes')} ↗</a>
+        <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术与数据说明', 'Technical & data notes')} →</a>
       </div>
     </div>
   </div>`;

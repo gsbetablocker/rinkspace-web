@@ -18,13 +18,13 @@
   <meta property="og:url" content="https://rinksciencelab.org/program/synthetic-study-001/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Spatial Replay Demo — RinkSpace">
   <meta name="twitter:description" content="Synthetic trajectory interaction fixture for testing RinkSpace controls, missing-interval display, and export formats.">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261208a">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261211a">
 </head>
 <body data-page="replay">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -39,7 +39,6 @@
       <div class="lang-switch" role="group" aria-label="Language">
     <span class="lang-opt active" aria-current="true">EN</span><a class="lang-opt" href="../../zh/program/synthetic-study-001/" hreflang="zh-Hans" lang="zh-CN" data-lang-switch="zh">中文</a>
   </div>
-      <a class="header-cta" href="../../database/">Open database<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="Open navigation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div></header>
@@ -72,13 +71,13 @@
             <div class="timeline-gap" title="Missing: 28–31 seconds"></div>
             <input id="timeline" type="range" min="0" max="4499" value="600" step="1" aria-label="Replay timeline">
           </div>
-          <div class="timeline-ticks"><span>00:00</span><span>00:15</span><span>00:30</span><span>00:45</span><span>01:00</span><span>01:15</span><span>01:30</span></div>
+          <div class="timeline-ticks"><span>0:00</span><span>0:15</span><span>0:30</span><span>0:45</span><span>1:00</span><span>1:15</span><span>1:30</span></div>
           <div class="playback-controls">
             <div class="transport">
               <button class="icon-button frame-button" type="button" id="frame-prev" aria-label="Previous frame"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14m14-14L8 12l11 7Z"/></svg></button>
               <button class="play-button" type="button" id="play-toggle" aria-label="Play"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/></svg></button>
               <button class="icon-button frame-button" type="button" id="frame-next" aria-label="Next frame"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
-              <span class="playback-time"><strong id="program-time" class="mono">00:12.00</strong><span class="mono"> / 01:30</span></span>
+              <span class="playback-time"><strong id="program-time" class="mono">0:12.00</strong><span class="mono"> / 1:30</span></span>
             </div>
             <div class="playback-right">
               <span class="frame-counter">FRAME <b id="metric-frame" class="mono">600</b></span>
@@ -106,7 +105,7 @@
             <div><dt>Sampling</dt><dd>50 fps</dd></div>
             <div><dt>Frames</dt><dd>4,500</dd></div>
           </dl>
-          <button class="gap-jump" type="button" data-seek="28"><span class="gap-square"></span><span>Missing interval<strong>00:28 — 00:31</strong></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="gap-jump" type="button" data-seek="28"><span class="gap-square"></span><span>Missing interval<strong>0:28–0:31</strong></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
         <div class="sidebar-section export-section">
           <h2>Export demo data</h2>
@@ -127,11 +126,11 @@
           <div><span>Y / m</span><strong id="metric-y" class="mono">—</strong></div>
           <div><span>SPEED / m·s⁻¹</span><strong id="metric-speed" class="mono">—</strong></div>
         </div>
-        <p>Position is a synthetic root-point projection, not body centre of mass. Values do not assess athlete performance.</p>
+        <p>Position is a synthetic root-point projection, not body center of mass. Values do not assess athlete performance.</p>
       </details>
       <div class="replay-help">
         <span><kbd>Space</kbd> Play / pause <kbd>←</kbd><kbd>→</kbd> Frame step</span>
-        <a href="../../technical/">Technical & data notes ↗</a>
+        <a href="../../technical/">Technical & data notes →</a>
       </div>
     </div>
   </div></main>
@@ -145,7 +144,7 @@
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="application/json" id="rinkspace-bootstrap">{"catalog":[{"id":"okada-mei-ankara-2026-sp","data_kind":"reconstruction","title":{"zh":"冈田芽衣 (JPN)","en":"Mei Okada (JPN)"},"athlete":{"zh":"冈田芽衣","en":"Mei Okada"},"segment":{"zh":"女单短节目","en":"Women’s Short Program"},"description":{"zh":"JGP Ankara 2026 女单短节目，逐帧人体与双鞋刀重建。","en":"JGP Ankara 2026 women’s short program. Reconstructed body and both skates."},"athlete_name":"Mei Okada","event_name":"JGP Ankara 2026","tags":["冈田芽衣","岡田芽衣","安卡拉","JPN","JGP","JGP Ankara 2026","ISU Junior Grand Prix","女单短节目","short program","women's short program"],"duration_seconds":166.58,"frame_count":8329,"fps":{"num":50,"den":1},"version":"a2257c1ca4c2","manifest":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json","poster":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp","country":"JPN","category":{"zh":"青年组女子单人滑","en":"Junior women’s singles"},"source_start":22.12,"source_url":"https://www.youtube.com/watch?v=O6j8L8TmfKo","note":{"zh":"RinkSpace 于 2026 年 12 月 3 日指定的暂定最终版（a2257c1c），覆盖全部九个镜头。单机位深度、尺度、真实接冰与受力仍待独立验证。原片 00:50.120 附近 3T 落冰左膝瞬变、01:31.920 抓脚与 01:47.540 扶髋局部穿模，以及 03:02 附近抓脚深度仍有剩余偏差。","en":"Provisional final reconstruction (a2257c1c) designated on 3 December 2026 across all nine shots. Single-view depth, scale, true ice contact and forces await independent validation. Known residual issues include a left-knee transient on the 3T landing near 0:50.12, local mesh overlap at 1:31.92 and 1:47.54, and late catch-foot depth near 3:02."}}]}</script>
-  <script type="module" src="../../assets/app.js?v=20261208a"></script>
+  <script type="application/json" id="rinkspace-bootstrap">{"catalog":[{"id":"okada-mei-ankara-2026-sp","data_kind":"reconstruction","title":{"zh":"冈田芽衣 (JPN)","en":"Mei Okada (JPN)"},"athlete":{"zh":"冈田芽衣","en":"Mei Okada"},"segment":{"zh":"女单短节目","en":"Women’s Short Program"},"description":{"zh":"JGP Ankara 2026 女单短节目，逐帧人体与双鞋刀重建。","en":"JGP Ankara 2026 women’s short program. Reconstructed body and both skates."},"athlete_name":"Mei Okada","event_name":"JGP Ankara 2026","tags":["冈田芽衣","岡田芽衣","安卡拉","JPN","JGP","JGP Ankara 2026","ISU Junior Grand Prix","女单短节目","short program","women's short program"],"duration_seconds":166.58,"frame_count":8329,"fps":{"num":50,"den":1},"version":"a2257c1ca4c2","manifest":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/manifest.json","poster":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp","cover":"./programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp","country":"JPN","category":{"zh":"青年组女子单人滑","en":"Junior women’s singles"},"source_start":22.12,"source_url":"https://www.youtube.com/watch?v=O6j8L8TmfKo"}]}</script>
+  <script type="module" src="../../assets/app.js?v=20261211a"></script>
 </body>
 </html>

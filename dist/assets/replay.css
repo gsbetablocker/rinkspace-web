@@ -111,22 +111,25 @@
   display: none;
 }
 
-.motion-speed-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  align-self: center;
-  background: #8fd0f5;
-  transition: background 0.12s linear, box-shadow 0.12s linear;
+.motion-speed-approx {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(226, 239, 248, 0.62);
+}
+.motion-speed-approx[hidden] {
+  display: none;
 }
 
+/* Fixed two-digit box, right-aligned tabular digits: 9 -> 10 km/h never shifts the unit
+   or resizes the HUD; ≈ stays put on the left. */
 .motion-speed-val {
   font-size: 1.24rem;
   line-height: 1;
   font-weight: 720;
   letter-spacing: -0.01em;
-  min-width: 2.8ch;
+  min-width: 2ch;
   text-align: right;
+  font-variant-numeric: tabular-nums;
   color: #94d4f6;
   transition: color 0.12s linear;
 }
@@ -1257,13 +1260,9 @@
     border-radius: 10px;
     flex-shrink: 0;
   }
-  .motion-speed-dot {
-    width: 7px;
-    height: 7px;
-  }
   .motion-speed-val {
     font-size: 0.98rem;
-    min-width: 2.5ch;
+    min-width: 2ch;
   }
   .motion-speed-unit {
     font-size: 0.68rem;
@@ -1431,5 +1430,338 @@
   }
   .motion-help-touch-only {
     display: grid;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Element kinds: one hue per ISU element family, shared by the        */
+/* timeline segments, timeline labels and the chapter chips.           */
+/* -c = on the dark player chrome, -ink = on the light page.           */
+/* ------------------------------------------------------------------ */
+.motion-player {
+  --el-jump: #ffb547;
+  --el-spin: #b9a0ff;
+  --el-seq: #4fe0a8;
+  --el-other: #a9bccd;
+  --el-jump-ink: #e8950c;
+  --el-spin-ink: #8f6cf5;
+  --el-seq-ink: #1fb47c;
+  --el-other-ink: #7d93a8;
+}
+.motion-player .is-jump { --el-c: var(--el-jump); --el-ink: var(--el-jump-ink); }
+.motion-player .is-spin { --el-c: var(--el-spin); --el-ink: var(--el-spin-ink); }
+.motion-player .is-seq { --el-c: var(--el-seq); --el-ink: var(--el-seq-ink); }
+.motion-player .is-other { --el-c: var(--el-other); --el-ink: var(--el-other-ink); }
+
+/* Timeline: dim colored segments, a neutral progress fill, and a bright copy of the
+   segments clipped to the playhead (--p), so color survives the played region. */
+.motion-marker {
+  background: var(--el-c, rgba(114, 218, 240, 0.62));
+  border-radius: 0;
+  /* Dark hairline at each start keeps abutting elements (3Lz | StSq4 | LSp4) apart. */
+  box-shadow: inset 2px 0 0 rgba(9, 22, 35, 0.92);
+}
+.motion-scrub-markers:not(.is-done) .motion-marker {
+  opacity: 0.5;
+}
+.motion-scrub-markers.is-done {
+  clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0);
+}
+.motion-scrub-fill {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.motion-scrub-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 1.05rem;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.motion-marker-label {
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  padding: 0.16rem 0.32rem;
+  border-radius: 4px;
+  /* Own dark backing: labels must stay legible over bright ice in follow view. */
+  background: rgba(9, 22, 35, 0.72);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--el-c);
+  opacity: 0.85;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.motion-marker-label.is-active {
+  opacity: 1;
+  background: rgba(9, 22, 35, 0.9);
+  box-shadow: inset 0 0 0 1px var(--el-c);
+}
+.motion-marker-label[hidden] {
+  display: none;
+}
+.motion-scrub:hover .motion-scrub-labels,
+.motion-scrub:focus-within .motion-scrub-labels {
+  opacity: 0;
+}
+
+/* Settings-popover jump list (homepage player only): add the kind dot. */
+.motion-el-chips button {
+  align-items: center;
+}
+.motion-el-chips button i,
+.motion-elements i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+  background: var(--el-c);
+}
+
+/* Chapter row under the full-page player. */
+.motion-elements {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+  margin-top: 0.9rem;
+}
+.motion-elements[hidden] {
+  display: none;
+}
+.motion-elements i {
+  background: var(--el-ink);
+}
+.motion-elements-legend {
+  display: flex;
+  gap: 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 550;
+  color: #5b7186;
+}
+.motion-elements-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.motion-elements-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.motion-elements-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.62rem;
+  border: 1px solid #dbe5ee;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d2f42;
+  font-size: 0.84rem;
+  line-height: 1;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.motion-elements-chips button strong {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.motion-elements-chips button span {
+  font-size: 0.76rem;
+  color: #6b8196;
+  font-variant-numeric: tabular-nums;
+}
+.motion-elements-chips button:hover {
+  border-color: var(--el-ink);
+}
+.motion-elements-chips button.is-active {
+  border-color: var(--el-ink);
+  background: color-mix(in srgb, var(--el-ink) 11%, #ffffff);
+  box-shadow: inset 0 0 0 1px var(--el-ink);
+}
+.motion-player.motion-fullscreen .motion-elements {
+  display: none;
+}
+@media (pointer: coarse) {
+  .motion-elements-chips button {
+    min-height: 2.75rem;
+    padding-inline: 0.85rem;
+  }
+}
+
+/* Lighter first-run overlays: smaller translucent play button, guide that fades away
+   and sits above the timeline labels. */
+.motion-hero-play {
+  width: 58px;
+  height: 58px;
+  background: rgba(14, 42, 66, 0.5);
+  box-shadow: 0 10px 26px rgba(10, 30, 48, 0.28), 0 0 0 4px rgba(255, 255, 255, 0.14);
+}
+.motion-hero-play svg {
+  width: 26px;
+  height: 26px;
+}
+@container motion-stage (max-width: 479px) {
+  .motion-hero-play {
+    width: 50px;
+    height: 50px;
+  }
+  .motion-hero-play svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+.motion-stage .motion-guide-card {
+  bottom: 5.6rem;
+  transition: opacity 0.3s ease;
+}
+.motion-stage .motion-guide-card.is-fading {
+  opacity: 0;
+}
+@media (pointer: coarse) {
+  .motion-stage .motion-guide-card {
+    bottom: 6rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Program page overview: facts + skating numbers                       */
+/* ------------------------------------------------------------------ */
+.program-overview {
+  margin-top: 1.25rem;
+}
+.po-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: stretch;
+}
+.po-card {
+  background: #ffffff;
+  border: 1px solid #dce7ef;
+  border-radius: 14px;
+  padding: 1.05rem 1.2rem 1.15rem;
+}
+.po-card h2 {
+  margin: 0 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: #1d2f42;
+}
+.po-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.55rem 1rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.po-facts > div {
+  display: contents;
+}
+.po-facts dt {
+  color: #6b8196;
+}
+.po-facts dd {
+  margin: 0;
+  color: #1d2f42;
+}
+.po-facts a {
+  color: #1c6496;
+  font-weight: 600;
+}
+.po-muted {
+  color: #6b8196;
+}
+.po-kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  margin-left: 0.65rem;
+  color: #4f6478;
+}
+.po-kinds span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+.po-kinds i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--el-ink);
+}
+.po-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.po-stat dt {
+  font-size: 0.78rem;
+  color: #6b8196;
+  margin-bottom: 0.35rem;
+}
+.po-stat dd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.18rem;
+  white-space: nowrap;
+}
+.po-stat strong {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #14273a;
+  font-variant-numeric: tabular-nums;
+}
+.po-approx {
+  font-size: 0.95rem;
+  color: #8aa0b4;
+}
+.po-unit {
+  font-size: 0.78rem;
+  color: #6b8196;
+}
+.po-moment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.18rem;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+}
+.po-moment time {
+  flex-basis: 100%;
+  margin-top: 0.12rem;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: #1c6496;
+  font-variant-numeric: tabular-nums;
+}
+.po-moment time::before {
+  content: '\25B8\00A0';
+}
+.po-moment:hover time {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.motion-player.motion-fullscreen .program-overview {
+  display: none;
+}
+@media (max-width: 760px) {
+  .po-grid {
+    grid-template-columns: 1fr;
+  }
+  .po-stat strong {
+    font-size: 1.45rem;
   }
 }

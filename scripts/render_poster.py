@@ -66,22 +66,22 @@ def _font_named(names, size: int):
         return ImageFont.load_default()
 
 
-def draw_poster(com_xy, path, manifest: dict | None = None) -> None:
-    """com_xy: (N, >=2) rink-metric x/y of the COM ice projection."""
+def render_rink_base(manifest: dict | None = None, ss: int = SS):
+    """Draw the night-arena sheet + centre watermark. Returns (RGB image, project(x, y) -> px)."""
     length, width, radius = resolve_rink(manifest)
-    s = PX_PER_M * SS
-    cx0, cy0 = W * SS / 2, H * SS / 2
+    s = PX_PER_M * ss
+    cx0, cy0 = W * ss / 2, H * ss / 2
 
     def project(x, y):
         return (cx0 + x * s, cy0 - y * s)
 
-    img = Image.new("RGB", (W * SS, H * SS), BG)
+    img = Image.new("RGB", (W * ss, H * ss), BG)
 
     # Soft arena glow behind the sheet.
     glow = Image.new("L", img.size, 0)
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([cx0 - 520 * SS, cy0 - 300 * SS, cx0 + 520 * SS, cy0 + 300 * SS], fill=70)
-    glow = glow.filter(ImageFilter.GaussianBlur(90 * SS))
+    gd.ellipse([cx0 - 520 * ss, cy0 - 300 * ss, cx0 + 520 * ss, cy0 + 300 * ss], fill=70)
+    glow = glow.filter(ImageFilter.GaussianBlur(90 * ss))
     img = Image.composite(Image.new("RGB", img.size, (30, 56, 84)), img, glow)
 
     d = ImageDraw.Draw(img, "RGBA")
@@ -89,22 +89,21 @@ def draw_poster(com_xy, path, manifest: dict | None = None) -> None:
     d.polygon(outer, fill=BOARD)
     inner = [project(x, y) for x, y in rink_outline(length, width, radius)]
     d.polygon(inner, fill=ICE)
-    d.line(inner + [inner[0]], fill=LED + (200,), width=max(1, SS))
+    d.line(inner + [inner[0]], fill=LED + (200,), width=max(1, ss))
 
     # Faint lit pool toward centre ice (vignette inside the sheet).
     shade = Image.new("L", img.size, 0)
     sd = ImageDraw.Draw(shade)
     sd.polygon(inner, fill=36)
-    sd.ellipse([cx0 - 330 * SS, cy0 - 170 * SS, cx0 + 330 * SS, cy0 + 170 * SS], fill=0)
-    shade = shade.filter(ImageFilter.GaussianBlur(60 * SS))
+    sd.ellipse([cx0 - 330 * ss, cy0 - 170 * ss, cx0 + 330 * ss, cy0 + 170 * ss], fill=0)
+    shade = shade.filter(ImageFilter.GaussianBlur(60 * ss))
     img = Image.composite(Image.new("RGB", img.size, (150, 170, 190)), img, shade)
-    d = ImageDraw.Draw(img, "RGBA")
 
     # Centre-ice watermark (borderless): "Rink" light + "Space" semibold, cyan tracking-dot tittle.
     wm = Image.new("RGBA", img.size, (0, 0, 0, 0))
     wd = ImageDraw.Draw(wm)
     target_w = 15.0 * s
-    size = 40 * SS
+    size = 40 * ss
     f_light = _font_named(["segoeuil.ttf", "seguisl.ttf", "arial.ttf", "DejaVuSans.ttf"], size)
     f_bold = _font_named(["seguisb.ttf", "segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"], size)
     rink_t, space_t = "R\u0131nk", "Space"
@@ -125,8 +124,14 @@ def draw_poster(com_xy, path, manifest: dict | None = None) -> None:
     dot_r = size * 0.066
     dcx, dcy = x0 + r_w + i_w / 2, base_y + x_top - size * 0.12 - dot_r
     wd.ellipse([dcx - dot_r, dcy - dot_r, dcx + dot_r, dcy + dot_r], fill=(63, 184, 216, 150))
-    wm = wm.filter(ImageFilter.GaussianBlur(1.2 * SS))
+    wm = wm.filter(ImageFilter.GaussianBlur(1.2 * ss))
     img.paste(wm, (0, 0), wm)
+    return img, project
+
+
+def draw_poster(com_xy, path, manifest: dict | None = None) -> None:
+    """com_xy: (N, >=2) rink-metric x/y of the COM ice projection."""
+    img, project = render_rink_base(manifest)
     d = ImageDraw.Draw(img, "RGBA")
 
     # COM path.

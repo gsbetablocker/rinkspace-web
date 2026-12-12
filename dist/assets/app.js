@@ -1,4 +1,4 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261208a';
+import { mountReplay, playerMarkup } from './replay.js?v=20261211a';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -8,17 +8,19 @@ import {
   fmtTime,
   formatAthleteLabel,
   formatEventSegment,
+  homeHeroCopy,
   makeTr,
   normalizeRoute,
   pageMeta,
   renderDatabaseRecords,
   renderFooter,
   renderHeader,
+  renderProgramOverview,
   rootPrefixFor,
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261208a';
+} from './site-ui.js?v=20261211a';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -107,28 +109,22 @@ function syncDocumentMeta(row = null) {
 }
 
 function updateHomeCopyInPlace() {
+  const copy = homeHeroCopy(lang);
   const heroTitle = main.querySelector('.database-home-title');
-  if (heroTitle) {
-    heroTitle.innerHTML = `RinkSpace · <wbr>${tr('花样滑冰赛事空间回放数据库', 'Figure Skating Spatial Replay Database')}`;
-  }
+  if (heroTitle) heroTitle.innerHTML = copy.titleHtml;
   const heroLead = main.querySelector('.home-lead');
-  if (heroLead) {
-    heroLead.textContent = tr(
-      '基于单机位比赛转播重建统一三维冰场、逐帧人体姿态与双鞋刀轨迹，在浏览器中自由旋转与逐帧回看。',
-      'Reconstructing shared 3D rinks, frame-accurate body kinematics and twin skate trajectories from broadcast footage for interactive browser replay.'
-    );
-  }
+  if (heroLead) heroLead.innerHTML = copy.leadHtml;
   const heroCta = main.querySelector('.hero-actions .button');
   if (heroCta) {
     heroCta.href = routeHref('/database', lang, root);
-    heroCta.innerHTML = `${tr('进入比赛数据库', 'Enter the database')}${icons.arrow}`;
+    heroCta.innerHTML = `${esc(copy.cta)}${icons.arrow}`;
   }
   const caption = main.querySelector('[data-home-caption]');
-  if (caption) caption.textContent = tr('三维人体与双鞋刀空间回放', '3D body and skate spatial replay');
+  if (caption) caption.textContent = copy.caption;
   const techLink = main.querySelector('[data-home-tech-link]');
   if (techLink) {
     techLink.href = routeHref('/technical', lang, root);
-    techLink.textContent = tr('了解技术路线', 'How it works');
+    techLink.textContent = `${copy.techLink} →`;
   }
 }
 
@@ -142,15 +138,15 @@ function updateProgramCopyInPlace(row) {
   if (h1) h1.textContent = formatAthleteLabel(row, lang);
   const sub = main.querySelector('[data-program-subtitle]');
   if (sub) sub.textContent = `${formatEventSegment(row, lang)} · ${fmtTime(row.duration_seconds)}`;
-  const summary = main.querySelector('[data-note-summary]');
-  if (summary) summary.textContent = tr('重建说明与资料来源', 'Reconstruction notes & source');
-  const body = main.querySelector('[data-note-body]');
-  if (body) body.textContent = row.note[lang];
-  const meta = main.querySelector('[data-note-meta]');
-  if (meta) {
+  const segmentCrumb = main.querySelector('[data-crumb-segment]');
+  if (segmentCrumb) segmentCrumb.textContent = row.segment?.[lang] || '';
+  const overview = main.querySelector('[data-program-overview]');
+  if (overview) {
     const params = new URLSearchParams(location.search);
-    const shownVersion = params.get('v') || row.version;
-    meta.innerHTML = `${tr('结果版本', 'Result version')} <code>${esc(shownVersion)}</code> · ${tr('原片起点', 'Source start')} ${fmtTime(row.source_start, true)} · <a href="${esc(row.source_url)}" target="_blank" rel="noreferrer">${tr('观看原片', 'Source video')}</a>`;
+    overview.outerHTML = renderProgramOverview(row, lang, {
+      version: params.get('v') || row.version,
+      overview: preloadMap[row.id]?.overview || null,
+    });
   }
 }
 
