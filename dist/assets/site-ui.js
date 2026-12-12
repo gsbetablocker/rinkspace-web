@@ -4,8 +4,8 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261212a';
-export const PLAYER_BUNDLE_VERSION = '20261212a';
+export const ASSET_VERSION = '20261212b';
+export const PLAYER_BUNDLE_VERSION = '20261212b';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
 export const esc = value =>
@@ -76,26 +76,15 @@ export function phrases(text) {
     .join('');
 }
 
-/** Keep the final phrase of a paragraph together (text after the last `|`) to avoid CJK orphans. */
-export function keepTail(text) {
-  const value = String(text ?? '');
-  const cut = value.lastIndexOf('|');
-  if (cut < 0) return esc(value);
-  return `${esc(value.slice(0, cut))}<span class="nw">${esc(value.slice(cut + 1))}</span>`;
-}
-
-/** Homepage hero copy, shared by the static prerender and in-place language switch. */
+/** Homepage hero copy, shared by the static prerender and in-place language switch.
+ *  The homepage is deliberately minimal: title, the featured replay, a prominent
+ *  database entry for fans and a small technical link. */
 export function homeHeroCopy(lang) {
   const tr = makeTr(lang);
   return {
     titleHtml: `<span class="nw">RinkSpace ·</span> <wbr>${phrases(tr('花样滑冰|赛事空间|回放数据库', 'Figure Skating Spatial Replay Database'))}`,
-    leadHtml: keepTail(tr(
-      '基于单机位比赛转播重建统一三维冰场、逐帧人体姿态与双脚冰刀轨迹，|在浏览器中自由旋转与逐帧回看。',
-      'Reconstructing shared 3D rinks, body motion and both skate blades from broadcast footage, so you can orbit and step through every frame in the browser.'
-    )),
     cta: tr('进入比赛数据库', 'Enter the database'),
-    caption: tr('三维人体与冰刀空间回放', '3D body and blade spatial replay'),
-    techLink: tr('了解技术路线', 'How it works'),
+    techLink: tr('技术说明', 'How it works'),
   };
 }
 
@@ -592,7 +581,6 @@ export function renderHome(catalog, lang, root, preloadBytes = 0) {
     <div class="home-intro">
       <div class="hero-copy">
         <h1 class="database-home-title">${copy.titleHtml}</h1>
-        <p class="home-lead">${copy.leadHtml}</p>
       </div>
       <div class="hero-actions">
         <a class="button primary" href="${esc(routeHref('/database', lang, root))}">${esc(copy.cta)}${UI_ICONS.arrow}</a>
@@ -600,7 +588,6 @@ export function renderHome(catalog, lang, root, preloadBytes = 0) {
     </div>
     ${renderPlayerMarkup(featured, lang, { compact: true, root, preloadBytes })}
     <div class="hero-caption">
-      <span data-home-caption>${esc(copy.caption)}</span>
       <a href="${esc(routeHref('/technical', lang, root))}" data-home-tech-link>${esc(copy.techLink)} →</a>
     </div>
   </section>`;
