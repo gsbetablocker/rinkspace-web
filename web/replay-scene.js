@@ -989,6 +989,22 @@ class ReplayScene {
     this.fullTrail.frustumCulled = false;
     this.scene.add(this.fullTrail);
 
+    // 1b. Faint preview of the whole programme route, so the rink view tells the story
+    // before playback starts. Own geometry: fullTrail's draw range must not clip it.
+    this.ghostTrail = new THREE.Mesh(
+      fullGeom.clone(),
+      new THREE.MeshBasicMaterial({
+        color: 0x5d8fa8,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.ghostTrail.renderOrder = 1;
+    this.ghostTrail.frustumCulled = false;
+    this.scene.add(this.ghostTrail);
+
     // 2. Dynamic recent speed-colored tapered COM ribbon (continuous across shot cuts).
     this.tailFrames = Math.round(4.5 * this.manifest.clock.fps);
     const maxPts = this.tailFrames + 1;
@@ -1022,6 +1038,7 @@ class ReplayScene {
   updateTrails(frame) {
     const mode = this.layers.trailMode ?? (this.layers.trail ? 'full' : 'off');
     const valid = this.isFrameValid(frame);
+    this.ghostTrail.visible = mode === 'full';
     this.fullTrail.visible = valid && mode === 'full' && frame > 0;
     this.recentTrail.visible = valid && (mode === 'full' || mode === 'recent') && frame > 0;
     if (this.fullTrail.visible) {
@@ -1435,15 +1452,27 @@ class ReplayScene {
     const near = view === 'follow' || view === 'side';
     const center = near ? this.target.clone() : vector(0, 0, 0);
     if (near) this.cameraAnchor.copy(this.target);
-    const wide = Math.max(1, 1.65 / Math.max(0.45, this.camera.aspect));
+    const aspect = Math.max(0.45, this.camera.aspect);
+    const wide = Math.max(1, 1.65 / aspect);
+    // Portrait stages (phones): look down the rink's long axis so its 30 m width,
+    // not its 60 m length, has to fit across the narrow screen.
+    const portrait = aspect < 1;
+    const tall = Math.max(1, 0.9 / aspect);
     const offsets = {
       follow: [2.85, 1.28, 3.65],
       side: [0, 0.85, 4.35],
-      top: [0, 56 * wide, 0.001],
-      full: [4.5, 31 * wide, 44 * wide],
+      top: portrait ? [0.001, 100 * Math.max(1, 0.62 / aspect), 0] : [0, 56 * wide, 0.001],
+      full: portrait ? [44 * tall, 31 * tall, 4.5] : [4.5, 31 * wide, 44 * wide],
     };
     const destTarget = near ? vector(center.x, Math.max(0.55, center.y - 0.18), center.z) : center;
     const destPos = destTarget.clone().add(vector(...offsets[view]));
+    // Distance fog is atmosphere for oblique views; straight down it would just dim the
+    // ice, so push it beyond the (taller, portrait) top camera.
+    if (this.scene.fog) {
+      const topHeight = view === 'top' ? offsets.top[1] : 0;
+      this.scene.fog.near = Math.max(48, topHeight * 1.05);
+      this.scene.fog.far = Math.max(135, topHeight + 90);
+    }
     if (!animate || !this.renderer) {
       this.viewAnim = null;
       this.controls.target.copy(destTarget);
@@ -1552,6 +1581,7 @@ class ReplayScene {
     ctx.fillStyle = '#e8eff5'; ctx.fill();
     this.rinkLines.forEach(line => stroke(line, '#24384d', 2));
     if (this.layers.markings) this.markingLines.forEach(line => stroke(line, 'rgba(120,140,170,0.55)', 1));
+    if (this.layers.trailMode === 'full') stroke(this.comPoints, 'rgba(93,143,168,0.3)', 2);
     if (this.layers.trailMode !== 'off' && this.frame > 0) {
       stroke(this.comPoints.slice(0, this.frame + 1), '#1a6f86', 2);
     }

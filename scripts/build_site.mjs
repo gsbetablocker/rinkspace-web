@@ -12,6 +12,7 @@ import {
   PLAYER_BUNDLE_VERSION,
   SITE_DEFAULT_ORIGIN,
   assetHref,
+  elementKind,
   esc,
   makeTr,
   pageMeta,
@@ -207,6 +208,91 @@ function build404Document() {
 `;
 }
 
+/** Read one float accessor from a parsed GLB as a tightly packed Float32Array. */
+function glbAccessor(json, bin, index) {
+  const acc = json.accessors[index];
+  const view = json.bufferViews[acc.bufferView];
+  const comps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[acc.type];
+  if (acc.componentType !== 5126 || !comps) throw new Error(`Unsupported accessor ${index}`);
+  const stride = view.byteStride || comps * 4;
+  const base = (view.byteOffset || 0) + (acc.byteOffset || 0);
+  const out = new Float32Array(acc.count * comps);
+  const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+  for (let i = 0; i < acc.count; i++) {
+    for (let c = 0; c < comps; c++) out[i * comps + c] = dv.getFloat32(base + i * stride + c * 4, true);
+  }
+  return out;
+}
+
+function parseGlb(buffer) {
+  const dv = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('Not a GLB file');
+  let offset = 12;
+  let json = null;
+  let bin = null;
+  while (offset < buffer.byteLength) {
+    const length = dv.getUint32(offset, true);
+    const type = dv.getUint32(offset + 4, true);
+    const chunk = buffer.subarray(offset + 8, offset + 8 + length);
+    if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(chunk));
+    else if (type === 0x004e4942) bin = chunk;
+    offset += 8 + length;
+  }
+  return { json, bin };
+}
+
+/**
+ * Program overview numbers, computed from the same data the player shows:
+ * the GLB's comPlanarSpeed (speed HUD) and comProjection (ice path), restricted
+ * to frames flagged valid. Peak is the same instantaneous value the speed HUD shows
+ * at peakFrame, so the page and the player never disagree. All values are estimates
+ * (scale unverified).
+ */
+async function programOverview(manifestJson, manifestDirAbs) {
+  const fps = manifestJson.clock.fps;
+  const kinds = {};
+  for (const e of manifestJson.elements || []) {
+    const k = elementKind(e.label);
+    kinds[k] = (kinds[k] || 0) + 1;
+  }
+  let stats = null;
+  try {
+    const { json, bin } = parseGlb(await readFile(path.join(manifestDirAbs, manifestJson.replay.path)));
+    const extras = json.extras || {};
+    const speed = glbAccessor(json, bin, extras.comPlanarSpeed ?? extras.pelvisPlanarSpeed);
+    const proj = extras.comProjection !== undefined ? glbAccessor(json, bin, extras.comProjection) : null;
+    const n = speed.length;
+    const valid = new Uint8Array(n);
+    for (const [a, b, ok] of manifestJson.flags.valid) if (ok) valid.fill(1, Math.max(0, a), Math.min(n, b));
+
+    let sum = 0;
+    let count = 0;
+    let peak = 0;
+    let peakFrame = 0;
+    for (let i = 0; i < n; i++) {
+      if (!valid[i]) continue;
+      sum += speed[i];
+      count++;
+      if (speed[i] > peak) {
+        peak = speed[i];
+        peakFrame = i;
+      }
+    }
+
+    let distance = 0;
+    if (proj) {
+      for (let i = 1; i < n; i++) {
+        if (!valid[i] || !valid[i - 1]) continue;
+        distance += Math.hypot(proj[i * 3] - proj[(i - 1) * 3], proj[i * 3 + 1] - proj[(i - 1) * 3 + 1]);
+      }
+    }
+    if (count) stats = { peakKmh: peak * 3.6, peakFrame, meanKmh: (sum / count) * 3.6, distanceM: proj ? distance : 0 };
+  } catch (err) {
+    console.warn(`Overview stats skipped for ${manifestJson.programme}: ${err.message}`);
+  }
+  return { kinds, stats };
+}
+
 async function writePage(relDir, html) {
   const outPath = relDir ? path.join(DIST_DIR, relDir, 'index.html') : path.join(DIST_DIR, 'index.html');
   await mkdir(path.dirname(outPath), { recursive: true });
@@ -217,7 +303,7 @@ async function writePage(relDir, html) {
 async function main() {
   const catalogRaw = await readFile(path.join(DIST_DIR, 'data/catalog.json'), 'utf8');
   const catalog = JSON.parse(catalogRaw);
-  const defaultOgImage = catalog[0]?.poster || '';
+  const defaultOgImage = catalog[0]?.cover || catalog[0]?.poster || '';
 
   // Read each programme's manifest so preload byte sizes & static download paths stay exact.
   const manifestInfo = new Map();
@@ -225,11 +311,13 @@ async function main() {
     const manifestRel = row.manifest.replace(/^\.\//, '');
     const manifestDirRel = path.posix.dirname(manifestRel);
     const manifestJson = JSON.parse(await readFile(path.join(DIST_DIR, manifestRel), 'utf8'));
+    const overview = await programOverview(manifestJson, path.join(DIST_DIR, manifestDirRel));
     manifestInfo.set(row.id, {
       version: manifestJson.version,
       manifestRel: './' + manifestRel,
       replay: manifestJson.replay,
       rink: manifestJson.rink,
+      overview,
       // The player builds a generic rink template; the archived rink GLB is not downloaded.
       totalBytes: manifestJson.replay?.bytes || 0,
       downloads: {
@@ -325,6 +413,7 @@ async function main() {
         bodyHtml: renderProgramPage(row, lang, root, {
           preloadBytes: info?.totalBytes || 0,
           downloads: info?.downloads || null,
+          overview: info?.overview || null,
         }),
         includeReplayCss: true,
         preloadPoster: row.poster,

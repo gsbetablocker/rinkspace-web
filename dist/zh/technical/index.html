@@ -18,13 +18,13 @@
   <meta property="og:url" content="https://rinksciencelab.org/zh/technical/">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="技术架构 — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261208a">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261211a">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -39,15 +39,14 @@
       <div class="lang-switch" role="group" aria-label="语言切换">
     <a class="lang-opt" href="../../technical/" hreflang="en" lang="en" data-lang-switch="en">EN</a><span class="lang-opt active" aria-current="true">中文</span>
   </div>
-      <a class="header-cta" href="../../zh/database/">进入数据库<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="展开导航"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div></header>
   <main id="main" tabindex="-1" data-prerendered="true"><div class="wrap info-page ed-page">
       <header class="ed-header">
-        <div class="page-kicker">RINKSPACE / 技术架构</div>
-        <h1>从单机位比赛转播，重建完整的三维冰场与滑行运动</h1>
-        <p class="page-lead">花样滑冰赛场没有多机位动捕棚，也没有穿戴式传感器——留存下来的只有持续摇移和变焦的转播画面。我们通过自研几何建模与 GPU 数值求解管线，从单机位比赛视频恢复统一的三维冰场、逐帧物理相机、连续三维人体与双鞋刀轨迹，并在浏览器中实现 60 fps 自由视角回放。</p>
+        <div class="page-kicker">技术架构</div>
+        <h1><span class="nw">从单机位</span><span class="nw">比赛转播，</span><span class="nw">重建完整的</span><span class="nw">三维冰场</span><span class="nw">与滑行运动</span></h1>
+        <p class="page-lead">花样滑冰赛场没有多机位动捕棚，也没有穿戴式传感器——留存下来的只有持续摇移和变焦的转播画面。我们通过自研几何建模与 GPU 数值求解管线，从单机位比赛视频恢复统一的三维冰场、逐帧物理相机、连续三维人体与双脚冰刀轨迹，并在浏览器中自由视角回放。</p>
       </header>
 
       <section class="ed-section">
@@ -131,7 +130,7 @@
               </tr>
               <tr>
                 <td><strong>单机位边界与资产合规</strong></td>
-                <td>单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界，各版本的具体核验附注随节目页公开。本站不托管原片视频，也不分发仅限非商业用途的第三方人体模板（如 SMPL / SMPL-X）。三维人体素模改编自 NAVER Anny（<a class="inline-link" href="../../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑），浏览器端集成 Three.js（<a class="inline-link" href="../../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>），详见 <a class="inline-link" href="../../zh/about/#licensing">开源许可说明</a> 与 GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>。</td>
+                <td>单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界。本站不托管原片视频，也不分发仅限非商业用途的第三方人体模板（如 SMPL / SMPL-X）。三维人体素模改编自 NAVER Anny（<a class="inline-link" href="../../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑），浏览器端集成 Three.js（<a class="inline-link" href="../../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>），详见 <a class="inline-link" href="../../zh/about/#licensing">开源许可说明</a> 与 GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>。</td>
               </tr>
             </tbody>
           </table>
@@ -173,7 +172,7 @@
       </section>
 
       <div class="page-bottom-link">
-        <a class="button primary" href="../../zh/program/okada-mei-ankara-2026-sp/">体验三维空间回放 <span>↗</span></a>
+        <a class="button primary" href="../../zh/program/okada-mei-ankara-2026-sp/">体验三维空间回放 <span>→</span></a>
         <a href="../../zh/about/" class="text-link">关于 RinkScience Lab →</a>
       </div>
     </div></main>
@@ -187,6 +186,6 @@
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261208a"></script>
+  <script type="module" src="../../assets/nav.js?v=20261211a"></script>
 </body>
 </html>

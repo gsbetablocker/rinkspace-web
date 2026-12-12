@@ -4,7 +4,7 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 
 ## 冈田芽衣 · 2026 安卡拉短节目
 
-回放使用 RinkSpace 于 2026-12-03 指定的 `a2257c1c` 暂定最终版。源登记为 `events/ankara_2026/programmes/okada_mei_sp/fit_v11/local_review_a2257c1c.json`，运动参数 SHA-256 为 `a2257c1ca4c2dcbd83f8a5fbf3b9685f11f7e904135a4f676118317f50e860ed`。
+回放使用 RinkSpace 于 2026-12-03 指定的 `a2257c1c` 暂定版。源登记为 `events/ankara_2026/programmes/okada_mei_sp/fit_v11/local_review_a2257c1c.json`，运动参数 SHA-256 为 `a2257c1ca4c2dcbd83f8a5fbf3b9685f11f7e904135a4f676118317f50e860ed`。
 
 | 项目 | 网页数据 |
 | --- | --- |
@@ -13,7 +13,7 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 | 双鞋刀 | 左右鞋使用各自的世界位姿，钢刃按结果中的刀身中心线绘制 |
 | 坐标与速度 | 分析坐标为冰场 XYZ，Z 向上，单位为米。冰面轨迹与速度均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的投影与水平速度分量。模型尺度尚待独立验证 |
 | 逐帧分析 | 22 个关节、双刀各 3 个固定材料点与人体模型质心（`model_com`），保留源时间、切镜、源观测缺失与推断标记。动作导航取自该节目的动作时间表 |
-| 结果限制 | 原片 0:50.12 附近 3T 落冰左膝瞬变、1:31.92 与 1:47.54 局部穿模、3:02 附近抓脚深度仍有剩余偏差。真实接冰、单机位深度与绝对精度尚待验证 |
+| 结果限制 | 回放 0:28 附近 3T 落冰左膝瞬变、1:10 与 1:25 局部穿模、2:40 附近抓脚深度仍有剩余偏差（均为回放时间，回放 0:00 = 原片 0:22.12）。真实接冰、单机位深度与绝对精度尚待验证 |
 
 播放器支持跟随、全场、俯视、侧视、拖动旋转与缩放、播放倍率和逐帧。跟随视角只跟随位置。通过「复制当前帧链接」保存版本、帧号和当前视角。以下链接片段定位到第二个镜头的首帧。
 
@@ -45,7 +45,8 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 - `scripts/build_site.mjs` 根据 `dist/data/catalog.json` 与共享模板 `dist/assets/site-ui.js` / `dist/assets/content.js` 预渲染英文根路径（`/`）与中文路径（`/zh/`）的全部静态 HTML 页面与 `404.html`；`npm run check:site` 校验所有静态页的多语言元数据、资源相对路径与预渲染结构。
 - `web/replay-scene.js` 实现场景、相机、流式进度加载与人体动画。修改后运行 `npm run build` 更新浏览器包与静态页面。Three.js 许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)，人体素模 NAVER Anny 许可与改动说明见 [anny-LICENSE.txt](dist/assets/anny-LICENSE.txt)。
 - 播放器冰场为通用模板（`web/rink-template.js`，默认 60 × 30 m、圆角 R 8.5 m，原点在中圈），不再读取场馆重建的场地线；干净白冰、中圈 RinkScience Lab 标志、夜场灯光与看台均由程序生成。「冰面参考线」图层按 IIHF 标准位置示意，非场馆实测。清单可选填 `rink_template: { length_m, width_m, corner_radius_m }` 覆盖模板尺寸；`rink.*.glb` 仅作研究存档，播放器不再下载。
-- `scripts/render_poster.py` 用同一模板和分析数据中的 `model_com` 重绘节目封面：`python scripts/render_poster.py dist/programs/<id>/<version>/manifest.json`。
+- `scripts/render_poster.py` 用同一模板和分析数据中的 `model_com` 重绘节目封面：`python scripts/render_poster.py dist/programs/<id>/<version>/manifest.json`。该图如实绘制质心轨迹，作为播放器加载前的占位图。
+- `scripts/render_cover.py` 生成目录卡片与社交分享用的插画版封面 `cover.webp`（目录记录的 `cover` 字段）：轨迹约 0.4 秒平滑、旋转收为圆环标记、跳跃在质心高度峰值处加点、步法着色，颜色与播放器时间轴一致。仅作展示，不用于测量：`python scripts/render_cover.py dist/programs/<id>/<version>/manifest.json`。
 - `dist/assets/replay.js` 管理播放时钟、逐帧、图层、按需加载和分享。浏览器使用同一组原生时间戳播放骨架和双鞋刀。切到后台会暂停。
 - `dist/data/catalog.json` 绑定节目、结果版本、封面与清单。`dist/programs/` 下各版本的清单记录时间、场地身份、资源哈希、分析点顺序和模型状态。分析文件按帧、点、XYZ 排列，采用小端 Float32。
 - `scripts/check_replays.mjs` 用 Three.js 重新读取发布包，核对全部帧的 GLB 关节及刀身材料点、分析数据和文件哈希。

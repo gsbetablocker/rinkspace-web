@@ -18,13 +18,13 @@
   <meta property="og:url" content="https://rinksciencelab.org/technical/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Technical Architecture — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/poster.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-  <link rel="stylesheet" href="../assets/style.css?v=20261208a">
+  <link rel="stylesheet" href="../assets/style.css?v=20261211a">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -39,7 +39,6 @@
       <div class="lang-switch" role="group" aria-label="Language">
     <span class="lang-opt active" aria-current="true">EN</span><a class="lang-opt" href="../zh/technical/" hreflang="zh-Hans" lang="zh-CN" data-lang-switch="zh">中文</a>
   </div>
-      <a class="header-cta" href="../database/">Open database<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-label="Open navigation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div></header>
@@ -47,7 +46,7 @@
       <header class="ed-header">
         <div class="page-kicker">RINKSPACE / TECHNICAL ARCHITECTURE</div>
         <h1>Reconstructing full 3D rink and skating motion from single-camera broadcast video</h1>
-        <p class="page-lead">Figure skating competitions have no multi-camera mocap rig and no wearable sensors—only broadcast video that continuously pans and zooms. Our custom geometric modelling and GPU numerical solver pipeline recovers a shared 3D rink, frame-accurate physical cameras, continuous 3D body motion and twin skate trajectories straight from broadcast footage for 60 fps interactive browser replay.</p>
+        <p class="page-lead">Figure skating competitions have no multi-camera mocap rig and no wearable sensors—only broadcast video that continuously pans and zooms. Our custom geometric modeling and GPU numerical solver pipeline recovers a shared 3D rink, frame-accurate physical cameras, continuous 3D body motion and both skate blades straight from broadcast footage for interactive browser replay.</p>
       </header>
 
       <section class="ed-section">
@@ -59,7 +58,7 @@
           <article class="tech-card">
             <span class="tech-step">01</span>
             <h3>Shared 3D rink geometry</h3>
-            <p>Builds a unified 3D arena model from ice markings, faceoff circles, continuous rink boards and board artwork so every shot and programme shares one spatial reference.</p>
+            <p>Builds a unified 3D arena model from ice markings, faceoff circles, continuous rink boards and board artwork so every shot and program shares one spatial reference.</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">02</span>
@@ -69,7 +68,7 @@
           <article class="tech-card">
             <span class="tech-step">03</span>
             <h3>Continuous body & twin skates</h3>
-            <p>Jointly solves full-programme continuous body kinematics and rigid ankle-mounted skates and blades under rink and camera constraints, alongside model centre-of-mass (COM) projection and speed.</p>
+            <p>Jointly solves full-program continuous body kinematics and rigid ankle-mounted skates and blades under rink and camera constraints, alongside model center-of-mass (COM) projection and speed.</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
@@ -119,7 +118,7 @@
             <tbody>
               <tr>
                 <td><strong>Ice path & speed (km/h)</strong></td>
-                <td>Vertical ice projection and horizontal speed of the model centre of mass (approximated from body segment volumes and rigid skates, not measured subject mass), rendered continuously across camera cuts.</td>
+                <td>Vertical ice projection and horizontal speed of the model center of mass (approximated from body segment volumes and rigid skates, not measured subject mass), rendered continuously across camera cuts.</td>
               </tr>
               <tr>
                 <td><strong>3D skater & twin skates</strong></td>
@@ -127,11 +126,11 @@
               </tr>
               <tr>
                 <td><strong>Element timeline & downloads</strong></td>
-                <td>Element markers on the timeline follow official ISU protocols and source timing for quick jumps and slow-motion review; every programme page provides downloadable manifests, 3D models and frame-by-frame coordinates.</td>
+                <td>Element markers on the timeline follow official ISU protocols and source timing for quick jumps and slow-motion review; every program page provides downloadable manifests, 3D models and frame-by-frame coordinates.</td>
               </tr>
               <tr>
                 <td><strong>Single-view scope & licensing</strong></td>
-                <td>Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces; version-specific review notes accompany each programme. Broadcast footage and non-commercial restricted templates (such as SMPL / SMPL-X) are never redistributed. The 3D body adapts NAVER Anny (<a class="inline-link" href="../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) and the viewer bundles Three.js (<a class="inline-link" href="../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>); see <a class="inline-link" href="../about/#licensing">open-source notices</a> and GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>.</td>
+                <td>Single-view reconstruction carries inherent boundaries in occluded depth, independent metric calibration and measured ice-contact forces. Broadcast footage and non-commercial restricted templates (such as SMPL / SMPL-X) are never redistributed. The 3D body adapts NAVER Anny (<a class="inline-link" href="../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) and the viewer bundles Three.js (<a class="inline-link" href="../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>); see <a class="inline-link" href="../about/#licensing">open-source notices</a> and GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>.</td>
               </tr>
             </tbody>
           </table>
@@ -173,7 +172,7 @@
       </section>
 
       <div class="page-bottom-link">
-        <a class="button primary" href="../program/okada-mei-ankara-2026-sp/">Explore 3D replay <span>↗</span></a>
+        <a class="button primary" href="../program/okada-mei-ankara-2026-sp/">Explore 3D replay <span>→</span></a>
         <a href="../about/" class="text-link">About RinkScience Lab →</a>
       </div>
     </div></main>
@@ -187,6 +186,6 @@
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../assets/nav.js?v=20261208a"></script>
+  <script type="module" src="../assets/nav.js?v=20261211a"></script>
 </body>
 </html>
