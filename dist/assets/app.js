@@ -1,4 +1,4 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261211a';
+import { mountReplay, playerMarkup } from './replay.js?v=20261212a';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -20,7 +20,7 @@ import {
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261211a';
+} from './site-ui.js?v=20261212a';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
