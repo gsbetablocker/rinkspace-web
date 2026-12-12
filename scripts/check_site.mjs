@@ -104,6 +104,14 @@ async function main() {
       assert.match(html, /property="og:locale"\s+content="zh_CN"/, `${page.rel}: missing og:locale zh_CN`);
     }
 
+    const expectedRobots =
+      page.kind === 'synthetic' || process.env.SITE_INDEXABLE === '0' ? 'noindex,nofollow' : 'index,follow';
+    assert.match(
+      html,
+      new RegExp(`<meta\\s+name="robots"\\s+content="${expectedRobots}"`),
+      `${page.rel}: expected robots "${expectedRobots}"`
+    );
+
     assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/rinksciencelab\.org\//, `${page.rel}: missing canonical`);
     assert.match(html, /rel="alternate"\s+hreflang="en"/, `${page.rel}: missing hreflang en`);
     assert.match(html, /rel="alternate"\s+hreflang="zh-Hans"/, `${page.rel}: missing hreflang zh-Hans`);
@@ -143,8 +151,20 @@ async function main() {
 
   const notFound = await readFile(path.join(DIST_DIR, '404.html'), 'utf8');
   assert.ok(notFound.includes('Page not found') && HAS_CJK.test(notFound), '404.html should be bilingual');
+  assert.match(notFound, /<meta\s+name="robots"\s+content="noindex,nofollow"/, '404.html should remain noindex,nofollow');
 
-  console.log(`Site check passed: ${pages.length} prerendered pages + 404.html verified.`);
+  const robotsTxt = await readFile(path.join(DIST_DIR, 'robots.txt'), 'utf8');
+  const sitemapXml = await readFile(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
+  if (process.env.SITE_INDEXABLE !== '0') {
+    assert.ok(robotsTxt.includes('Allow: /') && robotsTxt.includes('Sitemap: https://rinksciencelab.org/sitemap.xml'), 'robots.txt should allow indexing and reference sitemap');
+    for (const row of catalog) {
+      assert.ok(sitemapXml.includes(`https://rinksciencelab.org/program/${row.id}/`), `sitemap.xml missing EN route for ${row.id}`);
+      assert.ok(sitemapXml.includes(`https://rinksciencelab.org/zh/program/${row.id}/`), `sitemap.xml missing ZH route for ${row.id}`);
+    }
+    assert.ok(!sitemapXml.includes('synthetic-study-001'), 'sitemap.xml should not list synthetic demo route');
+  }
+
+  console.log(`Site check passed: ${pages.length} prerendered pages + 404.html + robots.txt + sitemap.xml verified.`);
 }
 
 main().catch(err => {

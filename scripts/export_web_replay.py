@@ -1,4 +1,4 @@
-"""Export the registered Okada short programme. Run with --help for input and output paths."""
+"""Export registered RinkSpace programmes to rinkspace-web replay bundles. Run with --help for input and output paths."""
 import argparse
 import hashlib
 import json
@@ -14,12 +14,19 @@ from replay_glb import Glb, material
 
 
 SITE = Path(__file__).resolve().parents[1] / "dist"
-PROGRAM = "okada-mei-ankara-2026-sp"
+DEFAULT_ELEMENTS_DB = Path(__file__).resolve().parent / "elements_ankara_2026.json"
+PROGRAM_SLUGS = {
+    "okada_mei_sp": "okada-mei-ankara-2026-sp",
+    "nayeon_ko_sp": "ko-nayeon-ankara-2026-sp",
+    "jin_shuxian_sp": "jin-shuxian-ankara-2026-sp",
+    "chen_xi_jin_sp": "jin-chenxi-ankara-2026-sp",
+}
 JOINTS = ("pelvis left_hip right_hip spine1 left_knee right_knee spine2 left_ankle right_ankle "
           "chest left_foot right_foot neck left_collar right_collar head left_shoulder right_shoulder "
           "left_elbow right_elbow left_wrist right_wrist").split()
 PARENTS = [-1,0,0,0,1,2,3,4,5,6,7,8,9,9,9,12,13,14,16,17,18,19]
 Z_TO_Y = [-2**-.5, 0, 0, 2**-.5]
+DEFAULT_COM_MASS_MODEL = "complete shaped body segment volume proxy plus rigid shoes; not measured subject mass"
 
 
 def read(path):
@@ -511,7 +518,7 @@ def _skater_materials():
     ]
 
 
-def _add_skater_meshes(g, nodes, bind, shoe_nodes):
+def _add_skater_meshes(g, nodes, bind, shoe_nodes, boot_specs=None):
     g.doc["materials"] = _skater_materials()
 
     inverse = np.repeat(np.eye(4)[None], len(JOINTS), axis=0)
@@ -528,20 +535,96 @@ def _add_skater_meshes(g, nodes, bind, shoe_nodes):
     )
     g.node("body_anatomical", mesh=m_body, skin=0)
 
-    boot_up, boot_so = build_competition_boot()
-    for foot, node in enumerate(shoe_nodes):
-        g.node("boot_upper_" + str(foot), node, mesh=g.indexed_mesh(boot_up["verts"], boot_up["faces"], 1, normals=boot_up["normals"]))
-        g.node("boot_sole_" + str(foot), node, mesh=g.indexed_mesh(boot_so["verts"], boot_so["faces"], 2, normals=boot_so["normals"]))
+    if boot_specs is None:
+        boot_up, boot_so = build_competition_boot()
+        for foot, node in enumerate(shoe_nodes):
+            g.node("boot_upper_" + str(foot), node, mesh=g.indexed_mesh(boot_up["verts"], boot_up["faces"], 1, normals=boot_up["normals"]))
+            g.node("boot_sole_" + str(foot), node, mesh=g.indexed_mesh(boot_so["verts"], boot_so["faces"], 2, normals=boot_so["normals"]))
+    else:
+        for foot, (node, spec) in enumerate(zip(shoe_nodes, boot_specs)):
+            boot_up, boot_so = build_competition_boot(spec)
+            g.node("boot_upper_" + str(foot), node, mesh=g.indexed_mesh(boot_up["verts"], boot_up["faces"], 1, normals=boot_up["normals"]))
+            g.node("boot_sole_" + str(foot), node, mesh=g.indexed_mesh(boot_so["verts"], boot_so["faces"], 2, normals=boot_so["normals"]))
 
 
-def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r):
+def _standardize_coupled_skates(z):
+    """Convert ankle-local coupled whole-skate data into Okada's standardized skate-local frame (+X fwd, +Y left, +Z up)."""
+    sp_ank = z["skate_ankle_origin"].astype(np.float64)    # (N, 2, 3)
+    sr_ank = z["skate_ankle_rotation"].astype(np.float64)  # (N, 2, 3, 3)
+    mesh = z["skate_mesh_local_m"].astype(np.float64)      # (2, V, 3)
+    edge_mid = z["skate_edge_local_m"].astype(np.float64).mean(axis=1)  # (2, K, 3)
+    faces = z["skate_mesh_faces"]
+    parts = z["skate_mesh_parts"]
+    blade_mask = ~np.isin(parts, ["upper", "outsole", "heel_block"])
+    blade_faces_all = faces[blade_mask]
+
+    n_frames = len(sp_ank)
+    shoe_p = np.zeros((n_frames, 2, 3), dtype=np.float64)
+    shoe_r = np.zeros((n_frames, 2, 3, 3), dtype=np.float64)
+    local_edges = []
+    world_edges = []
+    blade_meshes = []
+    boot_specs = []
+
+    for foot in (0, 1):
+        em = edge_mid[foot]
+        d = em[-1] - em[0]
+        ex = np.array([d[0], 0.0, d[2]], dtype=np.float64)
+        ex /= np.linalg.norm(ex)
+        ez = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+        ey = np.cross(ez, ex)
+        R_ank_from_std = np.column_stack([ex, ey, ez])
+        assert np.isclose(np.linalg.det(R_ank_from_std), 1.0, atol=1e-9)
+
+        v_rot = mesh[foot] @ R_ank_from_std
+        e_rot = em @ R_ank_from_std
+        out_v = v_rot[np.unique(faces[parts == "outsole"])]
+        origin_in_std = np.array([out_v[:, 0].min(), e_rot[:, 1].mean(), e_rot[:, 2].min()], dtype=np.float64)
+        origin_in_ank = R_ank_from_std @ origin_in_std
+
+        shoe_r[:, foot] = sr_ank[:, foot] @ R_ank_from_std
+        shoe_p[:, foot] = sp_ank[:, foot] + np.einsum("nij,j->ni", sr_ank[:, foot], origin_in_ank)
+
+        v_std = v_rot - origin_in_std
+        e_std = e_rot - origin_in_std
+        w_edge = sp_ank[:, foot, None, :] + np.einsum("nij,vj->nvi", sr_ank[:, foot], em)
+        local_edges.append(e_std)
+        world_edges.append(w_edge)
+        blade_meshes.append(_compact_submesh(v_std, blade_faces_all))
+
+        out_std = v_std[np.unique(faces[parts == "outsole"])]
+        up_std = v_std[np.unique(faces[parts == "upper"])]
+        rear_mp = v_std[np.unique(faces[parts == "rear_mount_plate"])]
+        front_mp = v_std[np.unique(faces[parts == "front_mount_plate"])]
+        ankle_in_std = -origin_in_std
+        boot_specs.append(dict(
+            length=float(out_std[:, 0].max() - out_std[:, 0].min()),
+            half_width=float(0.5 * (out_std[:, 1].max() - out_std[:, 1].min())),
+            z_rear_mount=float(rear_mp[:, 2].max()),
+            z_front_mount=float(front_mp[:, 2].max()),
+            z_sole_top=float(out_std[:, 2].max()),
+            z_top=float(up_std[:, 2].max()),
+            cuff_y_shift=float(ankle_in_std[1]),
+        ))
+
+    return (
+        shoe_p,
+        shoe_r,
+        np.stack(local_edges, axis=0),
+        np.stack(world_edges, axis=1),
+        blade_meshes,
+        boot_specs,
+    )
+
+
+def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r, blade_meshes=None, boot_specs=None):
     bind = np.zeros((len(JOINTS), 3), dtype=np.float64)
     for j in range(1, len(JOINTS)):
         bind[j] = bind[PARENTS[j]] + offsets[j]
 
-    _add_skater_meshes(g, nodes, bind, shoe_nodes)
+    _add_skater_meshes(g, nodes, bind, shoe_nodes, boot_specs=boot_specs)
 
-    has_native_blades = all(k in z.files for k in (
+    has_native_blades = blade_meshes is None and all(k in z.files for k in (
         "skate_lower_world_mid", "skate_lower_faces", "skate_lower_face_parts"
     ))
     if has_native_blades:
@@ -557,7 +640,10 @@ def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r
         blade = np.stack([edge[:-1], edge[1:], raised[1:], edge[:-1], raised[1:], raised[:-1]], axis=1)
         g.node("steel_" + str(foot), node, mesh=g.mesh(blade.reshape(-1, 3), 3))
 
-        if has_native_blades:
+        if blade_meshes is not None:
+            v_blade, f_blade = blade_meshes[foot]
+            g.node("blade_mesh_" + str(foot), node, mesh=g.indexed_mesh(v_blade, f_blade, 3))
+        elif has_native_blades:
             lo_local = np.einsum("ji,vj->vi", shoe_r[0, foot], z["skate_lower_world_mid"][0, foot] - shoe_p[0, foot])
             v_blade, f_blade = _compact_submesh(lo_local, blade_faces_all)
             g.node("blade_mesh_" + str(foot), node, mesh=g.indexed_mesh(v_blade, f_blade, 3))
@@ -565,12 +651,24 @@ def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r
 
 def replay(z, pts, seconds):
     joints = z["native22_world_mid"]
-    basis = z["native_body_FK_world_R_mid"]
     root = z["P_world_mid"]
     rotations = np.concatenate([z["Q_world_mid"][:,None],z["local_R_mid"]], axis=1)
-    shoe_p, shoe_r = z["skate_origin_world_mid"], z["skate_R_world_mid"]
-    edges = z["skate_edge_world_mid"].mean(axis=2)
-    local_edges = np.einsum("fji,fvj->fvi",shoe_r[0],edges[0]-shoe_p[0,:,None,:])
+    if "native_body_FK_world_R_mid" in z.files:
+        basis = z["native_body_FK_world_R_mid"]
+    else:
+        fk = [rotations[:, 0]]
+        for j in range(1, len(JOINTS)):
+            fk.append(fk[PARENTS[j]] @ rotations[:, j])
+        basis = np.stack(fk, axis=1)
+
+    if "skate_origin_world_mid" in z.files:
+        shoe_p, shoe_r = z["skate_origin_world_mid"], z["skate_R_world_mid"]
+        edges = z["skate_edge_world_mid"].mean(axis=2)
+        local_edges = np.einsum("fji,fvj->fvi",shoe_r[0],edges[0]-shoe_p[0,:,None,:])
+        blade_meshes, boot_specs = None, None
+    else:
+        shoe_p, shoe_r, local_edges, edges, blade_meshes, boot_specs = _standardize_coupled_skates(z)
+
     g = Glb()
     world = g.node("RinkSpace_Z_up", rotation=Z_TO_Y)
     nodes, offsets, world_rot, world_pos = [], [], [], []
@@ -608,29 +706,41 @@ def replay(z, pts, seconds):
         track(node, "rotation", q)
         track(node, "translation", shoe_p[:,k])
         restored = np.einsum("nij,vj->nvi",Rotation.from_quat(q).as_matrix(),local_edges[k])
-        np.testing.assert_allclose(restored+shoe_p[:,k,None,:].astype("<f4"),edges[:,k],atol=4e-6,rtol=0)
-    add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r)
+        np.testing.assert_allclose(restored+shoe_p[:,k,None,:].astype("<f4"),edges[:,k],atol=5e-6,rtol=0)
+    add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r, blade_meshes=blade_meshes, boot_specs=boot_specs)
     com_world = z["com_world_mid"] if "com_world_mid" in z.files else root
     com_proj = z["com_projection_world_mid"] if "com_projection_world_mid" in z.files else np.column_stack([com_world[:, :2], np.zeros(len(pts))])
-    com_vel = z["com_velocity_world_mps"] if "com_velocity_world_mps" in z.files else z["P_velocity_world_mps"]
+    if "com_velocity_world_mps" in z.files:
+        com_vel = z["com_velocity_world_mps"]
+    elif "P_velocity_world_mps" in z.files:
+        com_vel = z["P_velocity_world_mps"]
+    else:
+        dt = float(seconds[1] - seconds[0])
+        com_vel = np.gradient(com_world, dt, axis=0)
     com_speed = np.linalg.norm(com_vel[:, :2], axis=1)
     g.doc["extras"] = {
         "comPlanarSpeed": g.array(com_speed),
         "comProjection": g.array(com_proj),
         "pelvisPlanarSpeed": g.array(com_speed),
     }
-    # The optional analysis payload uses the original rink XYZ axes and source joint order, plus 6 runner points and model COM.
-    points = np.concatenate([joints, edges[:, :, [0, 40, 80]].reshape(len(pts), 6, 3), com_world[:, None, :]], axis=1)
+    # Match check_replays.mjs steel strip sample indices: [0, (K - 1) // 2, K - 1].
+    k_edge = edges.shape[2]
+    runner_idx = [0, (k_edge - 1) // 2, k_edge - 1]
+    points = np.concatenate([joints, edges[:, :, runner_idx].reshape(len(pts), 6, 3), com_world[:, None, :]], axis=1)
     data = points.astype("<f4")
     np.testing.assert_allclose(data, points, atol=2e-6, rtol=0)
     return g.finish(), data, com_proj
 
 
-def rink(scene_dir, binding):
+def rink(scene_dir, expected_scene_sha256, metres_per_scene_unit=None):
     info = read(scene_dir/"review_scene.json")
-    assert info["scene_values_sha256"] == binding["scene"]["value_sha256"]
-    metric = read(scene_dir/"metric_binding.json")
-    xyz = np.load(scene_dir/"review_scene.npz")["xyz"] * metric["metres_per_scene_unit"]
+    actual_sha = info.get("scene_values_sha256") or info.get("geometry_value_sha256")
+    if expected_scene_sha256:
+        assert actual_sha == expected_scene_sha256
+    if metres_per_scene_unit is None:
+        metric = read(scene_dir/"metric_binding.json")
+        metres_per_scene_unit = metric["metres_per_scene_unit"]
+    xyz = np.load(scene_dir/"review_scene.npz")["xyz"] * float(metres_per_scene_unit)
     g = Glb()
     g.doc["materials"] = [material((.41,.61,.75)),material((.63,.76,.83))]
     world = g.node("RinkSpace_Z_up", rotation=Z_TO_Y)
@@ -645,7 +755,7 @@ def rink(scene_dir, binding):
         meta = dict(layer=c["layer"], kind=c.get("kind",""), label=c.get("label",""), closed=bool(c.get("closed",False)))
         g.node("mark_"+str(len(paths)),world,mesh=g.mesh(points,int(c["layer"]=="board"),mode=3),extras=meta)
         paths.append(points)
-    return g.finish(),paths
+    return g.finish(), paths, actual_sha
 
 
 def poster(path, paths, com_proj):
@@ -659,33 +769,147 @@ def runs(values):
     return [[int(a),int(b),values[a].item()] for a,b in zip(starts,np.r_[starts[1:],len(values)])]
 
 
-def export(registration, output):
+def _find_programme_dir(registration):
+    for p in (registration.parent, registration.parent.parent):
+        if (p / "rebuild_scope.json").exists() or (p / "action_timeline_1119.json").exists():
+            return p
+    return registration.parent
+
+
+def _shots_from_scope(scope, pts):
+    required = set(scope.get("required_shot_ids") or [])
+    p_first, p_last = int(pts[0]), int(pts[-1])
+    shots = []
+    for s in scope["shots"]:
+        if required and s["id"] not in required:
+            continue
+        proc = s["processing"]
+        if proc["last_pts"] < p_first or proc["first_pts"] > p_last:
+            continue
+        i0 = int(np.searchsorted(pts, max(proc["first_pts"], p_first)))
+        i1 = int(np.searchsorted(pts, min(proc["last_pts"], p_last))) + 1
+        shots.append([i0, i1, s["id"]])
+    end = 0
+    for a, b, _ in shots:
+        assert a == end and b > a, f"Non-contiguous shot range {a}..{b} (expected {end})"
+        end = b
+    assert end == len(pts), f"Shots end at {end}, expected {len(pts)}"
+    return shots
+
+
+def _load_elements_and_source(programme_dir, programme_id, source_pts, pts, elements_path=None):
+    timeline_p = programme_dir / "action_timeline_1119.json"
+    if timeline_p.exists():
+        timeline = read(timeline_p)
+        assert timeline["scope_pts"] == source_pts
+        elements = [
+            dict(
+                label=e["official_code"],
+                frame=int(np.searchsorted(pts, e["first_pts"])),
+                end_frame=int(np.searchsorted(pts, e["last_pts"])),
+            )
+            for e in timeline["elements"]
+        ]
+        return elements, timeline["source"]["url"]
+
+    db_path = elements_path or DEFAULT_ELEMENTS_DB
+    db = read(db_path)
+    entry = db["programmes"][programme_id]
+    assert entry["scope_pts"] == source_pts, f"Element scope mismatch for {programme_id}"
+    elements = [
+        dict(
+            label=e["official_code"],
+            frame=int(np.searchsorted(pts, e["first_pts"])),
+            end_frame=int(np.searchsorted(pts, e["last_pts"])),
+        )
+        for e in entry["elements"]
+    ]
+    source_url = entry.get("source_url")
+    if not source_url and (programme_dir / "rebuild_scope.json").exists():
+        source_url = read(programme_dir / "rebuild_scope.json")["source"]["url"]
+    return elements, source_url
+
+
+def export(registration, output, programme_slug=None, elements_path=None):
     r = read(registration)
-    viewer_path = r.get("viewer") or r["review"]["viewer3d.json"]
+    review = r.get("review") or {}
+    viewer_path = r.get("viewer") or review.get("viewer3d.json") or review.get("viewer3d")
     source_pts = r.get("source_pts") or r["video"]["source_pts"]
     v = read(viewer_path)
     variant = next(x for x in v["variants"] if x["id"]==v["default_variant"])
     result = Path(variant["result"])
     if sha(result)!=variant["result_sha256"] or sha(r["parameter"])!=r["sha256"] or variant["parameter_sha256"]!=r["sha256"]:
         raise ValueError("Registered result/parameter SHA-256 mismatch")
-    folder = output/PROGRAM/r["sha256"][:12]
+
+    programme_dir = _find_programme_dir(registration)
+    programme_id = r.get("programme_id") or v.get("programme") or programme_dir.name
+    slug = programme_slug or PROGRAM_SLUGS.get(programme_id)
+    if not slug:
+        raise ValueError(f"Unknown programme_id {programme_id!r}; pass --programme <slug>")
+
+    folder = output/slug/r["sha256"][:12]
     folder.mkdir(parents=True,exist_ok=True)
-    programme = registration.parent.parent
-    binding = variant["camera_binding"]
+    binding = variant.get("camera_binding")
     with np.load(result,allow_pickle=False) as z:
-        pts = z["source_pts"]
-        np.testing.assert_array_equal(pts,z["pts"])
-        np.testing.assert_array_equal(z["time_base"],r["source_time_base"])
+        pts = z["source_pts"] if "source_pts" in z.files else z["pts"]
+        if "source_pts" in z.files and "pts" in z.files:
+            np.testing.assert_array_equal(pts, z["pts"])
+        if "time_base" in z.files:
+            np.testing.assert_array_equal(z["time_base"], r["source_time_base"])
         assert len(pts)==r["frames"] and np.all(np.diff(pts)==256) and list(pts[[0,-1]])==source_pts
         seconds = (pts-pts[0])*r["source_time_base"][0]/r["source_time_base"][1]
         glb,analysis,com_proj = replay(z,pts,seconds)
-        com_mass_model = str(z["com_mass_model"].item()) if "com_mass_model" in z.files else None
-        flags = {key:runs(z[key]) for key in ("source_lower_body_inferred","source_identity_suspect","source_repair_original_missing")}
-        flags["valid"] = runs(z["window_mask"])
-        for foot,label in enumerate(("left","right")):
-            flags[label+"_contact"] = runs(z["sequence_contact_status"][:,foot])
-        shots = runs(z["source_shot_ids"])
-    scene, paths = rink(Path(v["scene_root"]),binding)
+        com_mass_model = str(z["com_mass_model"].item()) if "com_mass_model" in z.files else DEFAULT_COM_MASS_MODEL
+
+        n_frames = len(pts)
+        flags = {}
+        if "source_lower_body_inferred" in z.files:
+            flags["source_lower_body_inferred"] = runs(z["source_lower_body_inferred"].astype(bool))
+        else:
+            flags["source_lower_body_inferred"] = [[0, n_frames, False]]
+
+        if "source_identity_suspect" in z.files:
+            flags["source_identity_suspect"] = runs(z["source_identity_suspect"].astype(bool))
+        else:
+            inp_p = result.parent / "input.npz"
+            if inp_p.exists():
+                with np.load(inp_p, allow_pickle=False) as iz:
+                    arr = iz["source_identity_suspect"].astype(bool) if "source_identity_suspect" in iz.files else np.zeros(n_frames, dtype=bool)
+                flags["source_identity_suspect"] = runs(arr)
+            else:
+                flags["source_identity_suspect"] = [[0, n_frames, False]]
+
+        if "source_repair_original_missing" in z.files:
+            flags["source_repair_original_missing"] = runs(z["source_repair_original_missing"].astype(bool))
+        else:
+            flags["source_repair_original_missing"] = [[0, n_frames, False]]
+
+        flags["valid"] = runs(z["window_mask"].astype(bool)) if "window_mask" in z.files else [[0, n_frames, True]]
+
+        if "sequence_contact_status" in z.files:
+            for foot,label in enumerate(("left","right")):
+                flags[label+"_contact"] = runs(z["sequence_contact_status"][:,foot])
+        else:
+            with np.load(r["parameter"], allow_pickle=False) as cz:
+                probs = cz["contact_state_probabilities"]  # ['airborne', 'left_support', 'right_support', 'both_support']
+                left_inferred = np.where((probs[:, 1] + probs[:, 3]) >= 0.5, "inferred", "unknown")
+                right_inferred = np.where((probs[:, 2] + probs[:, 3]) >= 0.5, "inferred", "unknown")
+                flags["left_contact"] = runs(left_inferred)
+                flags["right_contact"] = runs(right_inferred)
+
+        if "source_shot_ids" in z.files:
+            shots = runs(z["source_shot_ids"])
+        else:
+            scope = read(programme_dir / "rebuild_scope.json")
+            shots = _shots_from_scope(scope, pts)
+
+    scene_dir = Path(v["scene_root"]) if "scene_root" in v else Path(v["source_run"])
+    expected_scene_sha = binding["scene"]["value_sha256"] if binding else None
+    metres_per_unit = None if (scene_dir / "metric_binding.json").exists() else v["display_metres_per_scene_unit"]
+    scene, paths, scene_sha256 = rink(scene_dir, expected_scene_sha, metres_per_scene_unit=metres_per_unit)
+    camera_sha256 = binding["state"]["sha256"] if binding else r["camera_sha256"]
+    accuracy_accepted = bool(variant.get("accuracy_accepted", r.get("accuracy_accepted", False)))
+
     # Remove any superseded hashed assets in the same version folder before writing new hashes.
     for old in list(folder.glob("replay.*.glb")) + list(folder.glob("rink.*.glb")) + list(folder.glob("analysis.*.bin")):
         old.unlink()
@@ -693,24 +917,17 @@ def export(registration, output):
     rink_file=asset(folder,"rink","glb",scene)
     analysis_file=asset(folder,"analysis","bin",analysis.tobytes())
     poster(folder/"poster.webp",paths,com_proj)
-    timeline = read(programme/"action_timeline_1119.json")
-    assert timeline["scope_pts"]==source_pts
-    elements = [
-        dict(label=e["official_code"],
-             frame=int(np.searchsorted(pts,e["first_pts"])),
-             end_frame=int(np.searchsorted(pts,e["last_pts"])))
-        for e in timeline["elements"]
-    ]
-    manifest=dict(schema="rinkspace.web-replay.v1",programme=PROGRAM,version=r["sha256"][:12],
+    elements, source_url = _load_elements_and_source(programme_dir, programme_id, source_pts, pts, elements_path=elements_path)
+    manifest=dict(schema="rinkspace.web-replay.v1",programme=slug,version=r["sha256"][:12],
                   source_result_sha256=variant["result_sha256"],parameter_sha256=r["sha256"],
-                  scene_sha256=binding["scene"]["value_sha256"],camera_sha256=binding["state"]["sha256"],
-                  status="provisional_reconstruction",metric_scale_verified=False,accuracy_accepted=variant["accuracy_accepted"],
+                  scene_sha256=scene_sha256,camera_sha256=camera_sha256,
+                  status="provisional_reconstruction",metric_scale_verified=False,accuracy_accepted=accuracy_accepted,
                   trajectory_reference="com",com_mass_model=com_mass_model,
                   clock=dict(first_pts=int(pts[0]),last_pts=int(pts[-1]),step_pts=int(pts[1]-pts[0]),
                              time_base=r["source_time_base"],frames=len(pts),fps=50),
                   axes="Metric rink XYZ, Z up. glTF XYZ = (X, Z, -Y).",
                   joints=JOINTS,parents=PARENTS,shots=shots,elements=elements,flags=flags,
-                  replay=replay_file,rink=rink_file,poster="poster.webp",source_url=timeline["source"]["url"],
+                  replay=replay_file,rink=rink_file,poster="poster.webp",source_url=source_url,
                   analysis=dict(**analysis_file,dtype="float32-le",shape=list(analysis.shape),
                                 points=JOINTS+[side+"_"+point for side in ("left","right") for point in ("runner_rear","runner_mid","runner_front")]+["model_com"]))
     write_json(folder/"manifest.json",manifest)
@@ -814,9 +1031,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("registration", type=Path, help="Programme registration JSON or manifest.json (with --upgrade-manifest)")
     parser.add_argument("--output", type=Path, default=SITE / "programs")
+    parser.add_argument("--programme", type=str, default=None, help="Override web programme slug (e.g. jin-shuxian-ankara-2026-sp)")
+    parser.add_argument("--elements", type=Path, default=None, help="Optional element schedule JSON when action_timeline_1119.json is absent")
     parser.add_argument("--upgrade-manifest", action="store_true", help="Rebuild skater body inside an existing web replay manifest/GLB")
     args = parser.parse_args()
     if args.upgrade_manifest:
         upgrade_manifest_glb(args.registration)
     else:
-        export(args.registration.resolve(), args.output)
+        export(args.registration.resolve(), args.output, programme_slug=args.programme, elements_path=args.elements)

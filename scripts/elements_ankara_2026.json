@@ -1,0 +1,48 @@
+{
+  "protocol_url": "https://results.isu.org/results/season2627/jgptur2026/FSKWSINGLES-JUNIOR----QUAL000100--_JudgesDetailsperSkater.pdf",
+  "element_boundary_basis": "Official ISU executed element codes and levels from the JGP Ankara 2026 Junior Women Short Program Judges Details; jump and spin windows align with RinkSpace body_events records, and step sequence ranges follow the choreographic start/end transitions.",
+  "programmes": {
+    "nayeon_ko_sp": {
+      "programme_slug": "ko-nayeon-ankara-2026-sp",
+      "scope_pts": [266240, 2411776],
+      "source_url": "https://www.youtube.com/watch?v=4orLyh1JO3M",
+      "elements": [
+        {"official_code": "3F!+3T", "first_pts": 601600, "last_pts": 650240},
+        {"official_code": "2A", "first_pts": 838400, "last_pts": 864000},
+        {"official_code": "FCSp4", "first_pts": 955648, "last_pts": 1092864},
+        {"official_code": "3Lz", "first_pts": 1360640, "last_pts": 1388800},
+        {"official_code": "LSp4", "first_pts": 1420032, "last_pts": 1530368},
+        {"official_code": "StSq4", "first_pts": 1593600, "last_pts": 2195200},
+        {"official_code": "CCoSp3", "first_pts": 2240512, "last_pts": 2379520}
+      ]
+    },
+    "jin_shuxian_sp": {
+      "programme_slug": "jin-shuxian-ankara-2026-sp",
+      "scope_pts": [413440, 2569216],
+      "source_url": "https://www.youtube.com/watch?v=SW1IewLFUyI",
+      "elements": [
+        {"official_code": "3F+3T", "first_pts": 750080, "last_pts": 801280},
+        {"official_code": "2A", "first_pts": 1096960, "last_pts": 1123840},
+        {"official_code": "FCSp4", "first_pts": 1155840, "last_pts": 1292288},
+        {"official_code": "3Lz", "first_pts": 1548800, "last_pts": 1579520},
+        {"official_code": "StSq3", "first_pts": 1587200, "last_pts": 2169600},
+        {"official_code": "CCoSp4", "first_pts": 2193408, "last_pts": 2369280},
+        {"official_code": "LSp4", "first_pts": 2414080, "last_pts": 2525184}
+      ]
+    },
+    "chen_xi_jin_sp": {
+      "programme_slug": "jin-chenxi-ankara-2026-sp",
+      "scope_pts": [346112, 2535936],
+      "source_url": "https://www.youtube.com/watch?v=f0K6hM9vj7Y",
+      "elements": [
+        {"official_code": "3F+3T", "first_pts": 669440, "last_pts": 716800},
+        {"official_code": "2A", "first_pts": 972800, "last_pts": 1000960},
+        {"official_code": "CCoSp3", "first_pts": 1088000, "last_pts": 1313280},
+        {"official_code": "3Lz", "first_pts": 1583360, "last_pts": 1612800},
+        {"official_code": "FCSp4", "first_pts": 1645312, "last_pts": 1758720},
+        {"official_code": "LSp4", "first_pts": 1788160, "last_pts": 1896960},
+        {"official_code": "StSq4", "first_pts": 1952000, "last_pts": 2476800}
+      ]
+    }
+  }
+}

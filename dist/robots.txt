@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /program/synthetic-study-001/
+Disallow: /zh/program/synthetic-study-001/
+
+Sitemap: https://rinksciencelab.org/sitemap.xml

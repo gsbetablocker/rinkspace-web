@@ -32,7 +32,7 @@ import { renderEditorial } from '../dist/assets/content.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const SITE_ORIGIN = (process.env.SITE_URL ?? SITE_DEFAULT_ORIGIN).replace(/\/+$/, '');
-const ROBOTS_META = process.env.SITE_INDEXABLE === '1' ? 'index,follow' : 'noindex,nofollow';
+const ROBOTS_META = process.env.SITE_INDEXABLE === '0' ? 'noindex,nofollow' : 'index,follow';
 
 const safeJson = obj => JSON.stringify(obj).replace(/</g, '\\u003c');
 
@@ -49,6 +49,7 @@ function buildHeadTags({
   preloadPlayerBundle,
   includeRootRedirect,
   noscriptStyle,
+  robotsMeta = ROBOTS_META,
 }) {
   const htmlOrigin = SITE_ORIGIN;
   const enAbs = htmlOrigin ? `${htmlOrigin}/${routeToRelPath(route, 'en')}` : '';
@@ -62,7 +63,7 @@ function buildHeadTags({
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
     '  <meta name="theme-color" content="#f7f9fc">',
     `  <meta name="description" content="${esc(meta.description)}">`,
-    `  <meta name="robots" content="${esc(ROBOTS_META)}">`,
+    `  <meta name="robots" content="${esc(robotsMeta)}">`,
     `  <title>${esc(meta.title)}</title>`,
   ];
 
@@ -128,6 +129,7 @@ function buildDocument({
   bootstrap = null,
   scriptKind = 'app',
   noscriptStyle = '',
+  robotsMeta = ROBOTS_META,
 }) {
   const root = rootPrefixFor(route, lang);
   const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -142,6 +144,7 @@ function buildDocument({
     preloadPlayerBundle,
     includeRootRedirect,
     noscriptStyle,
+    robotsMeta,
   });
 
   const scriptFile = scriptKind === 'nav' ? `assets/nav.js?v=${ASSET_VERSION}` : `assets/app.js?v=${ASSET_VERSION}`;
@@ -428,7 +431,7 @@ async function main() {
       generated.push(await writePage(routeToRelPath(route, lang), html));
     }
 
-    // 5. Legacy synthetic demo route: /program/synthetic-study-001/ and /zh/ mirror
+    // 5. Legacy synthetic demo route: /program/synthetic-study-001/ and /zh/ mirror (kept noindex)
     {
       const route = '/program/synthetic-study-001';
       const root = rootPrefixFor(route, lang);
@@ -442,6 +445,7 @@ async function main() {
         includeReplayCss: false,
         bootstrap: { catalog },
         scriptKind: 'app',
+        robotsMeta: 'noindex,nofollow',
       });
       generated.push(await writePage(routeToRelPath(route, lang), html));
     }
@@ -449,6 +453,40 @@ async function main() {
 
   await writeFile(path.join(DIST_DIR, '404.html'), build404Document(), 'utf8');
   generated.push('404.html');
+
+  // Generate robots.txt and sitemap.xml when SITE_ORIGIN is set.
+  if (SITE_ORIGIN) {
+    const indexableRoutes = ['/', '/database', '/technical', '/about', ...catalog.map(row => `/program/${row.id}`)];
+    const sitemapEntries = [];
+    for (const route of indexableRoutes) {
+      const enUrl = `${SITE_ORIGIN}/${routeToRelPath(route, 'en')}`;
+      const zhUrl = `${SITE_ORIGIN}/${routeToRelPath(route, 'zh')}`;
+      for (const loc of [enUrl, zhUrl]) {
+        sitemapEntries.push(
+          `  <url>\n` +
+            `    <loc>${esc(loc)}</loc>\n` +
+            `    <xhtml:link rel="alternate" hreflang="en" href="${esc(enUrl)}"/>\n` +
+            `    <xhtml:link rel="alternate" hreflang="zh-Hans" href="${esc(zhUrl)}"/>\n` +
+            `    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(enUrl)}"/>\n` +
+            `  </url>`
+        );
+      }
+    }
+    const sitemapXml =
+      `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
+      `${sitemapEntries.join('\n')}\n` +
+      `</urlset>\n`;
+    await writeFile(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+    generated.push('sitemap.xml');
+
+    const robotsTxt =
+      ROBOTS_META === 'index,follow'
+        ? `User-agent: *\nAllow: /\nDisallow: /program/synthetic-study-001/\nDisallow: /zh/program/synthetic-study-001/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`
+        : `User-agent: *\nDisallow: /\n`;
+    await writeFile(path.join(DIST_DIR, 'robots.txt'), robotsTxt, 'utf8');
+    generated.push('robots.txt');
+  }
 
   console.log(`Generated ${generated.length} static HTML pages (origin: ${SITE_ORIGIN || 'relative-only'}, robots: ${ROBOTS_META}):`);
   for (const file of generated) console.log(`  - dist/${file.replace(/\\/g, '/')}`);

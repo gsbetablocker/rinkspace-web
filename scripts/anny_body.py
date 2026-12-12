@@ -339,9 +339,15 @@ def _subdivide_cc_simple(verts, quads, levels=1):
     return verts, quads
 
 
-def build_competition_boot():
-    """Build smooth sculpted skate boot upper & sole/heel matching blade_mesh mounts."""
-    stations = [
+def build_competition_boot(spec=None):
+    """Build smooth sculpted skate boot upper & sole/heel matching blade_mesh mounts.
+
+    When `spec` is None, builds the default Okada-reference boot. Otherwise `spec` may provide
+    measured skate-local dimensions (`length`, `half_width`, `z_rear_mount`, `z_front_mount`,
+    `z_sole_top`, `z_top`, `cuff_y_shift`) so the sole sits flush on the chrome mounting plates
+    and the boot collar wraps cleanly around the skater's ankle.
+    """
+    base_stations = [
         (0.002, 0.018, 0.068, 0.195, 0.000),
         (0.014, 0.032, 0.068, 0.214, 0.004),
         (0.040, 0.038, 0.068, 0.218, 0.006),
@@ -353,19 +359,73 @@ def build_competition_boot():
         (0.212, 0.032, 0.059, 0.086, 0.000),
         (0.225, 0.016, 0.061, 0.075, 0.000),
     ]
+    base_sole_stations = [
+        (0.000, 0.024, 0.040, 0.070),
+        (0.028, 0.033, 0.040, 0.070),
+        (0.056, 0.033, 0.040, 0.070),
+        (0.072, 0.029, 0.062, 0.071),
+        (0.110, 0.035, 0.060, 0.070),
+        (0.145, 0.043, 0.053, 0.063),
+        (0.188, 0.040, 0.053, 0.062),
+        (0.220, 0.029, 0.053, 0.062),
+        (0.228, 0.015, 0.054, 0.062),
+    ]
+    if spec is None:
+        sx = sy_up = sy_so = 1.0
+        cuff_y_shift = 0.0
+        stations = base_stations
+        sole_stations = base_sole_stations
+    else:
+        sx = float(spec.get("length", 0.2268)) / 0.2268
+        sy_so = float(spec.get("half_width", 0.0435)) / 0.0435
+        sy_up = min(sy_so, 1.12)
+        z_rear = float(spec.get("z_rear_mount", 0.040))
+        z_front = float(spec.get("z_front_mount", 0.053))
+        z_heel_top = max(float(spec.get("z_sole_top", 0.068)) - 0.002, z_rear + 0.020)
+        z_fore_top = z_front + 0.012
+        z_top = float(spec.get("z_top", 0.218))
+        cuff_y_shift = float(spec.get("cuff_y_shift", 0.0))
+
+        sole_stations = []
+        for x, yw, zb, zt in base_sole_stations:
+            if x <= 0.056:
+                zb_n, zt_n = z_rear, z_heel_top
+            elif x <= 0.080:
+                zb_n, zt_n = max(z_rear, z_front) + 0.011, z_heel_top + 0.001
+            elif x <= 0.120:
+                zb_n, zt_n = max(z_rear, z_front) + 0.008, z_heel_top
+            else:
+                zb_n, zt_n = z_front, z_fore_top + (0.001 if x <= 0.150 else 0.0)
+            sole_stations.append((x * sx, yw * sy_so, zb_n, zt_n))
+
+        zb_heel_up = z_heel_top - 0.004
+        zb_fore_up = z_fore_top - 0.004
+        h_span = max(z_top - zb_heel_up, 0.08)
+        stations = []
+        for x, yw, zb, zt, ridge in base_stations:
+            t_fore = float(np.clip((x - 0.092) / (0.156 - 0.092), 0.0, 1.0))
+            zb_n = zb_heel_up * (1.0 - t_fore) + zb_fore_up * t_fore
+            h_frac = (zt - zb) / (0.218 - 0.068)
+            zt_n = zb_n + h_frac * h_span
+            stations.append((x * sx, yw * sy_up, zb_n, zt_n, ridge))
+
     n_ang = 16
     th = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
     verts, quads = [], []
     rings = []
     for x, yw, zb, zt, ridge in stations:
         zc, zr = 0.5 * (zb + zt), 0.5 * (zt - zb)
+        t_x = float(np.clip((0.155 * sx - x) / (0.085 * sx), 0.0, 1.0))
+        u_x = t_x * t_x * (3.0 - 2.0 * t_x)
         ring = []
         for a in th:
             ca, sa = np.cos(a), np.sin(a)
             y_scale = 1.0 - 0.18 * max(0.0, ca) ** 1.5
-            cuff_flare = 0.0035 if (0.014 <= x <= 0.070 and ca > 0.7) else 0.0
-            py = (yw * y_scale + cuff_flare) * sa
+            cuff_flare = 0.0035 if (0.014 * sx <= x <= 0.070 * sx and ca > 0.7) else 0.0
             pz = (zb + zr * (1.0 + ca) * 0.65) if ca < 0 else (zc + zr * (ca ** 0.85) + ridge * (ca ** 4))
+            u_z = float(np.clip((pz - zb) / max(zt - zb, 0.01), 0.0, 1.0))
+            y_off = cuff_y_shift * (u_z ** 0.6) * u_x if cuff_y_shift else 0.0
+            py = (yw * y_scale + cuff_flare) * sa + y_off
             ring.append(len(verts))
             verts.append([x, py, pz])
         rings.append(ring)
@@ -383,17 +443,6 @@ def build_competition_boot():
     up_v, up_q = _subdivide_cc_simple(verts, quads, levels=1)
     up_t = np.concatenate([up_q[:, [0, 1, 2]], up_q[:, [0, 2, 3]]], axis=0)
 
-    sole_stations = [
-        (0.000, 0.024, 0.040, 0.070),
-        (0.028, 0.033, 0.040, 0.070),
-        (0.056, 0.033, 0.040, 0.070),
-        (0.072, 0.029, 0.062, 0.071),
-        (0.110, 0.035, 0.060, 0.070),
-        (0.145, 0.043, 0.053, 0.063),
-        (0.188, 0.040, 0.053, 0.062),
-        (0.220, 0.029, 0.053, 0.062),
-        (0.228, 0.015, 0.054, 0.062),
-    ]
     s_verts, s_quads, s_rings = [], [], []
     for x, yw, zb, zt in sole_stations:
         zc, zr = 0.5 * (zb + zt), 0.5 * (zt - zb)
