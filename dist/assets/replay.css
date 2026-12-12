@@ -1765,3 +1765,9 @@
     font-size: 1.45rem;
   }
 }
+.motion-dl-size {
+  margin-left: 0.3rem;
+  font-weight: 400;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}

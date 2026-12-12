@@ -4,8 +4,8 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261211a';
-export const PLAYER_BUNDLE_VERSION = '20261211a';
+export const ASSET_VERSION = '20261212a';
+export const PLAYER_BUNDLE_VERSION = '20261212a';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
 export const esc = value =>
@@ -180,10 +180,25 @@ export const PLAYER_ICONS = {
   zoom: playerIcon('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/>', 15),
 };
 
+// Chinese country names for athlete labels; unknown codes fall back to "Name (CODE)".
+const COUNTRY_ZH = {
+  JPN: '日本', CHN: '中国', KOR: '韩国', USA: '美国', CAN: '加拿大', FRA: '法国', ITA: '意大利', GER: '德国',
+  GEO: '格鲁吉亚', BEL: '比利时', EST: '爱沙尼亚', SUI: '瑞士', GBR: '英国', ESP: '西班牙', AUS: '漾大利亚', TPE: '中华台北',
+  KAZ: '哈萨克斯坦', UKR: '乌克兰', POL: '波兰', CZE: '捷克', SWE: '瑞典', FIN: '芬兰', NED: '荷兰', AUT: '奥地利', HUN: '匈牙利',
+  ISR: '以色列', LAT: '拉脱维亚', LTU: '立陶宛', PHI: '菲律宾', THA: '泰国', TUR: '土耳其', ARM: '亚美尼亚', AZE: '阿塞拜疆',
+};
+
 export function formatAthleteLabel(row, lang = 'en') {
   const name = row?.athlete?.[lang] || row?.title?.[lang] || row?.athlete_name || '';
-  if (row?.athlete?.[lang] && row?.country) return `${name} (${row.country})`;
-  return name;
+  if (!row?.athlete?.[lang] || !row?.country) return name;
+  if (lang === 'zh' && COUNTRY_ZH[row.country]) return `${name}（${COUNTRY_ZH[row.country]}）`;
+  return `${name} (${row.country})`;
+}
+
+/** One-line pointer from download areas to the single Credits & licenses section. */
+export function creditsNote(lang, root = './') {
+  const tr = makeTr(lang);
+  return `<p class="motion-research-note motion-research-licenses">${tr('下载内容用到的开源组件见', 'Open-source components in these files are listed under')} <a class="inline-link" href="${esc(routeHref('/about', lang, root))}#licensing">${tr('许可与致谢', 'Credits & licenses')}</a>${tr('。', '.')}</p>`;
 }
 
 export function formatEventSegment(row, lang = 'en') {
@@ -228,8 +243,8 @@ export function pageMeta(route, lang, row = null) {
         'RinkSpace — 3D Spatial Replay Database for Figure Skating | RinkScience Lab'
       ),
       description: tr(
-        'RinkScience Lab 出品的花样滑冰三维空间回放数据库。基于单机位比赛视频重建统一三维冰场、逐帧人体姿态、双鞋刀运动与冰面轨迹，支持自由视角交互回看。',
-        'Interactive 3D spatial replay database for figure skating by RinkScience Lab. Explore broadcast-reconstructed rink paths, 3D skater kinematics and twin skate blades frame by frame.'
+        'RinkScience Lab 出品的花样滑冰三维空间回放数据库。从比赛转播中还原三维冰场、选手的身体姿态、双脚冰刀和滑行路线，可以自由旋转视角、逐帧回看。',
+        'Rewatch figure skating programs from any angle. RinkSpace rebuilds the rink, the skater’s motion and both blades from broadcast video, so you can orbit and step through every frame.'
       ),
     };
   }
@@ -246,8 +261,8 @@ export function pageMeta(route, lang, row = null) {
     return {
       title: tr('技术架构 — RinkSpace | RinkScience Lab', 'Technical Architecture — RinkSpace | RinkScience Lab'),
       description: tr(
-        '了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。',
-        'How RinkSpace reconstructs a shared 3D rink, physical PTZ rolling-shutter cameras, continuous body kinematics and twin skate blades from single-camera broadcast video.'
+        '了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。',
+        'How RinkSpace recovers a 3D rink, the camera in every frame, the skater’s pose and both blades from a single broadcast camera, and the GPU solver behind it.'
       ),
     };
   }
@@ -255,8 +270,8 @@ export function pageMeta(route, lang, row = null) {
     return {
       title: tr('关于 RinkScience Lab — Scientia in Glacie', 'About RinkScience Lab — Scientia in Glacie'),
       description: tr(
-        'RinkScience Lab 是专注花样滑冰空间运动分析的独立研究项目，以计算机视觉与三维几何重建让冰上路线与滑行力学变得可自由探索。',
-        'RinkScience Lab is an independent research project focused on spatial movement analysis in figure skating through computer vision and 3D geometric reconstruction.'
+        'RinkScience Lab 是一家独立研究机构，用计算机视觉和三维几何研究花样滑冰的空间运动。旗下项目 RinkSpace 把比赛转播还原成可以自由回看的三维冰场。',
+        'RinkScience Lab is an independent research lab studying how figure skating moves through space. Its project RinkSpace turns broadcast video into a 3D rink you can explore.'
       ),
     };
   }
@@ -331,10 +346,10 @@ export function renderFooter(lang, root) {
   return `<div class="wrap footer-row">
     <a href="${esc(routeHref('/', lang, root))}" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
     <div class="footer-links">
-      <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术与数据说明', 'Technical & data notes')}</a>
-      <a href="${esc(routeHref('/about', lang, root))}">${tr('关于研究室', 'About the lab')}</a>
-      <a href="${esc(routeHref('/about', lang, root))}#licensing">${tr('开源许可', 'Open-source notices')}</a>
-      <span>© 2026</span>
+      <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术说明', 'How it works')}</a>
+      <a href="${esc(routeHref('/about', lang, root))}">${tr('关于 RinkScience Lab', 'About RinkScience Lab')}</a>
+      <a href="${esc(routeHref('/about', lang, root))}#licensing">${tr('许可与致谢', 'Credits & licenses')}</a>
+      <span>© 2026 RinkScience Lab</span>
     </div>
   </div>`;
 }
@@ -369,10 +384,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <a href="${esc(assetHref(downloads.manifest, root))}" download>${tr('清单 JSON', 'Manifest JSON')}</a>
           <a href="${esc(assetHref(downloads.replay, root))}" download>${tr('三维回放 GLB', 'Replay GLB')}</a>
           <a href="${esc(assetHref(downloads.analysis, root))}" download>${tr('逐帧坐标 BIN', 'Analysis BIN')}</a>
-        </div><p class="motion-research-note motion-research-licenses">${tr(
-          `模型与渲染归属：三维人体素模改编自 NAVER Anny（<a class="inline-link" href="${esc(assetHref('assets/anny-LICENSE.txt', root))}" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑）· 前端渲染 Three.js（<a class="inline-link" href="${esc(assetHref('assets/three-LICENSE.txt', root))}" target="_blank" rel="noreferrer">MIT</a>）`,
-          `Model & viewer notices: 3D human mesh adapts NAVER Anny (<a class="inline-link" href="${esc(assetHref('assets/anny-LICENSE.txt', root))}" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) · Renderer Three.js (<a class="inline-link" href="${esc(assetHref('assets/three-LICENSE.txt', root))}" target="_blank" rel="noreferrer">MIT</a>)`
-        )}</p></noscript>`
+        </div>${creditsNote(lang, root)}</noscript>`
       : '';
 
   return `<section class="motion-player${compact ? ' motion-compact' : ''}" data-programme-id="${esc(row.id)}" tabindex="0" aria-label="${tr('三维空间回放播放器', '3D spatial replay player')}">
@@ -469,7 +481,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
             <label><input type="checkbox" data-layer="shoes" checked><span data-i18n="layerShoes">${tr('冰鞋', 'Skates')}</span></label>
             <label><input type="checkbox" data-layer="skeleton"><span data-i18n="layerSkel">${tr('骨架', 'Skeleton')}</span></label>
             <label><input type="checkbox" data-layer="speed" checked><span data-i18n="layerSpeed">${tr('滑速显示', 'Speed HUD')}</span></label>
-            <label title="${tr('IIHF 标准位置示意，非该场馆实测', 'IIHF standard positions for reference, not venue-measured')}"><input type="checkbox" data-layer="markings"><span data-i18n="layerMarkings">${tr('冰面参考线', 'Rink markings')}</span></label>
+            <label title="${tr('按 IIHF 标准位置绘制的参考线', 'Reference lines at IIHF standard positions')}"><input type="checkbox" data-layer="markings"><span data-i18n="layerMarkings">${tr('冰面参考线', 'Rink markings')}</span></label>
           </div>
         </div>
         <div class="motion-pop-section">

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f9fc">
-  <meta name="description" content="了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。">
+  <meta name="description" content="了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。">
   <meta name="robots" content="noindex,nofollow">
   <title>技术架构 — RinkSpace | RinkScience Lab</title>
   <link rel="canonical" href="https://rinksciencelab.org/zh/technical/">
@@ -14,17 +14,17 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RinkSpace · RinkScience Lab">
   <meta property="og:title" content="技术架构 — RinkSpace | RinkScience Lab">
-  <meta property="og:description" content="了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。">
+  <meta property="og:description" content="了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。">
   <meta property="og:url" content="https://rinksciencelab.org/zh/technical/">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="技术架构 — RinkSpace | RinkScience Lab">
-  <meta name="twitter:description" content="了解 RinkSpace 如何通过 C++17 / CUDA / NVIDIA cuDSS 稀疏优化与物理云台滚动快门相机模型，从单机位比赛视频重建三维冰场与人体双鞋刀轨迹。">
+  <meta name="twitter:description" content="了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261211a">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261212a">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -44,36 +44,36 @@
   </div></header>
   <main id="main" tabindex="-1" data-prerendered="true"><div class="wrap info-page ed-page">
       <header class="ed-header">
-        <div class="page-kicker">技术架构</div>
-        <h1><span class="nw">从单机位</span><span class="nw">比赛转播，</span><span class="nw">重建完整的</span><span class="nw">三维冰场</span><span class="nw">与滑行运动</span></h1>
-        <p class="page-lead">花样滑冰赛场没有多机位动捕棚，也没有穿戴式传感器——留存下来的只有持续摇移和变焦的转播画面。我们通过自研几何建模与 GPU 数值求解管线，从单机位比赛视频恢复统一的三维冰场、逐帧物理相机、连续三维人体与双脚冰刀轨迹，并在浏览器中自由视角回放。</p>
+        <div class="page-kicker">RinkSpace 技术架构</div>
+        <h1><span class="nw">从一路</span><span class="nw">转播镜头，</span><span class="nw">还原三维的</span><span class="nw">冰上滑行</span></h1>
+        <p class="page-lead">花样滑冰比赛没有动作捕捉，也没有穿戴传感器，能用的只有一路不停摇移、变焦的转播画面。RinkSpace 从这路画面里求出冰场的三维结构、每一帧的相机位置，以及选手的身体姿态和两只冰鞋的运动，再交给浏览器实时渲染。</p>
       </header>
 
       <section class="ed-section">
         <div class="ed-sec-head">
-          <span class="section-number">01 / 重建链路</span>
-          <h2>四阶段端到端管线</h2>
+          <span class="section-number">01 / 重建流程</span>
+          <h2>四个步骤</h2>
         </div>
         <div class="tech-pipeline">
           <article class="tech-card">
             <span class="tech-step">01</span>
-            <h3>共享三维冰场建模</h3>
-            <p>利用冰面标线、争球圆、连续闭合围板与广告边界建立统一的三维场地模型，让同一赛场的所有镜头与节目共用一套空间基准。</p>
+            <h3>冰场</h3>
+            <p>利用冰面标线、圆圈和围板，建立整块冰场的三维模型。同一场馆的所有镜头和节目都对齐到这套坐标。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">02</span>
-            <h3>物理云台与滚动快门相机</h3>
-            <p>严格对齐原片原生时间戳，对真实云台的摇移、俯仰、变焦与滚动快门逐镜求解连续运动，切镜处自然断开，不靠事后平滑伪造连贯性。</p>
+            <h3>相机</h3>
+            <p>按原片的逐帧时间戳，求出转播机位每一刻的摇移、俯仰、变焦和卷帘快门。镜头切换的地方重新开始计算，不做事后拼接。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">03</span>
-            <h3>连续人体与刚性双鞋刀</h3>
-            <p>在三维冰场与相机约束下联合拟合全节目连续人体姿态与刚性装配的双滑冰靴和钢刃，并同步导出人体模型质心（COM）的冰面投影与水平滑速。</p>
+            <h3>选手</h3>
+            <p>在冰场和相机的约束下，拟合整套节目的身体姿态和两只冰鞋的位置与朝向，同时算出身体重心在冰面上的轨迹和速度。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
-            <h3>全帧校验与浏览器渲染</h3>
-            <p>将验证后的关节运动、原生鞋刀几何与质心轨迹打包为轻量化静态 glTF 资产，经全帧自动回读校验后，在浏览器端驱动适配 Anny（Apache-2.0）的人体素模与纹理冰场实时呈现。</p>
+            <h3>浏览器</h3>
+            <p>结果打包成轻量的 glTF 文件，逐帧核对后发布。浏览器用这些数据驱动人体模型和冰场，实时渲染。</p>
           </article>
         </div>
       </section>
@@ -81,111 +81,108 @@
       <section class="ed-section">
         <div class="ed-sec-head">
           <span class="section-number">02 / 底层求解栈</span>
-          <h2>专用 GPU 稀疏优化与工程架构</h2>
+          <h2>GPU 求解与工程栈</h2>
         </div>
         <div class="tech-stack">
           <article class="stack-card">
             <div class="stack-tags"><span>C++17</span><span>CUDA</span><span>NVIDIA cuDSS</span></div>
-            <h3>GPU 驻留稀疏求解核心</h3>
-            <p>自研 C++ 阻尼 Levenberg–Marquardt 控制器与 CUDA 核函数，将几何投影、滚动快门求导、局部消元与稀疏线性系统求解（NVIDIA cuDSS）全部留在 GPU 端完成，兼顾大规模联合优化的精度与速度。</p>
+            <h3>GPU 稀疏求解</h3>
+            <p>自研的 C++ Levenberg–Marquardt 求解器配合 CUDA 核函数和 NVIDIA cuDSS，投影、求导和稀疏线性求解都在 GPU 上完成，一整套节目可以一起优化。</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
-            <h3>前向一致性与原片回投核验</h3>
-            <p>Python 层负责原片原生时间戳解码、观测准备、人体/鞋刀拟合编排与网页导出；数值优化与原片回投审阅共享完全一致的几何投影实现，确保画面叠加与三维结果严格同源。</p>
+            <h3>同一套投影代码</h3>
+            <p>Python 负责解码时间戳、准备观测数据、组织拟合和导出网页数据。优化和人工复核用的是同一套投影代码，叠加在原片上看到的结果与三维数据一致。</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
-            <h3>零后端负担的静态三维交付</h3>
-            <p>网站直接加载带哈希校验的静态三维资源，不依赖服务端视频推流或实时 GPU 推理；每次构建自动核验脚本、文件完整性与全帧坐标一致性，在桌面与手机浏览器均能流畅交互。</p>
+            <h3>纯静态网站</h3>
+            <p>网站只加载带校验的静态文件，不需要服务器渲染，也没有视频推流。每次构建都会自动核对文件完整性和逐帧坐标。</p>
           </article>
         </div>
       </section>
 
       <section class="ed-section">
         <div class="ed-sec-head">
-          <span class="section-number">03 / 数据口径与边界</span>
-          <h2>画面中每一层数据代表什么</h2>
+          <span class="section-number">03 / 画面里的数据</span>
+          <h2>画面中每一层代表什么</h2>
         </div>
         <div class="tech-table-wrap">
           <table class="tech-table">
             <thead>
               <tr>
-                <th>页面图层 / 指标</th>
-                <th>实际定义与口径</th>
+                <th>图层</th>
+                <th>含义</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>冰面轨迹与滑速（km/h）</strong></td>
-                <td>采用人体模型质心（COM，按分段体积与刚性冰鞋质量近似估算，非现场实测质心）向冰面的垂直投影与水平速度分量，全节目跨切镜连续展示。</td>
+                <td><strong>冰面轨迹与速度</strong></td>
+                <td>身体重心在冰面上的投影和水平速度。重心由人体模型各部分的体积和冰鞋质量推算，轨迹在镜头切换处保持连续。</td>
               </tr>
               <tr>
-                <td><strong>三维滑手与双鞋刀</strong></td>
-                <td>原生三维关节旋转与双四元数蒙皮（DQS）驱动经 22 关节重映射与足部裁剪的 NAVER Anny（Apache-2.0，基于 MakeHuman CC0 1.0 拓扑）解剖素模，搭配项目自建的刚性鞋靴与高光钢刃几何按独立世界位姿同步播放。</td>
+                <td><strong>选手与冰鞋</strong></td>
+                <td>每一帧的关节旋转驱动人体模型，两只冰鞋按各自的位置和朝向同步播放。</td>
               </tr>
               <tr>
-                <td><strong>动作时间轴与坐标下载</strong></td>
-                <td>进度条上的技术元素区间对照赛事官方技术表与原片时序划定，便于快速定位与慢放；每个节目页底部均开放清单、三维模型与逐帧三维坐标下载。</td>
-              </tr>
-              <tr>
-                <td><strong>单机位边界与资产合规</strong></td>
-                <td>单机位视觉重建在遮挡深度、绝对现场尺度标定及物理接冰力学上仍有固有边界。本站不托管原片视频，也不分发仅限非商业用途的第三方人体模板（如 SMPL / SMPL-X）。三维人体素模改编自 NAVER Anny（<a class="inline-link" href="../../assets/anny-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑），浏览器端集成 Three.js（<a class="inline-link" href="../../assets/three-LICENSE.txt" target="_blank" rel="noreferrer">MIT</a>），详见 <a class="inline-link" href="../../zh/about/#licensing">开源许可说明</a> 与 GitHub <a class="inline-link" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">LICENSE.md ↗</a>。</td>
+                <td><strong>技术动作与下载</strong></td>
+                <td>时间轴上的动作区间按官方技术分表和比赛视频划定，可以直接点击跳转。每个节目页的「研究数据与下载」提供清单、三维模型和逐帧坐标。</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p class="ed-note">本站不托管比赛视频。所用开源组件见 <a class="inline-link" href="../../zh/about/#licensing">许可与致谢</a>。</p>
       </section>
 
       <section class="ed-section">
         <div class="ed-sec-head">
-          <span class="section-number">04 / 代码与公开文档</span>
-          <h2>在 GitHub 查阅详细推导、核验标准与许可</h2>
+          <span class="section-number">04 / 代码与文档</span>
+          <h2>在 GitHub 查看详细文档</h2>
         </div>
         <div class="tech-links">
           <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace" target="_blank" rel="noreferrer">
-            <strong>RinkSpace 核心仓库</strong>
-            <span>Python / C++17 / CUDA 源码与赛事数据登记</span>
+            <strong>RinkSpace 代码仓库</strong>
+            <span>Python / C++17 / CUDA 源码与赛事数据</span>
             <b>github.com ↗</b>
           </a>
           <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/docs/SOLVER.md" target="_blank" rel="noreferrer">
-            <strong>数值求解与相机模型</strong>
-            <span>GPU 稀疏 LM、cuDSS、超椭圆围挡与隐式滚动快门推导</span>
+            <strong>求解器与相机模型</strong>
+            <span>GPU 稀疏求解、围板形状与卷帘快门的推导</span>
             <b>SOLVER.md ↗</b>
           </a>
           <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/docs/ARCHITECTURE.md" target="_blank" rel="noreferrer">
-            <strong>系统架构与模块边界</strong>
-            <span>模块职责、数据所有权与原生核心接口</span>
+            <strong>系统架构</strong>
+            <span>模块分工、数据归属与原生接口</span>
             <b>ARCHITECTURE.md ↗</b>
           </a>
           <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/docs/VALIDATION.md" target="_blank" rel="noreferrer">
-            <strong>核验与结果判定标准</strong>
-            <span>原生曝光时钟、同源回投复核与双刀全程核查</span>
+            <strong>核验方法</strong>
+            <span>时间戳、原片回投与冰刀的核对方式</span>
             <b>VALIDATION.md ↗</b>
           </a>
           <a class="tech-link-card" href="https://github.com/gsbetablocker/RinkSpace/blob/rebuild/LICENSE.md" target="_blank" rel="noreferrer">
-            <strong>项目许可与第三方声明</strong>
-            <span>项目自有资产条款及全部上游开源组件归属</span>
+            <strong>许可条款</strong>
+            <span>本项目的使用条款与第三方组件</span>
             <b>LICENSE.md ↗</b>
           </a>
         </div>
       </section>
 
       <div class="page-bottom-link">
-        <a class="button primary" href="../../zh/program/okada-mei-ankara-2026-sp/">体验三维空间回放 <span>→</span></a>
+        <a class="button primary" href="../../zh/program/okada-mei-ankara-2026-sp/">打开三维回放 <span>→</span></a>
         <a href="../../zh/about/" class="text-link">关于 RinkScience Lab →</a>
       </div>
     </div></main>
   <footer id="site-footer"><div class="wrap footer-row">
     <a href="../../zh/" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
     <div class="footer-links">
-      <a href="../../zh/technical/">技术与数据说明</a>
-      <a href="../../zh/about/">关于研究室</a>
-      <a href="../../zh/about/#licensing">开源许可</a>
-      <span>© 2026</span>
+      <a href="../../zh/technical/">技术说明</a>
+      <a href="../../zh/about/">关于 RinkScience Lab</a>
+      <a href="../../zh/about/#licensing">许可与致谢</a>
+      <span>© 2026 RinkScience Lab</span>
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261211a"></script>
+  <script type="module" src="../../assets/nav.js?v=20261212a"></script>
 </body>
 </html>

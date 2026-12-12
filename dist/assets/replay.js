@@ -3,6 +3,7 @@ import {
   DEFAULT_VIEW,
   PLAYER_BUNDLE_VERSION,
   PLAYER_ICONS as ICONS,
+  creditsNote,
   elementKind,
   elementKindLabel,
   esc,
@@ -13,7 +14,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261211a';
+} from './site-ui.js?v=20261212a';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -678,11 +679,11 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     if (!analysis || !manifest) return;
     const box = find('[data-analysis]');
     const defaultIdx = selectedIndex ?? manifest.analysis.points.indexOf('model_com');
-    const annyLicUrl = new URL('assets/anny-LICENSE.txt', siteBase).href;
-    const threeLicUrl = new URL('assets/three-LICENSE.txt', siteBase).href;
+    const pointLabel = p => (p === 'model_com' ? `${tr('身体重心', 'Body center of mass')} (model_com)` : p);
+    const size = bytes => (bytes ? ` <span class="motion-dl-size">${fmtMB(bytes)} MB</span>` : '');
     box.innerHTML = `<div class="motion-research-grid">
       <label>${tr('采样点坐标', 'Point coordinates')} <select data-point>${manifest.analysis.points
-        .map((p, idx) => `<option value="${idx}" ${idx === defaultIdx ? 'selected' : ''}>${esc(p)}</option>`)
+        .map((p, idx) => `<option value="${idx}" ${idx === defaultIdx ? 'selected' : ''}>${esc(pointLabel(p))}</option>`)
         .join('')}</select></label>
       <pre data-readout></pre>
     </div>
@@ -691,16 +692,13 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       'Coordinates: rink XYZ in meters, Z up. Ice path and speed follow the body model’s center of mass projected onto the ice.'
     )}</p>
     <div class="motion-downloads">${[
-      [tr('清单 JSON', 'Manifest JSON'), base],
-      [tr('三维回放 GLB', 'Replay GLB'), new URL(manifest.replay.path, base)],
-      [tr('逐帧坐标 BIN', 'Analysis BIN'), new URL(manifest.analysis.path, base)],
+      [tr('清单 JSON', 'Manifest JSON'), base, 0],
+      [tr('三维回放 GLB', 'Replay GLB'), new URL(manifest.replay.path, base), manifest.replay.bytes],
+      [tr('逐帧坐标 BIN', 'Analysis BIN'), new URL(manifest.analysis.path, base), manifest.analysis.bytes],
     ]
-      .map(([name, url]) => `<a href="${esc(url.href)}" download>${name}</a>`)
+      .map(([name, url, bytes]) => `<a href="${esc(url.href)}" download>${name}${size(bytes)}</a>`)
       .join('')}</div>
-    <p class="motion-research-note motion-research-licenses">${tr(
-      `模型与渲染归属：三维人体素模改编自 <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER Anny ↗</a>（<a class="inline-link" href="${esc(annyLicUrl)}" target="_blank" rel="noreferrer">Apache-2.0</a>，MakeHuman CC0 1.0 拓扑）· 前端渲染 Three.js（<a class="inline-link" href="${esc(threeLicUrl)}" target="_blank" rel="noreferrer">MIT</a>）`,
-      `Model & viewer notices: 3D human mesh adapts <a class="inline-link" href="https://github.com/naver/anny" target="_blank" rel="noreferrer">NAVER Anny ↗</a> (<a class="inline-link" href="${esc(annyLicUrl)}" target="_blank" rel="noreferrer">Apache-2.0</a>, MakeHuman CC0 1.0 topology) · Renderer Three.js (<a class="inline-link" href="${esc(threeLicUrl)}" target="_blank" rel="noreferrer">MIT</a>)`
-    )}</p>`;
+    ${creditsNote(lang, root)}`;
     find('[data-point]').onchange = readFrame;
     readFrame();
   }
