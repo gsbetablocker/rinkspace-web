@@ -1,4 +1,4 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261212a';
+import { mountReplay, playerMarkup } from './replay.js?v=20261212b';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -20,7 +20,7 @@ import {
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261212a';
+} from './site-ui.js?v=20261212b';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -112,15 +112,11 @@ function updateHomeCopyInPlace() {
   const copy = homeHeroCopy(lang);
   const heroTitle = main.querySelector('.database-home-title');
   if (heroTitle) heroTitle.innerHTML = copy.titleHtml;
-  const heroLead = main.querySelector('.home-lead');
-  if (heroLead) heroLead.innerHTML = copy.leadHtml;
   const heroCta = main.querySelector('.hero-actions .button');
   if (heroCta) {
     heroCta.href = routeHref('/database', lang, root);
     heroCta.innerHTML = `${esc(copy.cta)}${icons.arrow}`;
   }
-  const caption = main.querySelector('[data-home-caption]');
-  if (caption) caption.textContent = copy.caption;
   const techLink = main.querySelector('[data-home-tech-link]');
   if (techLink) {
     techLink.href = routeHref('/technical', lang, root);
