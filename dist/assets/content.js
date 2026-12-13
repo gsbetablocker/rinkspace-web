@@ -17,6 +17,7 @@ const phrases = text => (text.includes('|') ? text.split('|').map(p => `<span cl
 export function renderEditorial(route, tr, ctx = {}) {
   const link = ctx.routeHref || (r => `#${r}`);
   const asset = ctx.assetHref || (p => `./${String(p).replace(/^\.\//, '')}`);
+  const rinkSpaceMark = ctx.rinkSpaceMark || (() => 'RinkSpace');
   const ext = (href, text) => `<a class="inline-link" href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
   const replayHref = link(FEATURED_PROGRAM);
 
@@ -204,7 +205,7 @@ export function renderEditorial(route, tr, ctx = {}) {
       <section class="about-project">
         <div class="about-project-copy">
           <span class="section-number">${tr('我们的项目', 'OUR PROJECT')}</span>
-          <h2>RinkSpace</h2>
+          <h2>${rinkSpaceMark()}</h2>
           <p>${tr(
             'RinkSpace 是我们的花样滑冰三维回放数据库。它从比赛转播中还原整块冰场、选手的身体姿态和两只冰鞋的运动，你可以随意旋转、拉近，逐帧回看每一套节目。',
             'RinkSpace is our 3D replay database for figure skating. It rebuilds the rink, the skater’s body and both skates from broadcast video, so you can orbit, zoom and step through every program frame by frame.'

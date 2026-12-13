@@ -14,19 +14,10 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261212b';
+} from './site-ui.js?v=20261213c';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
-const GUIDE_SEEN_KEY = 'rinkspace-guide-seen';
-const GUIDE_AUTO_HIDE_MS = 5000;
-const guideSeenBefore = () => {
-  try {
-    return localStorage.getItem(GUIDE_SEEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
 const clamp = (n, max) => Math.min(max, Math.max(0, Math.round(Number(n) || 0)));
 const format = seconds => {
   const centis = Math.round(seconds * 100);
@@ -164,8 +155,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   const version = params.get('v') || row.version;
 
   let scene, manifest, base, analysis, analysisRequest, raf = 0, anchor = 0, startFrame = 0;
-  let hideTimer = 0, shareTimer = 0, guideTimer = 0, pseudoFs = false, heroDismissed = false;
-  let guideDismissed = guideSeenBefore();
+  let hideTimer = 0, shareTimer = 0, pseudoFs = false, heroDismissed = false, guideDismissed = false;
   let elementEls = { labels: [], chips: [] }, activeElement = -1, labelObserver = null;
   let shareCopied = false, touchScrubbing = false, prevBodyOverflow = '', prevDocOverflow = '';
   let loaderState = { mode: 'loading', stage: 'engine', pct: 0, loaded: 0, total: preload?.totalBytes || 0 };
@@ -189,7 +179,6 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   };
   state.frame = clamp(state.frame, row.frame_count - 1);
   if (!views.includes(state.view)) state.view = DEFAULT_VIEW;
-  if (guideDismissed && guideCard) guideCard.hidden = true;
 
   function renderLoader() {
     if (!loader || loader.hidden) return;
@@ -332,11 +321,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
 
   function dismissGuide() {
     guideDismissed = true;
-    clearTimeout(guideTimer);
     if (guideCard) guideCard.hidden = true;
-    try {
-      localStorage.setItem(GUIDE_SEEN_KEY, '1');
-    } catch {}
   }
 
   function findElementAt(frame) {
@@ -735,8 +720,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     el.setAttribute('aria-label', tr('三维空间回放播放器', '3D spatial replay player'));
     const poster = find('.motion-poster');
     if (poster) {
-      poster.alt = tr('节目质心冰面轨迹预览图', 'Top view of the program COM path');
-      poster.src = new URL(row.poster, siteBase).href;
+      poster.alt = tr('节目冰面滑行路线预览图', 'Top-down skating route preview');
+      poster.src = new URL(row.cover || row.poster, siteBase).href;
     }
     canvas.setAttribute(
       'aria-label',
@@ -1161,18 +1146,6 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       }
       draw(false);
       syncPlayButtons();
-      if (!guideDismissed) {
-        // The guide is a first-visit hint, not permanent chrome: fade it out on its own.
-        guideTimer = setTimeout(() => {
-          if (signal.aborted || guideDismissed) return;
-          guideCard?.classList.add('is-fading');
-          guideTimer = setTimeout(() => {
-            if (signal.aborted) return;
-            dismissGuide();
-            syncPlayButtons();
-          }, 320);
-        }, GUIDE_AUTO_HIDE_MS);
-      }
       if (restore.analysis && details) details.open = true;
       loadAnalysis();
       if (restore.playing) play();
@@ -1193,7 +1166,6 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     dispose() {
       clearTimeout(hideTimer);
       clearTimeout(shareTimer);
-      clearTimeout(guideTimer);
       labelObserver?.disconnect();
       if (pseudoFs) {
         document.body.style.overflow = prevBodyOverflow;

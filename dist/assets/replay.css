@@ -1215,8 +1215,23 @@
 }
 
 .home-hero > .motion-player:not(.motion-fullscreen) {
-  margin: 0.65rem 0 0;
+  margin: 0;
   width: 100%;
+}
+
+/* Homepage 3D stage expands to fill the headerless viewport cleanly while keeping
+   database inline previews compact. */
+.home-hero .motion-compact:not(.motion-fullscreen) .motion-stage {
+  min-height: 360px;
+  max-height: min(74vh, calc(100dvh - 215px));
+}
+
+@media (max-width: 780px) {
+  .home-hero .motion-compact:not(.motion-fullscreen) .motion-stage {
+    height: clamp(360px, 58vh, 520px);
+    min-height: 340px;
+    max-height: none;
+  }
 }
 
 @media (max-width: 780px) {
@@ -1595,8 +1610,8 @@
   }
 }
 
-/* Lighter first-run overlays: smaller translucent play button, guide that fades away
-   and sits above the timeline labels. */
+/* Pre-play overlays: compact translucent play button and 3D controls guide positioned
+   clearly above the timeline element labels until playback or 3D interaction begins. */
 .motion-hero-play {
   width: 58px;
   height: 58px;
@@ -1618,15 +1633,11 @@
   }
 }
 .motion-stage .motion-guide-card {
-  bottom: 5.6rem;
-  transition: opacity 0.3s ease;
-}
-.motion-stage .motion-guide-card.is-fading {
-  opacity: 0;
+  bottom: 6rem;
 }
 @media (pointer: coarse) {
   .motion-stage .motion-guide-card {
-    bottom: 6rem;
+    bottom: 6.45rem;
   }
 }
 

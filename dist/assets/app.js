@@ -1,4 +1,4 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261212b';
+import { mountReplay, playerMarkup } from './replay.js?v=20261213c';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -15,12 +15,13 @@ import {
   renderDatabaseRecords,
   renderFooter,
   renderHeader,
+  renderLangSwitcher,
   renderProgramOverview,
   rootPrefixFor,
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261212b';
+} from './site-ui.js?v=20261213c';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -110,17 +111,16 @@ function syncDocumentMeta(row = null) {
 
 function updateHomeCopyInPlace() {
   const copy = homeHeroCopy(lang);
-  const heroTitle = main.querySelector('.database-home-title');
+  const heroTitle = main.querySelector('.home-headline');
   if (heroTitle) heroTitle.innerHTML = copy.titleHtml;
   const heroCta = main.querySelector('.hero-actions .button');
   if (heroCta) {
     heroCta.href = routeHref('/database', lang, root);
     heroCta.innerHTML = `${esc(copy.cta)}${icons.arrow}`;
   }
-  const techLink = main.querySelector('[data-home-tech-link]');
-  if (techLink) {
-    techLink.href = routeHref('/technical', lang, root);
-    techLink.textContent = `${copy.techLink} →`;
+  const homeLang = main.querySelector('[data-home-lang]');
+  if (homeLang) {
+    homeLang.innerHTML = renderLangSwitcher('/', lang, root, location.search);
   }
 }
 
@@ -166,13 +166,14 @@ function switchLanguageInPlace(nextLang) {
       : catalog.find(r => activeRoute === `/program/${r.id}`) || null;
 
   syncDocumentMeta(activeRow);
-  document.getElementById('site-header').innerHTML = renderHeader(activeRoute, lang, root, location.search);
+  const headerEl = document.getElementById('site-header');
+  if (headerEl) headerEl.innerHTML = renderHeader(activeRoute, lang, root, location.search);
   document.getElementById('site-footer').innerHTML = renderFooter(lang, root);
-  bindHeader();
 
   if (activeRoute === '/') updateHomeCopyInPlace();
   else if (activeRow) updateProgramCopyInPlace(activeRow);
 
+  bindHeader();
   viewer?.setLocale?.(lang, root);
 }
 

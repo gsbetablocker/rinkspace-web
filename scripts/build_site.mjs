@@ -21,6 +21,7 @@ import {
   renderHeader,
   renderHome,
   renderProgramPage,
+  renderRinkSpaceMark,
   renderSyntheticDemoPage,
   rootPrefixFor,
   routeHref,
@@ -122,6 +123,7 @@ function buildDocument({
   bodyHtml,
   meta,
   defaultOgImage,
+  includeHeader = true,
   includeReplayCss = false,
   preloadPoster = null,
   preloadPlayerBundle = false,
@@ -152,14 +154,17 @@ function buildDocument({
     ? `\n  <script type="application/json" id="rinkspace-bootstrap">${safeJson(bootstrap)}</script>`
     : '';
 
+  const headerMarkup = includeHeader
+    ? `\n  <header id="site-header">${renderHeader(route, lang, root)}</header>`
+    : '';
+
   return `<!doctype html>
 <html lang="${htmlLang}" data-lang="${lang}" data-root="${esc(root)}" data-route="${esc(route)}" data-page="${esc(pageType)}">
 <head>
 ${head}
 </head>
 <body data-page="${esc(pageType)}">
-  <a class="skip-link" href="#main">${esc(skipLinkText(lang))}</a>
-  <header id="site-header">${renderHeader(route, lang, root)}</header>
+  <a class="skip-link" href="#main">${esc(skipLinkText(lang))}</a>${headerMarkup}
   <main id="main" tabindex="-1" data-prerendered="true">${bodyHtml}</main>
   <footer id="site-footer">${renderFooter(lang, root)}</footer>
   <div id="toast" role="status" aria-live="polite"></div>${bootstrapTag}
@@ -347,8 +352,9 @@ async function main() {
         meta: pageMeta(route, lang),
         defaultOgImage,
         bodyHtml: renderHome(catalog, lang, root, featuredPreload?.totalBytes || 0),
+        includeHeader: false,
         includeReplayCss: true,
-        preloadPoster: featured?.poster || null,
+        preloadPoster: featured?.cover || featured?.poster || null,
         preloadPlayerBundle: Boolean(featured),
         includeRootRedirect: lang === 'en',
         bootstrap: {
@@ -388,6 +394,7 @@ async function main() {
       const bodyHtml = renderEditorial(route, tr, {
         routeHref: r => routeHref(r, lang, root),
         assetHref: p => assetHref(p, root),
+        rinkSpaceMark: renderRinkSpaceMark,
       });
       const html = buildDocument({
         route,
@@ -419,7 +426,7 @@ async function main() {
           overview: info?.overview || null,
         }),
         includeReplayCss: true,
-        preloadPoster: row.poster,
+        preloadPoster: row.cover || row.poster,
         preloadPlayerBundle: true,
         bootstrap: {
           catalog,

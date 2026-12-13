@@ -59,8 +59,8 @@ async function checkRelativeRefs(html, pageFile) {
 async function main() {
   const catalog = JSON.parse(await readFile(path.join(DIST_DIR, 'data/catalog.json'), 'utf8'));
   const pages = [
-    { rel: 'index.html', lang: 'en', kind: 'player', hasRootRedirect: true },
-    { rel: 'zh/index.html', lang: 'zh', kind: 'player', hasRootRedirect: false },
+    { rel: 'index.html', lang: 'en', kind: 'player', isHome: true, hasRootRedirect: true },
+    { rel: 'zh/index.html', lang: 'zh', kind: 'player', isHome: true, hasRootRedirect: false },
     { rel: 'database/index.html', lang: 'en', kind: 'database', hasRootRedirect: false },
     { rel: 'zh/database/index.html', lang: 'zh', kind: 'database', hasRootRedirect: false },
     { rel: 'technical/index.html', lang: 'en', kind: 'editorial', hasRootRedirect: false },
@@ -121,7 +121,13 @@ async function main() {
     const headerBody = html.match(/<header id="site-header">([\s\S]*?)<\/header>/)?.[1] || '';
     const mainBody = html.match(/<main id="main"[^>]*>([\s\S]*?)<\/main>/)?.[1] || '';
     const footerBody = html.match(/<footer id="site-footer">([\s\S]*?)<\/footer>/)?.[1] || '';
-    assert.ok(headerBody.includes('class="lang-switch"'), `${page.rel}: missing segmented lang-switch in header`);
+    if (page.isHome) {
+      assert.ok(!html.includes('id="site-header"'), `${page.rel}: homepage should omit top navbar`);
+      assert.ok(mainBody.includes('class="lang-switch"'), `${page.rel}: homepage missing segmented lang-switch in hero`);
+      assert.ok(!mainBody.includes('data-home-tech-link'), `${page.rel}: homepage should omit redundant tech link below player`);
+    } else {
+      assert.ok(headerBody.includes('class="lang-switch"'), `${page.rel}: missing segmented lang-switch in header`);
+    }
     assert.ok(mainBody.includes('<h1'), `${page.rel}: main missing prerendered h1`);
     assert.ok(footerBody.includes('RinkScience Lab'), `${page.rel}: missing prerendered footer`);
 
@@ -139,7 +145,9 @@ async function main() {
     }
 
     if (page.kind === 'player') {
-      assert.match(html, /<link\s+rel="preload"\s+as="image"[^>]*poster\.webp/, `${page.rel}: missing poster preload`);
+      assert.match(html, /<link\s+rel="preload"\s+as="image"[^>]*cover\.webp/, `${page.rel}: missing cover preload`);
+      assert.match(html, /<img\s+class="motion-poster"[^>]*cover\.webp/, `${page.rel}: player poster should use smoothed cover.webp`);
+      assert.ok(html.includes('data-guide'), `${page.rel}: missing pre-play 3D controls guide`);
       assert.match(html, /<link\s+rel="modulepreload"[^>]*replay-scene\.min\.js/, `${page.rel}: missing modulepreload`);
       assert.ok(html.includes('data-loader-bar'), `${page.rel}: missing prerendered progress loader`);
       assert.ok(html.includes('class="motion-noscript"'), `${page.rel}: missing localized noscript fallback`);

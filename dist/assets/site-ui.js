@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261212b';
+export const ASSET_VERSION = '20261213c';
 export const PLAYER_BUNDLE_VERSION = '20261212b';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -77,14 +77,13 @@ export function phrases(text) {
 }
 
 /** Homepage hero copy, shared by the static prerender and in-place language switch.
- *  The homepage is deliberately minimal: title, the featured replay, a prominent
- *  database entry for fans and a small technical link. */
+ *  The homepage has no top navbar: brand wordmark + conversational 3D hook, primary
+ *  catalog button, language switcher, and the 3D replay as the clear centerpiece. */
 export function homeHeroCopy(lang) {
   const tr = makeTr(lang);
   return {
-    titleHtml: `<span class="nw">RinkSpace ·</span> <wbr>${phrases(tr('花样滑冰|赛事空间|回放数据库', 'Figure Skating Spatial Replay Database'))}`,
-    cta: tr('进入比赛数据库', 'Enter the database'),
-    techLink: tr('技术说明', 'How it works'),
+    titleHtml: phrases(tr('换个角度，|在 3D 冰场里|重看花滑', 'Watch figure skating in 3D, from any angle.')),
+    cta: tr('浏览全部节目', 'Browse all programs'),
   };
 }
 
@@ -286,6 +285,21 @@ export function skipLinkText(lang) {
   return lang === 'zh' ? '跳转到主要内容' : 'Skip to main content';
 }
 
+export function renderLangSwitcher(activeRoute, lang, root, querySuffix = '') {
+  const tr = makeTr(lang);
+  const clean = normalizeRoute(activeRoute);
+  const enHref = routeHref(clean, 'en', root) + querySuffix;
+  const zhHref = routeHref(clean, 'zh', root) + querySuffix;
+
+  return `<div class="lang-switch" role="group" aria-label="${tr('语言切换', 'Language')}">
+    ${
+      lang === 'en'
+        ? `<span class="lang-opt active" aria-current="true">EN</span><a class="lang-opt" href="${esc(zhHref)}" hreflang="zh-Hans" lang="zh-CN" data-lang-switch="zh">中文</a>`
+        : `<a class="lang-opt" href="${esc(enHref)}" hreflang="en" lang="en" data-lang-switch="en">EN</a><span class="lang-opt active" aria-current="true">中文</span>`
+    }
+  </div>`;
+}
+
 export function renderHeader(activeRoute, lang, root, querySuffix = '') {
   const tr = makeTr(lang);
   const clean = normalizeRoute(activeRoute);
@@ -300,16 +314,7 @@ export function renderHeader(activeRoute, lang, root, querySuffix = '') {
     ['/about', tr('关于', 'About'), aboutActive],
   ];
 
-  const enHref = routeHref(clean, 'en', root) + querySuffix;
-  const zhHref = routeHref(clean, 'zh', root) + querySuffix;
-
-  const langSwitcher = `<div class="lang-switch" role="group" aria-label="${tr('语言切换', 'Language')}">
-    ${
-      lang === 'en'
-        ? `<span class="lang-opt active" aria-current="true">EN</span><a class="lang-opt" href="${esc(zhHref)}" hreflang="zh-Hans" lang="zh-CN" data-lang-switch="zh">中文</a>`
-        : `<a class="lang-opt" href="${esc(enHref)}" hreflang="en" lang="en" data-lang-switch="en">EN</a><span class="lang-opt active" aria-current="true">中文</span>`
-    }
-  </div>`;
+  const langSwitcher = renderLangSwitcher(clean, lang, root, querySuffix);
 
   return `<div class="wrap nav-row">
     <a class="brand" href="${esc(routeHref('/', lang, root))}" aria-label="RinkScience Lab ${tr('首页', 'home')}">
@@ -330,10 +335,20 @@ export function renderHeader(activeRoute, lang, root, querySuffix = '') {
   </div>`;
 }
 
+/**
+ * Brand wordmark matching the 3D center-ice watermark in web/replay-scene.js:
+ * light "Rink" + semibold "Space" in two glacial blues, with the i's tittle
+ * replaced by a cyan tracking dot. Real text stays in .sr-only for search,
+ * screen readers, and copy-paste.
+ */
+export function renderRinkSpaceMark() {
+  return '<span class="rs-mark"><span class="sr-only">RinkSpace</span><span class="rs-rink" aria-hidden="true">R<span class="rs-i">&#x0131;</span>nk</span><span class="rs-space" aria-hidden="true">Space</span></span>';
+}
+
 export function renderFooter(lang, root) {
   const tr = makeTr(lang);
   return `<div class="wrap footer-row">
-    <a href="${esc(routeHref('/', lang, root))}" class="footer-brand">RinkSpace <span>by RinkScience Lab</span></a>
+    <a href="${esc(routeHref('/', lang, root))}" class="footer-brand">${renderRinkSpaceMark()}<span class="footer-by">by RinkScience Lab</span></a>
     <div class="footer-links">
       <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术说明', 'How it works')}</a>
       <a href="${esc(routeHref('/about', lang, root))}">${tr('关于 RinkScience Lab', 'About RinkScience Lab')}</a>
@@ -348,7 +363,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
   const views = ['follow', 'full', 'top', 'side'];
   const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
   const defaultViewLabel = viewLabels[views.indexOf(DEFAULT_VIEW)];
-  const posterSrc = assetHref(row.poster, root);
+  const posterSrc = assetHref(row.cover || row.poster, root);
   const programHref = routeHref(`/program/${row.id}`, lang, root);
   const sizeHint = preloadBytes > 0 ? `${fmtMB(preloadBytes)} MB` : '';
 
@@ -356,8 +371,8 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
     <div class="motion-noscript" role="note">
       <strong>${tr('交互式三维回放需要启用 JavaScript 与 WebGL2', 'Interactive 3D playback requires JavaScript & WebGL2')}</strong>
       <p>${tr(
-        '你仍可查看上方的冰面质心轨迹俯视图，阅读下方重建说明，或前往技术架构与关于页面浏览项目文档。',
-        'You can still inspect the top-down ice path preview above, read the reconstruction notes below, or browse the Technical Architecture and About pages.'
+        '你仍可查看上方的冰面滑行路线预览图，阅读下方节目概览，或前往技术与关于页面浏览项目文档。',
+        'You can still inspect the top-down skating route preview above, read the program overview below, or browse the Technical and About pages.'
       )}</p>
       ${
         lang === 'en'
@@ -378,7 +393,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
 
   return `<section class="motion-player${compact ? ' motion-compact' : ''}" data-programme-id="${esc(row.id)}" tabindex="0" aria-label="${tr('三维空间回放播放器', '3D spatial replay player')}">
     <div class="motion-stage">
-      <img class="motion-poster" src="${esc(posterSrc)}" alt="${tr('节目质心冰面轨迹预览图', 'Top view of the program COM path')}" fetchpriority="high" decoding="async">
+      <img class="motion-poster" src="${esc(posterSrc)}" alt="${tr('节目冰面滑行路线预览图', 'Top-down skating route preview')}" fetchpriority="high" decoding="async">
       <canvas aria-label="${tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')}"></canvas>
 
       <div class="motion-top-hud">
@@ -570,7 +585,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
   </section>`;
 }
 
-export function renderHome(catalog, lang, root, preloadBytes = 0) {
+export function renderHome(catalog, lang, root, preloadBytes = 0, querySuffix = '') {
   const tr = makeTr(lang);
   const featured = catalog[0];
   if (!featured) {
@@ -579,17 +594,14 @@ export function renderHome(catalog, lang, root, preloadBytes = 0) {
   const copy = homeHeroCopy(lang);
   return `<section class="wrap home-hero">
     <div class="home-intro">
-      <div class="hero-copy">
-        <h1 class="database-home-title">${copy.titleHtml}</h1>
-      </div>
+      <div class="home-brand">${renderRinkSpaceMark()}</div>
+      <h1 class="home-headline">${copy.titleHtml}</h1>
       <div class="hero-actions">
         <a class="button primary" href="${esc(routeHref('/database', lang, root))}">${esc(copy.cta)}${UI_ICONS.arrow}</a>
       </div>
+      <div class="home-lang" data-home-lang>${renderLangSwitcher('/', lang, root, querySuffix)}</div>
     </div>
     ${renderPlayerMarkup(featured, lang, { compact: true, root, preloadBytes })}
-    <div class="hero-caption">
-      <a href="${esc(routeHref('/technical', lang, root))}" data-home-tech-link>${esc(copy.techLink)} →</a>
-    </div>
   </section>`;
 }
 
@@ -641,7 +653,7 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
       : events.map(ev => [ev, ev]);
   return `<div class="wrap database-page">
     <div class="page-heading">
-      <div><h1>${tr('比赛数据库', 'Competition database')}</h1></div>
+      <div><h1 class="database-page-title"><span class="nw">${renderRinkSpaceMark()} ·</span> <wbr>${phrases(tr('花样滑冰|赛事空间|回放数据库', 'Figure Skating Spatial Replay Database'))}</h1></div>
       <div class="database-total"><strong>${catalog.length}</strong><span>${tr('节目', 'Programs')}</span></div>
     </div>
     <div class="database-layout">

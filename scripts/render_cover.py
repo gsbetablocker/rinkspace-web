@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render a stylised programme cover (960x480 WebP) for catalog cards and social previews.
+"""Render a stylised programme cover (960x480 WebP) for catalog cards, player loading placeholders, and social previews.
 
 Usage:
     python scripts/render_cover.py dist/programs/<id>/<version>/manifest.json
 
-Unlike ``render_poster.py`` (the faithful COM path the player shows before WebGL loads),
-the cover is an *illustration* of the same performance:
+Unlike ``render_poster.py`` (the raw faithful COM path plot archived alongside the manifest),
+the cover is a smoothed *illustration* of the same performance:
 
 * the COM ice path is smoothed over ~0.4 s so frame-level wobble disappears;
 * every spin (manifest elements whose code contains ``Sp``) is collapsed to one ring
