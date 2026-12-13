@@ -95,7 +95,7 @@ function buildHeadTags({
     }
   }
 
-  lines.push(`  <link rel="icon" type="image/svg+xml" href="${esc(assetHref('assets/favicon.svg', root))}">`);
+  lines.push(`  <link rel="icon" type="image/svg+xml" href="${esc(assetHref(`assets/favicon.svg?v=${ASSET_VERSION}`, root))}">`);
   if (preloadPoster) {
     lines.push(
       `  <link rel="preload" as="image" href="${esc(assetHref(preloadPoster, root))}" fetchpriority="high">`
