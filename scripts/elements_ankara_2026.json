@@ -43,6 +43,20 @@
         {"official_code": "LSp4", "first_pts": 1788160, "last_pts": 1896960},
         {"official_code": "StSq4", "first_pts": 1952000, "last_pts": 2476800}
       ]
+    },
+    "stefania_gladki_sp": {
+      "programme_slug": "gladki-stefania-ankara-2026-sp",
+      "scope_pts": [463872, 2633472],
+      "source_url": "https://www.youtube.com/watch?v=aX1WpzuHJ4E",
+      "elements": [
+        {"official_code": "3Fq+3T<", "first_pts": 761600, "last_pts": 820480},
+        {"official_code": "2A", "first_pts": 1003520, "last_pts": 1030400},
+        {"official_code": "FCSp3", "first_pts": 1131776, "last_pts": 1282048},
+        {"official_code": "3Lz", "first_pts": 1591040, "last_pts": 1622528},
+        {"official_code": "LSp4", "first_pts": 1669120, "last_pts": 1799936},
+        {"official_code": "StSq3", "first_pts": 1863680, "last_pts": 2375680},
+        {"official_code": "CCoSp4", "first_pts": 2437120, "last_pts": 2597120}
+      ]
     }
   }
 }

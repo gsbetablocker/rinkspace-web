@@ -20,6 +20,7 @@ PROGRAM_SLUGS = {
     "nayeon_ko_sp": "ko-nayeon-ankara-2026-sp",
     "jin_shuxian_sp": "jin-shuxian-ankara-2026-sp",
     "chen_xi_jin_sp": "jin-chenxi-ankara-2026-sp",
+    "stefania_gladki_sp": "gladki-stefania-ankara-2026-sp",
 }
 JOINTS = ("pelvis left_hip right_hip spine1 left_knee right_knee spine2 left_ankle right_ankle "
           "chest left_foot right_foot neck left_collar right_collar head left_shoulder right_shoulder "
