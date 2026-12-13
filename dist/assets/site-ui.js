@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261213d';
+export const ASSET_VERSION = '20261213e';
 export const PLAYER_BUNDLE_VERSION = '20261212b';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -256,10 +256,10 @@ export function pageMeta(route, lang, row = null) {
   }
   if (['/about', '/lab', '/vision', '/notes', '/rinkspace'].includes(clean)) {
     return {
-      title: tr('关于 RinkScience Lab — Scientia in Glacie', 'About RinkScience Lab — Scientia in Glacie'),
+      title: tr('关于 RinkScience Lab', 'About RinkScience Lab'),
       description: tr(
-        'RinkScience Lab 是一家独立研究机构，用计算机视觉和三维几何研究花样滑冰的空间运动。旗下项目 RinkSpace 把比赛转播还原成可以自由回看的三维冰场。',
-        'RinkScience Lab is an independent research lab studying how figure skating moves through space. Its project RinkSpace turns broadcast video into a 3D rink you can explore.'
+        'RinkScience Lab 是由花样滑冰爱好者发起的独立非营利研究机构，致力于推动花滑视觉分析与 AI 研究的开源透明，让更多人看懂花样滑冰。',
+        'RinkScience Lab is an independent, non-commercial, not-for-profit research lab founded by figure skating fans, advancing open visual and AI research so more people can understand figure skating.'
       ),
     };
   }

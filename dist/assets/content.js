@@ -189,54 +189,61 @@ export function renderEditorial(route, tr, ctx = {}) {
   }
 
   if (['/about', '/lab', '/vision', '/notes', '/rinkspace'].includes(route)) {
-    // About = the Lab (an independent research lab, voice "we"); RinkSpace is presented as its project.
+    // About = the Lab (an independent, non-commercial, not-for-profit research lab founded by skating fans).
     return `<div class="wrap about-page ed-page">
       <div class="about-hero">
         <div class="about-hero-copy">
-          <span class="page-kicker">${tr('关于 RinkScience Lab', 'ABOUT RINKSCIENCE LAB')}</span>
-          <h1>${phrases(tr('用空间几何，|重新看懂|花样滑冰', 'Seeing figure skating in three dimensions'))}</h1>
+          <h1>${tr('关于 RinkScience Lab', 'About RinkScience Lab')}</h1>
           <p class="page-lead">${tr(
-            'RinkScience Lab 是一家独立研究机构，用计算机视觉和三维几何研究花样滑冰的空间运动：选手在冰面上滑过的路线、速度的起伏，以及身体和冰刀的姿态。我们的格言 Scientia in Glacie，意思是「冰上的科学」。',
-            'RinkScience Lab is an independent research lab studying how figure skating moves through space: the paths skaters trace on the ice, how their speed rises and falls, and how their body and blades are positioned. Our motto, Scientia in Glacie, means “science on ice.”'
+            'RinkScience Lab 是一家由花样滑冰爱好者发起的独立、非营利研究机构。我们用计算机视觉与人工智能方法研究花样滑冰的冰上运动，把代码、数据与研究过程公开出来，让更多人能以更直观的方式看懂这项运动。',
+            'RinkScience Lab is an independent, non-commercial, not-for-profit research lab founded by figure skating fans. We study figure skating with computer vision and AI, keeping our code, data, and methods open so more people can see and understand what happens on the ice.'
           )}</p>
         </div>
       </div>
 
+      <section class="about-pillars">
+        <article>
+          <span class="section-number">01 / ${tr('开源与透明', 'OPEN & TRANSPARENT')}</span>
+          <h2>${tr('推动花滑视觉与 AI 研究公开化', 'Open visual & AI research for skating')}</h2>
+          <p>${tr(
+            '花样滑冰的视觉分析与三维重建长期停留在封闭的转播特效或内部工具里。我们公开核心求解代码、核验方式和逐帧三维数据，希望推动这一方向的开源协作，让每一份结果都能被独立复查。',
+            'Visual analysis and 3D tracking in figure skating have mostly stayed inside closed broadcast tools. We publish our solver code, validation workflow, and per-frame 3D data so research in this area stays open, reproducible, and easy to build on.'
+          )}</p>
+        </article>
+        <article>
+          <span class="section-number">02 / ${tr('面向观众', 'FOR EVERYDAY FANS')}</span>
+          <h2>${tr('让普通爱好者也能看懂花滑', 'Helping fans see more of the skating')}</h2>
+          <p>${tr(
+            '电视转播只提供一个不断移动的镜头，冰面覆盖、滑行速度起伏、动作进出路线往往一闪而过。我们希望把这些平时难以察觉的冰上细节做成打开浏览器就能看懂的交互工具，而不必先掌握专业术语。',
+            'A broadcast camera shows only one moving angle, so ice coverage, speed changes, and entry or exit paths pass by in a blink. We turn those details into browser tools anyone can explore directly—no technical background required.'
+          )}</p>
+        </article>
+        <article>
+          <span class="section-number">03 / ${tr('独立与克制', 'INDEPENDENT & NEUTRAL')}</span>
+          <h2>${tr('只呈现数据，不替裁判打分', 'Neutral data, never judging')}</h2>
+          <p>${tr(
+            '我们不隶属 ISU 或任何滑冰协会、俱乐部与商业机构，也不对选手做主观评价或替代裁判打分。所有重建结果均基于公开比赛转播计算，如实标注来源、版本与单目视角的固有局限。',
+            'We are not affiliated with the ISU, any skating federation, club, or commercial partner, and we never score programs or rank skaters. Every reconstruction is derived from public broadcast footage with its source, version, and single-camera limitations stated plainly.'
+          )}</p>
+        </article>
+      </section>
+
       <section class="about-project">
         <div class="about-project-copy">
-          <span class="section-number">${tr('我们的项目', 'OUR PROJECT')}</span>
+          <span class="section-number">${tr('当前项目', 'CURRENT PROJECT')}</span>
           <h2>${rinkSpaceMark()}</h2>
           <p>${tr(
-            'RinkSpace 是我们的花样滑冰三维回放数据库。它从比赛转播中还原整块冰场、选手的身体姿态和两只冰鞋的运动，你可以随意旋转、拉近，逐帧回看每一套节目。',
-            'RinkSpace is our 3D replay database for figure skating. It rebuilds the rink, the skater’s body and both skates from broadcast video, so you can orbit, zoom and step through every program frame by frame.'
+            'RinkSpace 是我们面向花滑观众与研究者的开源三维空间回放数据库。它从比赛转播中还原三维冰场、身体姿态和双脚冰刀，支持自由旋转、缩放、逐帧查看与数据下载。',
+            'RinkSpace is our open 3D spatial replay database for skating fans and researchers. It rebuilds the rink, body motion, and both skates from broadcast video, with free camera orbit, frame-by-frame scrubbing, and downloadable data.'
           )}</p>
           <div class="about-cta-row">
-            <a class="button primary" href="${replayHref}">${tr('打开三维回放', 'Open the 3D replay')} <span>→</span></a>
+            <a class="button primary" href="${link('/database')}">${tr('浏览比赛数据库', 'Browse the database')} <span>→</span></a>
             <a class="text-link" href="${link('/technical')}">${tr('RinkSpace 技术说明', 'How RinkSpace works')} →</a>
           </div>
         </div>
         <a class="about-project-art" href="${replayHref}" aria-label="${tr('打开 RinkSpace 三维回放', 'Open the RinkSpace 3D replay')}">
           <img src="${asset(FEATURED_COVER)}" alt="${tr('RinkSpace 节目滑行路线插图', 'Illustrated skating route from a RinkSpace program')}" loading="lazy" decoding="async">
         </a>
-      </section>
-
-      <section class="about-pillars">
-        <article>
-          <span class="section-number">01 / ${tr('研究方向', 'WHAT WE STUDY')}</span>
-          <h2>${tr('转播画面里丢失的空间', 'The space a broadcast leaves out')}</h2>
-          <p>${tr(
-            '看比赛视频时，很难判断一段步法覆盖了多大的冰面、起跳前速度怎样累积、落冰时冰刀和躯干朝向哪里。我们研究的，就是这些被转播画框压扁的空间信息。',
-            'From video alone it’s hard to tell how much ice a step sequence covers, how speed builds into a jump, or where the blade and torso point on landing. That spatial information, flattened by the broadcast frame, is what we study.'
-          )}</p>
-        </article>
-        <article>
-          <span class="section-number">02 / ${tr('工作方式', 'HOW WE WORK')}</span>
-          <h2>${tr('可以复查的结果', 'Results you can check')}</h2>
-          <p>${tr(
-            '我们用自研的 C++ / CUDA 求解器，严格按原片时间戳和相机几何计算。发布的每个节目都附带可下载的逐帧三维坐标，任何人都可以拿去复查。',
-            'We use our own C++/CUDA solver and follow each video’s timestamps and camera geometry exactly. Every published program comes with downloadable per-frame 3D coordinates that anyone can check.'
-          )}</p>
-        </article>
       </section>
 
       <section class="about-credits" id="licensing">
@@ -252,11 +259,11 @@ export function renderEditorial(route, tr, ctx = {}) {
 
       <section class="about-contact">
         <div>
-          <span class="section-number">${tr('联系我们', 'CONTACT')}</span>
-          <h2>${tr('欢迎来信', 'Get in touch')}</h2>
+          <span class="section-number">${tr('联系与参与', 'CONTACT & CONTRIBUTE')}</span>
+          <h2>${tr('欢迎来信，也欢迎一起参与', 'Get in touch or get involved')}</h2>
           <p>${tr(
-            '对数据有疑问、发现回放里的问题，或者想聊聊合作，都可以写信给我们。',
-            'Questions about the data, a problem in a replay, or an idea for working together? We’d like to hear from you.'
+            '发现回放里的问题、想补充节目动作时间轴，或者对花滑视觉分析与开源协作感兴趣，都欢迎写信或在 GitHub 上交流。',
+            'Found an issue in a replay, want to help annotate programs, or interested in open-source visual analysis and AI for figure skating? Write to us or join us on GitHub.'
           )}</p>
         </div>
         <div class="about-contact-actions">
