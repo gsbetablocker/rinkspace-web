@@ -2,7 +2,7 @@ const REPO = 'https://github.com/gsbetablocker/RinkSpace';
 const DOC = path => `${REPO}/blob/rebuild/${path}`;
 // Featured RinkSpace program linked from the editorial pages.
 const FEATURED_PROGRAM = '/program/okada-mei-ankara-2026-sp';
-const FEATURED_COVER = 'programs/okada-mei-ankara-2026-sp/a2257c1ca4c2/cover.webp';
+const FEATURED_COVER = 'programs/okada-mei-ankara-2026-sp/5d7fa230fbf2/cover.webp';
 // Split headline copy on `|` into no-wrap phrases so Chinese titles break between words only.
 const phrases = text => (text.includes('|') ? text.split('|').map(p => `<span class="nw">${p}</span>`).join('') : text);
 

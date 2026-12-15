@@ -553,7 +553,8 @@ def _standardize_coupled_skates(z):
     sp_ank = z["skate_ankle_origin"].astype(np.float64)    # (N, 2, 3)
     sr_ank = z["skate_ankle_rotation"].astype(np.float64)  # (N, 2, 3, 3)
     mesh = z["skate_mesh_local_m"].astype(np.float64)      # (2, V, 3)
-    edge_mid = z["skate_edge_local_m"].astype(np.float64).mean(axis=1)  # (2, K, 3)
+    edges_dual = z["skate_edge_local_m"].astype(np.float64)  # (2, 2, K, 3)
+    edge_mid = edges_dual.mean(axis=1)                     # (2, K, 3)
     faces = z["skate_mesh_faces"]
     parts = z["skate_mesh_parts"]
     blade_mask = ~np.isin(parts, ["upper", "outsole", "heel_block"])
@@ -569,11 +570,32 @@ def _standardize_coupled_skates(z):
 
     for foot in (0, 1):
         em = edge_mid[foot]
-        d = em[-1] - em[0]
-        ex = np.array([d[0], 0.0, d[2]], dtype=np.float64)
-        ex /= np.linalg.norm(ex)
-        ez = np.array([0.0, 1.0, 0.0], dtype=np.float64)
-        ey = np.cross(ez, ex)
+        # Recover exact 3D skate axes (+X fwd, +Y left, +Z up) in ankle-local coordinates,
+        # handling both zero-tilt bindings and T_FB-rotated ankle-to-skate mounts.
+        edge_sep = (edges_dual[foot, 0] - edges_dual[foot, 1]).mean(axis=0)
+        rear_mp_idx = np.unique(faces[parts == "rear_mount_plate"])
+        if np.linalg.norm(edge_sep) > 1e-4 and len(rear_mp_idx) >= 3:
+            ey = edge_sep / np.linalg.norm(edge_sep)
+            if ey[0] < 0:
+                ey = -ey
+            rmp_v = mesh[foot][rear_mp_idx]
+            _, _, vt = np.linalg.svd(rmp_v - rmp_v.mean(axis=0))
+            ez = vt[-1]
+            if ez[1] < 0:
+                ez = -ez
+            ez = ez - np.dot(ez, ey) * ey
+            ez /= np.linalg.norm(ez)
+            ex = np.cross(ey, ez)
+            ex /= np.linalg.norm(ex)
+            if np.dot(ex, em[-1] - em[0]) < 0:
+                ex = -ex
+                ey = -ey
+        else:
+            d = em[-1] - em[0]
+            ex = np.array([d[0], 0.0, d[2]], dtype=np.float64)
+            ex /= np.linalg.norm(ex)
+            ez = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+            ey = np.cross(ez, ex)
         R_ank_from_std = np.column_stack([ex, ey, ez])
         assert np.isclose(np.linalg.det(R_ank_from_std), 1.0, atol=1e-9)
 
