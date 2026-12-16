@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261216b';
+export const ASSET_VERSION = '20261216c';
 export const PLAYER_BUNDLE_VERSION = '20261212b';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -642,16 +642,17 @@ export function renderDatabaseRecords(rows, lang, root) {
   }
   return rows
     .map(
-      row => `<article class="motion-record">
+      row => `<article class="motion-record" data-record-id="${esc(row.id)}">
         <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.cover || row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
-        <div>
+        <div class="motion-record-meta">
           <small>${esc(formatEventSegment(row, lang))}</small>
           <h2><a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${esc(formatAthleteLabel(row, lang))}</a></h2>
           <p>${tr('时长', 'Duration')} ${fmtTime(row.duration_seconds)}</p>
         </div>
         <div class="motion-record-actions">
-          <button class="button secondary" type="button" data-preview="${esc(row.id)}">${tr('在此回放', 'Preview here')}</button>
+          <button class="button secondary" type="button" data-preview="${esc(row.id)}" aria-expanded="false" aria-controls="database-preview-${esc(row.id)}">${tr('在此回放', 'Preview here')}</button>
         </div>
+        <div class="motion-record-preview" id="database-preview-${esc(row.id)}" data-record-preview="${esc(row.id)}" hidden></div>
       </article>`
     )
     .join('');
@@ -706,7 +707,6 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
         </div>
         <div class="results-heading"><span id="result-count" aria-live="polite">${tr(`${rows.length} 条记录`, `${rows.length} record(s)`)}</span></div>
         <div id="database-records">${renderDatabaseRecords(rows, lang, root)}</div>
-        <div id="database-preview"></div>
       </section>
     </div>
   </div>`;

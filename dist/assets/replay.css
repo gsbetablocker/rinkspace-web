@@ -1178,22 +1178,22 @@
   padding: 1rem 0;
 }
 
-.motion-record h2 {
+.motion-record-meta h2 {
   margin: 0.35rem 0;
   font-size: 1.28rem;
 }
 
-.motion-record h2 a {
+.motion-record-meta h2 a {
   color: inherit;
 }
 
-.motion-record p,
-.motion-record small {
+.motion-record-meta p,
+.motion-record-meta small {
   font-size: 0.9rem;
   color: #506678;
 }
 
-.motion-record img,
+.motion-cover img,
 .home-record .record-art img {
   display: block;
   width: 100%;
@@ -1212,6 +1212,31 @@
   flex-direction: column;
   gap: 0.5rem;
   font-size: 0.88rem;
+}
+
+.motion-record-actions button[aria-expanded="true"] {
+  background: #eef4ff;
+  border-color: #93b4f8;
+  color: #1649b8;
+}
+
+.motion-record-preview {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 0.25rem;
+}
+
+.motion-record-preview[hidden] {
+  display: none;
+}
+
+.motion-record-preview > .motion-player:not(.motion-fullscreen) {
+  margin: 0.15rem 0 0.25rem;
+  width: 100%;
+}
+
+.motion-record.is-expanded {
+  padding-bottom: 1.25rem;
 }
 
 .home-hero > .motion-player:not(.motion-fullscreen) {

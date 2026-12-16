@@ -131,8 +131,8 @@ export function renderEditorial(route, tr, ctx = {}) {
           <h2>${tr('为什么干净的三周跳，「空中实转」通常是 2.2 到 2.6 圈？', 'Why clean triple jumps physically rotate 2.2 to 2.6 revolutions in the air')}</h2>
         </div>
         <p class="ed-note" style="margin-top:0;max-width:820px">${tr(
-          '规则名义上的「三周跳（1080°）」并不是从离冰那一刻才开始从零转起。无论是刃跳还是点冰跳，选手在起跳离冰前都会在冰面上自然完成约 120°–180°（约 0.35–0.5 圈）的起跳预转弧；离冰后通过收紧双臂与浮腿降低转动惯量（I_zz），在空中以每秒 5–6 圈的高速转过约 2.3–2.6 圈后落冰。因此，空中实转 2.4 圈正是高质量足周三周跳的正常物理特征，绝不是「存周」。',
-          'A nominal triple jump (1,080° = 3.0 rev) never starts rotating from zero at the instant of liftoff. Every edge and toe jump naturally pivots ~120°–180° (0.35–0.50 rev) on the ice during the takeoff vault, then spins ~2.3–2.6 revolutions in mid-air at 5–6 rev/s as the skater pulls arms and free leg inward to compress rotational inertia (I_zz). Measuring 2.4 airborne revolutions is normal physics for a clean triple—not an under-rotation.'
+          '规则名义上的「三周跳（1080°）」并不是从离冰那一刻才开始从零转起。无论是刃跳还是点冰跳，选手在起跳离冰前都会在冰面上自然完成约 120°–180°（约 0.35–0.5 圈）的起跳预转弧；离冰后通过收紧双臂与浮腿降低转动惯量（I_zz），在空中以每秒 5–6 圈的高速转过约 2.2–2.6 圈后落冰。因此，空中实转 2.4 圈正是高质量干净三周跳的正常物理特征，绝不是「存周」。',
+          'A nominal triple jump (1,080° = 3.0 rev) never starts rotating from zero at the instant of liftoff. Every edge and toe jump naturally pivots ~120°–180° (0.35–0.50 rev) on the ice during the takeoff vault, then spins ~2.2–2.6 revolutions in mid-air at 5–6 rev/s as the skater pulls arms and free leg inward to compress rotational inertia (I_zz). Measuring 2.4 airborne revolutions is normal physics for a clean triple—not an under-rotation.'
         )}</p>
         <div class="guide-diagram-card">
           <svg viewBox="0 0 680 155" role="img" aria-label="${tr('三周跳冰上预转、空中实转与50帧采样间隔示意图', 'Timeline diagram of on-ice takeoff pivot, airborne revolutions, and 50 fps frame spacing')}">
@@ -144,7 +144,7 @@ export function renderEditorial(route, tr, ctx = {}) {
             <text x="115" y="60" text-anchor="middle" fill="#2c4663" font-size="11.5" font-weight="650">${tr('冰上起跳弧', 'On-Ice Pivot')}</text>
             <text x="115" y="75" text-anchor="middle" fill="#526b84" font-size="10.5">~120°–180° (0.35–0.5 rev)</text>
             <text x="370" y="60" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="700">${tr('纯腾空实测旋转（离冰帧 → 触冰帧）', 'Measured Airborne Rotation (Liftoff → Touchdown)')}</text>
-            <text x="370" y="75" text-anchor="middle" fill="#1d4ed8" font-size="10.5">~830°–950° (2.30–2.65 rev) · ω_max ≈ 5.2–6.2 rev/s</text>
+            <text x="370" y="75" text-anchor="middle" fill="#1d4ed8" font-size="10.5">~790°–940° (2.2–2.6 rev) · ω_max ≈ 5.2–6.2 rev/s</text>
             <text x="595" y="60" text-anchor="middle" fill="#92400e" font-size="11" font-weight="650">${tr('落冰缓冲弧', 'Landing Arc')}</text>
             <text x="595" y="75" text-anchor="middle" fill="#b45309" font-size="10">${tr('冰刀吃冰滑出', 'Edge check')}</text>
             <!-- 50fps sampling note -->

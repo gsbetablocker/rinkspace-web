@@ -13,7 +13,7 @@ import {
   formatEventSegment,
   makeTr,
   routeHref,
-} from './site-ui.js?v=20261216b';
+} from './site-ui.js?v=20261216c';
 
 const fmtCount = n => Number(n || 0).toLocaleString('en-US');
 const fmtNum = (v, d = 1) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
@@ -1893,7 +1893,7 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
           <div class="km-kpi-note">${tr(
             `±1 帧区间 [${fmtNum(pmBand[0], 2)}, ${fmtNum(pmBand[1], 2)}] 圈 · 肩部实转 ${fmtNum(m.air_revolutions?.shoulder_rev, 2)} 圈 · `,
             `±1-frame band [${fmtNum(pmBand[0], 2)}, ${fmtNum(pmBand[1], 2)}] rev · Shoulders ${fmtNum(m.air_revolutions?.shoulder_rev, 2)} rev · `
-          )}<a class="inline-link" href="${esc(guideAirHref)}">${tr('为何满分三周跳空中约 2.3–2.6 圈？', 'Why are full triples 2.3–2.6 air revs?')}</a></div>
+          )}<a class="inline-link" href="${esc(guideAirHref)}">${tr('为何干净的三周跳空中约 2.2–2.6 圈？', 'Why are clean triples ~2.2–2.6 air revs?')}</a></div>
         </div>
 
         <div class="km-part-box">

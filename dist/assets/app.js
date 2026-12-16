@@ -1,5 +1,5 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261216b';
-import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261216b';
+import { mountReplay, playerMarkup } from './replay.js?v=20261216c';
+import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261216c';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -22,7 +22,7 @@ import {
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261216b';
+} from './site-ui.js?v=20261216c';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -255,14 +255,25 @@ function bindHeader() {
   });
 }
 
-function renderDatabaseResults() {
+function closeDatabaseReplay() {
   viewer?.dispose();
   viewer = null;
-  const preview = document.getElementById('database-preview');
-  if (preview) {
-    delete preview.dataset.programme;
-    preview.replaceChildren();
-  }
+  document.querySelectorAll('.motion-record.is-expanded').forEach(el => {
+    el.classList.remove('is-expanded');
+  });
+  document.querySelectorAll('[data-record-preview]').forEach(slot => {
+    delete slot.dataset.programme;
+    slot.replaceChildren();
+    slot.hidden = true;
+  });
+  document.querySelectorAll('[data-preview]').forEach(btn => {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = tr('在此回放', 'Preview here');
+  });
+}
+
+function renderDatabaseResults() {
+  closeDatabaseReplay();
   const q = databaseState.q.trim().toLowerCase();
   const events = catalogEvents(catalog);
   const rows = catalog.filter(row => {
@@ -297,16 +308,32 @@ function bindPreviewButtons() {
   document.querySelectorAll('[data-preview]').forEach(b => {
     b.onclick = () => {
       const row = catalog.find(r => r.id === b.dataset.preview);
-      if (row) openDatabaseReplay(row);
+      if (!row) return;
+      if (b.getAttribute('aria-expanded') === 'true') {
+        closeDatabaseReplay();
+        return;
+      }
+      openDatabaseReplay(row, {}, b);
     };
   });
 }
 
-function openDatabaseReplay(row, restore = {}) {
-  viewer?.dispose();
-  const panel = document.getElementById('database-preview');
+function openDatabaseReplay(row, restore = {}, triggerBtn = null) {
+  closeDatabaseReplay();
+  const record =
+    triggerBtn?.closest('.motion-record') ||
+    document.querySelector(`.motion-record[data-record-id="${row.id}"]`);
+  const panel = record?.querySelector('[data-record-preview]');
+  if (!record || !panel) return;
+  const btn = triggerBtn || record.querySelector('[data-preview]');
   const preload = preloadMap[row.id] || null;
+  panel.hidden = false;
   panel.innerHTML = playerMarkup(row, lang, true, { root, preloadBytes: preload?.totalBytes || 0 });
+  record.classList.add('is-expanded');
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'true');
+    btn.textContent = tr('收起回放', 'Hide preview');
+  }
   viewer = mountReplay(panel.firstElementChild, row, new URLSearchParams(), {
     lang,
     root,
