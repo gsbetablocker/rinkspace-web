@@ -8,11 +8,11 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 
 | 选手 | 节目 ID | 版本 | 源登记 | 源时钟与镜头 |
 | --- | --- | --- | --- | --- |
-| 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `5d7fa230fbf2` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1215.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
-| 高娜妍 (KOR) | `ko-nayeon-ankara-2026-sp` | `687d2e219847` | `events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1212.json` | 50 fps，8,382 帧，S02–S10（原片 0:20.800–3:08.420） |
-| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `5803eefe10b7` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1210.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
-| 金晨曦 (CHN) | `jin-chenxi-ankara-2026-sp` | `d4c6969f76eb` | `events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1208.json` | 50 fps，8,555 帧，S01–S20（原片 0:27.040–3:18.120） |
-| Stefania Gladki (FRA) | `gladki-stefania-ankara-2026-sp` | `7ace9316c017` | `events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1213.json` | 50 fps，8,476 帧，S02–S10（原片 0:36.240–3:25.740） |
+| 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `b30704a0b485` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1216.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
+| 高娜妍 (KOR) | `ko-nayeon-ankara-2026-sp` | `9055d47d2b36` | `events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1216.json` | 50 fps，8,382 帧，S02–S10（原片 0:20.800–3:08.420） |
+| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `32921646c9e7` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1216.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
+| 金晨曦 (CHN) | `jin-chenxi-ankara-2026-sp` | `71c2a05f2cc9` | `events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1216.json` | 50 fps，8,555 帧，S01–S20（原片 0:27.040–3:18.120） |
+| Stefania Gladki (FRA) | `gladki-stefania-ankara-2026-sp` | `e8d250ea6948` | `events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1216.json` | 50 fps，8,476 帧，S02–S10（原片 0:36.240–3:25.740） |
 
 | 项目 | 网页数据 |
 | --- | --- |
@@ -65,11 +65,11 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 导出器只读访问登记及其绑定的回放结果、冻结冰场、动作时间表。需要 Python 3.11+、NumPy、SciPy、Pillow 以及登记指向的本地 RinkSpace 数据。
 
 ```sh
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1215.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1212.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1210.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1208.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1213.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1216.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1216.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1216.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1216.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1216.json
 node scripts/check_replays.mjs
 ```
 

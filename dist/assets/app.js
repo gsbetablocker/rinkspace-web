@@ -1,4 +1,5 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261213e';
+import { mountReplay, playerMarkup } from './replay.js?v=20261216b';
+import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261216b';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -21,7 +22,7 @@ import {
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261213e';
+} from './site-ui.js?v=20261216b';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -32,6 +33,7 @@ const SITE_BASE = new URL(root, document.baseURI);
 const main = document.getElementById('main');
 
 let viewer = null;
+let dashboardCtl = null;
 let toastTimer;
 let catalog = [];
 let preloadMap = {};
@@ -124,6 +126,33 @@ function updateHomeCopyInPlace() {
   }
 }
 
+function mountDashboardForRow(row, params = new URLSearchParams(location.search)) {
+  dashboardCtl?.dispose?.();
+  dashboardCtl = null;
+  if (!row) return;
+  const el = main?.querySelector('[data-km-compact]');
+  const compactReport = preloadMap[row.id]?.compactReport || null;
+  const shownVersion = params.get('v') || row.version;
+  if (!el || !compactReport || shownVersion !== row.version) return;
+  dashboardCtl = mountProgramDashboard(el, compactReport, {
+    lang,
+    root,
+    onSeekFrame: frame => {
+      viewer?.seekFrame?.(frame, false);
+    },
+  });
+  const curState = viewer?.getState?.();
+  if (curState && Number.isFinite(curState.frame)) {
+    dashboardCtl?.setFrame?.(curState.frame);
+  } else {
+    const fps = (row.fps?.num || 50) / (row.fps?.den || 1);
+    const initFrame = Number(params.get('frame') ?? Number(params.get('t') || 0) * fps);
+    if (Number.isFinite(initFrame) && initFrame > 0) {
+      dashboardCtl?.setFrame?.(Math.round(initFrame));
+    }
+  }
+}
+
 function updateProgramCopyInPlace(row) {
   const crumb = main.querySelector('[data-crumb-db]');
   if (crumb) {
@@ -139,10 +168,19 @@ function updateProgramCopyInPlace(row) {
   const overview = main.querySelector('[data-program-overview]');
   if (overview) {
     const params = new URLSearchParams(location.search);
-    overview.outerHTML = renderProgramOverview(row, lang, {
-      version: params.get('v') || row.version,
-      overview: preloadMap[row.id]?.overview || null,
-    });
+    const shownVersion = params.get('v') || row.version;
+    const preload = preloadMap[row.id] || null;
+    overview.outerHTML = preload?.compactReport
+      ? renderProgramDashboard(row, lang, root, {
+          version: shownVersion,
+          overview: preload.overview || null,
+          compactReport: preload.compactReport,
+        })
+      : renderProgramOverview(row, lang, {
+          version: shownVersion,
+          overview: preload?.overview || null,
+        });
+    mountDashboardForRow(row, params);
   }
 }
 
@@ -539,12 +577,17 @@ async function boot() {
     if (row && playerEl) {
       if (params.get('v') && params.get('v') !== row.version) {
         updateProgramCopyInPlace(row);
+      } else {
+        mountDashboardForRow(row, params);
       }
       viewer = mountReplay(playerEl, row, params, {
         lang,
         root,
         siteBase: SITE_BASE,
         preload: preloadMap[row.id] || null,
+        onFrame: frame => {
+          dashboardCtl?.setFrame?.(frame);
+        },
       });
     }
   }

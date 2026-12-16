@@ -1,0 +1,1014 @@
+/* -------------------------------------------------------------------------- */
+/* RinkSpace Light-Glacial Kinematics Dashboard & Standalone Report Styles    */
+/* Shared by /program/<slug>/ (below 3D stage) and /program/<slug>/report/    */
+/* -------------------------------------------------------------------------- */
+
+.km-dashboard,
+.km-report-page {
+  --km-bg: #f7f9fc;
+  --km-card: #ffffff;
+  --km-surface: #f3f7fc;
+  --km-line: #dce7ef;
+  --km-line-strong: #c5d6e6;
+  --km-ink: #101d33;
+  --km-ink-2: #24384d;
+  --km-muted: #5e7389;
+  --km-subtle: #7c90a4;
+  --km-blue: #175cff;
+  --km-blue-ink: #1757b8;
+  --km-jump: #e8950c;
+  --km-spin: #8f6cf5;
+  --km-seq: #1fb47c;
+  --km-shadow: 0 12px 28px -22px rgba(16, 29, 51, 0.22);
+  color: var(--km-ink);
+}
+
+.km-dashboard {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.motion-player.motion-fullscreen .km-dashboard {
+  display: none;
+}
+
+/* Cards & Headers */
+.km-card {
+  background: var(--km-card);
+  border: 1px solid var(--km-line);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem 1.2rem;
+  box-shadow: var(--km-shadow);
+  min-width: 0;
+}
+
+.km-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.km-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--km-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.km-card-sub {
+  font-size: 0.8rem;
+  color: var(--km-muted);
+  line-height: 1.5;
+}
+
+/* Top Program Strip inside Compact Dashboard */
+.km-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 0.95rem 1.2rem;
+  background: var(--km-card);
+  border: 1px solid var(--km-line);
+  border-radius: 14px;
+  box-shadow: var(--km-shadow);
+}
+
+.km-facts-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--km-ink-2);
+}
+
+.km-facts-inline > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.km-facts-inline dt {
+  color: var(--km-muted);
+  font-weight: 500;
+}
+
+.km-facts-inline dd {
+  margin: 0;
+  font-weight: 560;
+  color: var(--km-ink);
+}
+
+.km-facts-inline a {
+  color: #1c6496;
+  font-weight: 620;
+}
+
+.km-facts-inline a:hover {
+  color: var(--km-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.km-meta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.km-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0 0.95rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 630;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.km-btn-primary {
+  background: var(--km-blue);
+  color: #ffffff;
+  border: 1px solid var(--km-blue);
+  box-shadow: 0 6px 16px -6px rgba(23, 92, 255, 0.42);
+}
+
+.km-btn-primary:hover {
+  background: #0749e8;
+  border-color: #0749e8;
+  transform: translateY(-1px);
+}
+
+.km-btn-ghost {
+  background: var(--km-surface);
+  color: var(--km-ink-2);
+  border: 1px solid var(--km-line);
+}
+
+.km-btn-ghost:hover {
+  background: #eaf2ff;
+  border-color: #b7cef5;
+  color: var(--km-blue);
+}
+
+/* Confidence Tier Badges */
+.km-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 660;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.km-tier-T1 {
+  color: #0b6e4c;
+  background: #e9f9f2;
+  border: 1px solid #bce8d4;
+}
+
+.km-tier-T2 {
+  color: #1652ad;
+  background: #edf4ff;
+  border: 1px solid #c7dbfa;
+}
+
+.km-tier-T3 {
+  color: #9a5304;
+  background: #fff7eb;
+  border: 1px dashed #eebc72;
+}
+
+.km-tier-T4 {
+  color: #485b70;
+  background: #f1f5f9;
+  border: 1px dotted #9cb0c5;
+}
+
+a.km-tier:hover {
+  filter: brightness(0.96);
+}
+
+/* KPI Metric Grid */
+.km-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.km-kpi {
+  background: var(--km-card);
+  border: 1px solid var(--km-line);
+  border-radius: 13px;
+  padding: 0.92rem 1rem 0.95rem;
+  box-shadow: var(--km-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.km-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.km-kpi-label {
+  font-size: 0.77rem;
+  font-weight: 580;
+  color: var(--km-muted);
+  line-height: 1.35;
+}
+
+.km-kpi-val {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  margin-top: 0.1rem;
+}
+
+.km-kpi-val strong {
+  font-size: 1.62rem;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  color: var(--km-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.km-kpi-approx {
+  font-size: 0.95rem;
+  color: var(--km-subtle);
+}
+
+.km-kpi-unit {
+  font-size: 0.78rem;
+  font-weight: 560;
+  color: var(--km-muted);
+}
+
+.km-kpi-note {
+  font-size: 0.73rem;
+  color: var(--km-muted);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seek moment pill button ([data-moment-frame] or deep link) */
+.km-seek-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.54rem;
+  border-radius: 999px;
+  background: #eef4ff;
+  border: 1px solid #cfe0fb;
+  color: #1652ad;
+  font-size: 0.74rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.km-seek-pill:hover {
+  background: var(--km-blue);
+  border-color: var(--km-blue);
+  color: #ffffff;
+}
+
+/* Time breakdown mini bar */
+.km-mini-stack {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e9eff6;
+  margin: 0.32rem 0 0.22rem;
+}
+
+.km-mini-stack > span {
+  height: 100%;
+  display: block;
+}
+
+.km-stack-lg {
+  display: flex;
+  height: 24px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #edf2f8;
+  border: 1px solid var(--km-line);
+}
+
+.km-stack-lg > span {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.4rem;
+  font-size: 0.73rem;
+  font-weight: 650;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.9rem;
+  font-size: 0.74rem;
+  color: var(--km-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.km-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  margin-right: 0.32rem;
+  vertical-align: middle;
+}
+
+/* Segmented Filter / Tab Pills */
+.km-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eef3f9;
+  border: 1px solid #dae4f0;
+}
+
+.km-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0.24rem 0.7rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #4e637a;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.km-pill:hover {
+  color: var(--km-blue);
+}
+
+.km-pill.is-active,
+.km-pill[aria-selected="true"],
+.km-pill[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--km-ink);
+  box-shadow: 0 1px 4px rgba(16, 29, 51, 0.12);
+}
+
+/* 2D Rink + Synchronized Speed Timeline Grid */
+.km-rink-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 0.95rem;
+  align-items: stretch;
+}
+
+.km-canvas-box {
+  position: relative;
+  width: 100%;
+  border-radius: 11px;
+  background: #f8fbff;
+  border: 1px solid #dde8f2;
+  overflow: hidden;
+}
+
+.km-canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+
+/* Speed Colorbar Legend */
+.km-colorbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.62rem;
+  font-size: 0.74rem;
+  color: var(--km-muted);
+}
+
+.km-colorbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-colorbar-grad {
+  width: 128px;
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 29, 51, 0.12);
+  background: linear-gradient(90deg, #94a8be 0%, #1f9ac4 28%, #1c5fd4 54%, #ea580c 78%, #b91c1c 100%);
+}
+
+.km-readout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.85rem;
+  margin-top: 0.62rem;
+  padding: 0.48rem 0.72rem;
+  border-radius: 9px;
+  background: var(--km-surface);
+  border: 1px solid #e1eaf3;
+  font-size: 0.77rem;
+  color: var(--km-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.km-readout-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+}
+
+.km-readout-items b {
+  color: var(--km-muted);
+  font-weight: 560;
+}
+
+/* Elements Row: Technical Jumps + Scored Spins */
+.km-elements-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: 0.95rem;
+  align-items: stretch;
+}
+
+.km-jump-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  padding: 0.68rem 0.85rem;
+  border-radius: 10px;
+  background: var(--km-surface);
+  border: 1px solid #e2ebf4;
+  margin-bottom: 0.8rem;
+}
+
+.km-jump-name {
+  font-size: 0.92rem;
+  font-weight: 660;
+  color: var(--km-ink);
+}
+
+.km-combo-chain {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.8rem;
+}
+
+.km-mini-tile {
+  padding: 0.58rem 0.75rem;
+  border-radius: 10px;
+  background: #fbfdff;
+  border: 1px solid #e1ebf4;
+  min-width: 0;
+}
+
+.km-mini-tile span {
+  display: block;
+  font-size: 0.71rem;
+  color: var(--km-muted);
+  margin-bottom: 0.18rem;
+}
+
+.km-mini-tile strong {
+  font-size: 0.96rem;
+  font-weight: 680;
+  color: var(--km-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.km-mini-tile small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--km-muted);
+  margin-top: 0.12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-jump-parts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.km-jump-solo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.58rem;
+  margin-bottom: 0.8rem;
+}
+
+.km-part-box {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: #f9fbfe;
+  border: 1px solid #dfe9f3;
+}
+
+.km-part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 660;
+  color: var(--km-ink);
+}
+
+.km-part-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem 0.6rem;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-part-dl dt {
+  color: var(--km-muted);
+  font-size: 0.7rem;
+}
+
+.km-part-dl dd {
+  margin: 0.06rem 0 0;
+  font-weight: 660;
+  color: var(--km-ink);
+}
+
+/* Scored Spins List in Compact Dashboard */
+.km-spin-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.km-spin-item {
+  padding: 0.78rem 0.9rem;
+  border-radius: 11px;
+  background: #f9fbfe;
+  border: 1px solid #dfe9f3;
+  display: grid;
+  gap: 0.48rem;
+}
+
+.km-spin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.km-spin-title {
+  font-size: 0.88rem;
+  font-weight: 660;
+  color: var(--km-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.km-spin-title i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--km-spin);
+  flex-shrink: 0;
+}
+
+.km-spin-holds-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.73rem;
+  color: var(--km-muted);
+}
+
+.km-hold-chip {
+  padding: 0.14rem 0.46rem;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #dce6f1;
+  color: var(--km-ink-2);
+  font-weight: 560;
+}
+
+.km-spin-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding-top: 0.38rem;
+  border-top: 1px solid #e6eef6;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-spin-metrics span {
+  display: block;
+  font-size: 0.69rem;
+  color: var(--km-muted);
+}
+
+.km-spin-metrics strong {
+  font-size: 0.9rem;
+  font-weight: 680;
+  color: var(--km-ink);
+}
+
+/* Bottom Report CTA Banner */
+.km-cta-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f1f6fe 0%, #f8fbff 100%);
+  border: 1px solid #d2e2f7;
+}
+
+.km-cta-copy strong {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 660;
+  color: var(--km-ink);
+  margin-bottom: 0.18rem;
+}
+
+.km-cta-copy p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--km-muted);
+  line-height: 1.55;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Standalone Detailed Kinematics Report Page (/program/<slug>/report/)       */
+/* -------------------------------------------------------------------------- */
+.km-report-page {
+  padding-top: 26px;
+  padding-bottom: 68px;
+}
+
+.km-report-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--km-line);
+  margin-bottom: 1.25rem;
+}
+
+.km-report-hero h1 {
+  font-size: clamp(1.55rem, 2.5vw, 2.1rem);
+  letter-spacing: -0.025em;
+  line-height: 1.28;
+  color: var(--km-ink);
+  margin: 0.25rem 0 0.35rem;
+}
+
+.km-report-sub {
+  font-size: 0.88rem;
+  color: var(--km-muted);
+  margin: 0;
+}
+
+.km-tier-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1.5rem;
+}
+
+.km-tier-card {
+  background: var(--km-card);
+  border: 1px solid var(--km-line);
+  border-radius: 11px;
+  padding: 0.72rem 0.88rem;
+  font-size: 0.76rem;
+  color: var(--km-muted);
+  line-height: 1.5;
+}
+
+.km-tier-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.km-sec {
+  margin-top: 1.85rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.km-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.km-sec-head h2 {
+  font-size: 1.18rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  color: var(--km-ink);
+  margin: 0;
+}
+
+.km-sec-kicker {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 660;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2b7294;
+  display: block;
+  margin-bottom: 0.18rem;
+}
+
+.km-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  align-items: start;
+}
+
+.km-three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+/* Tables inside detailed report */
+.km-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--km-line);
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+.km-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.km-table th {
+  padding: 0.65rem 0.8rem;
+  background: #f4f8fc;
+  color: var(--km-muted);
+  font-size: 0.73rem;
+  font-weight: 650;
+  border-bottom: 1px solid var(--km-line);
+  white-space: nowrap;
+}
+
+.km-table td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid #ebf1f7;
+  color: var(--km-ink-2);
+  vertical-align: middle;
+}
+
+.km-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.km-table tr:hover td {
+  background: #f8fbff;
+}
+
+/* T4 Continuous Probe Callout Box */
+.km-probe-box {
+  padding: 0.88rem 1rem;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px dashed #b9cadb;
+  font-size: 0.78rem;
+  color: var(--km-ink-2);
+  line-height: 1.6;
+}
+
+.km-probe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  font-weight: 650;
+  color: var(--km-ink);
+}
+
+/* Speed Histogram Bars */
+.km-hist {
+  display: grid;
+  gap: 0.42rem;
+  margin-top: 0.4rem;
+}
+
+.km-hist-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-hist-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #edf2f8;
+  overflow: hidden;
+}
+
+.km-hist-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2b8cbe, #175cff);
+}
+
+/* Provenance Collapsible Footer */
+.km-provenance {
+  margin-top: 2rem;
+  border: 1px solid var(--km-line);
+  border-radius: 13px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.km-provenance summary {
+  padding: 0.9rem 1.15rem;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 640;
+  color: var(--km-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+
+.km-provenance summary::-webkit-details-marker {
+  display: none;
+}
+
+.km-provenance-body {
+  padding: 0.95rem 1.15rem 1.1rem;
+  border-top: 1px solid var(--km-line);
+  background: #fbfdff;
+  font-size: 0.78rem;
+  color: var(--km-muted);
+  line-height: 1.65;
+}
+
+.km-prov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.55rem 1.1rem;
+  margin-bottom: 0.65rem;
+}
+
+.km-prov-grid code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.73rem;
+  color: var(--km-ink-2);
+  background: #eef3f9;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+/* Reading Guide (/guide/) Visual Diagrams & Cards */
+.guide-diagram-card {
+  margin-top: 0.9rem;
+  padding: 1rem 1.1rem;
+  border-radius: 13px;
+  background: #f8fbff;
+  border: 1px solid #dce7f2;
+}
+
+.guide-diagram-card svg {
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.guide-callout {
+  margin-top: 0.95rem;
+  padding: 0.85rem 1.05rem;
+  border-radius: 11px;
+  background: #eef5ff;
+  border-left: 3px solid var(--km-blue);
+  font-size: 0.86rem;
+  color: #213a56;
+  line-height: 1.72;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1080px) {
+  .km-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .km-rink-stage,
+  .km-elements-grid,
+  .km-two-col {
+    grid-template-columns: 1fr;
+  }
+  .km-tier-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .km-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .km-kpi-grid > .km-kpi:last-child {
+    grid-column: 1 / -1;
+  }
+  .km-combo-chain,
+  .km-jump-parts-grid,
+  .km-three-col,
+  .km-tier-strip {
+    grid-template-columns: 1fr;
+  }
+  .km-jump-solo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .km-card {
+    padding: 0.95rem 1rem 1.05rem;
+  }
+  .km-meta-bar,
+  .km-cta-banner {
+    padding: 0.9rem 1rem;
+  }
+}

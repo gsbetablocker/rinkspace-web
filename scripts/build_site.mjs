@@ -29,6 +29,12 @@ import {
   skipLinkText,
 } from '../dist/assets/site-ui.js';
 import { renderEditorial } from '../dist/assets/content.js';
+import {
+  extractCompactReport,
+  extractReportClientPayload,
+  renderDetailedReportPage,
+  renderProgramDashboard,
+} from '../dist/assets/kinematics.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../dist');
@@ -46,6 +52,7 @@ function buildHeadTags({
   meta,
   defaultOgImage,
   includeReplayCss,
+  includeKinematicsCss = false,
   preloadPoster,
   preloadPlayerBundle,
   includeRootRedirect,
@@ -110,6 +117,9 @@ function buildHeadTags({
   if (includeReplayCss) {
     lines.push(`  <link rel="stylesheet" href="${esc(assetHref(`assets/replay.css?v=${ASSET_VERSION}`, root))}">`);
   }
+  if (includeKinematicsCss) {
+    lines.push(`  <link rel="stylesheet" href="${esc(assetHref(`assets/kinematics.css?v=${ASSET_VERSION}`, root))}">`);
+  }
   if (noscriptStyle) {
     lines.push(`  <noscript><style>${noscriptStyle}</style></noscript>`);
   }
@@ -125,10 +135,12 @@ function buildDocument({
   defaultOgImage,
   includeHeader = true,
   includeReplayCss = false,
+  includeKinematicsCss = false,
   preloadPoster = null,
   preloadPlayerBundle = false,
   includeRootRedirect = false,
   bootstrap = null,
+  reportPayload = null,
   scriptKind = 'app',
   noscriptStyle = '',
   robotsMeta = ROBOTS_META,
@@ -142,6 +154,7 @@ function buildDocument({
     meta,
     defaultOgImage,
     includeReplayCss,
+    includeKinematicsCss,
     preloadPoster,
     preloadPlayerBundle,
     includeRootRedirect,
@@ -149,9 +162,17 @@ function buildDocument({
     robotsMeta,
   });
 
-  const scriptFile = scriptKind === 'nav' ? `assets/nav.js?v=${ASSET_VERSION}` : `assets/app.js?v=${ASSET_VERSION}`;
+  const scriptFile =
+    scriptKind === 'nav'
+      ? `assets/nav.js?v=${ASSET_VERSION}`
+      : scriptKind === 'report'
+        ? `assets/report-page.js?v=${ASSET_VERSION}`
+        : `assets/app.js?v=${ASSET_VERSION}`;
   const bootstrapTag = bootstrap
     ? `\n  <script type="application/json" id="rinkspace-bootstrap">${safeJson(bootstrap)}</script>`
+    : '';
+  const reportTag = reportPayload
+    ? `\n  <script type="application/json" id="rinkspace-report-data">${safeJson(reportPayload)}</script>`
     : '';
 
   const headerMarkup = includeHeader
@@ -167,7 +188,7 @@ ${head}
   <a class="skip-link" href="#main">${esc(skipLinkText(lang))}</a>${headerMarkup}
   <main id="main" tabindex="-1" data-prerendered="true">${bodyHtml}</main>
   <footer id="site-footer">${renderFooter(lang, root)}</footer>
-  <div id="toast" role="status" aria-live="polite"></div>${bootstrapTag}
+  <div id="toast" role="status" aria-live="polite"></div>${bootstrapTag}${reportTag}
   <script type="module" src="${esc(assetHref(scriptFile, root))}"></script>
 </body>
 </html>
@@ -315,11 +336,21 @@ async function main() {
 
   // Read each programme's manifest so preload byte sizes & static download paths stay exact.
   const manifestInfo = new Map();
+  const reportInfo = new Map();
   for (const row of catalog) {
     const manifestRel = row.manifest.replace(/^\.\//, '');
     const manifestDirRel = path.posix.dirname(manifestRel);
+    const manifestDirAbs = path.join(DIST_DIR, manifestDirRel);
     const manifestJson = JSON.parse(await readFile(path.join(DIST_DIR, manifestRel), 'utf8'));
-    const overview = await programOverview(manifestJson, path.join(DIST_DIR, manifestDirRel));
+    const overview = await programOverview(manifestJson, manifestDirAbs);
+    if (manifestJson.report?.path) {
+      const fullReport = JSON.parse(await readFile(path.join(manifestDirAbs, manifestJson.report.path), 'utf8'));
+      reportInfo.set(row.id, {
+        fullReport,
+        compactReport: extractCompactReport(fullReport, overview.stats),
+        reportClientPayload: extractReportClientPayload(fullReport, overview.stats),
+      });
+    }
     manifestInfo.set(row.id, {
       version: manifestJson.version,
       manifestRel: './' + manifestRel,
@@ -332,6 +363,9 @@ async function main() {
         manifest: './' + manifestRel,
         replay: './' + path.posix.join(manifestDirRel, manifestJson.replay.path),
         analysis: './' + path.posix.join(manifestDirRel, manifestJson.analysis.path),
+        ...(manifestJson.report?.path
+          ? { report: './' + path.posix.join(manifestDirRel, manifestJson.report.path) }
+          : {}),
       },
     });
   }
@@ -387,8 +421,8 @@ async function main() {
       generated.push(await writePage(routeToRelPath(route, lang), html));
     }
 
-    // 3. Static editorial pages: /technical/, /about/ and /zh/ mirrors (zero 3D JS!)
-    for (const route of ['/technical', '/about']) {
+    // 3. Static editorial pages: /guide/, /technical/, /about/ and /zh/ mirrors (zero 3D JS!)
+    for (const route of ['/guide', '/technical', '/about']) {
       const root = rootPrefixFor(route, lang);
       const tr = makeTr(lang);
       const bodyHtml = renderEditorial(route, tr, {
@@ -404,16 +438,24 @@ async function main() {
         defaultOgImage,
         bodyHtml,
         includeReplayCss: false,
+        includeKinematicsCss: route === '/guide',
         scriptKind: 'nav',
       });
       generated.push(await writePage(routeToRelPath(route, lang), html));
     }
 
-    // 4. Programme pages: /program/<id>/ and /zh/program/<id>/
+    // 4. Programme pages (/program/<id>/) & Standalone Kinematics Report pages (/program/<id>/report/)
     for (const row of catalog) {
       const route = `/program/${row.id}`;
       const root = rootPrefixFor(route, lang);
       const info = manifestInfo.get(row.id);
+      const repBundle = reportInfo.get(row.id) || null;
+      const belowStageHtml = repBundle?.compactReport
+        ? renderProgramDashboard(row, lang, root, {
+            overview: info?.overview || null,
+            compactReport: repBundle.compactReport,
+          })
+        : null;
       const html = buildDocument({
         route,
         pageType: 'replay',
@@ -424,18 +466,51 @@ async function main() {
           preloadBytes: info?.totalBytes || 0,
           downloads: info?.downloads || null,
           overview: info?.overview || null,
+          belowStageHtml,
         }),
         includeReplayCss: true,
+        includeKinematicsCss: true,
         preloadPoster: row.cover || row.poster,
         preloadPlayerBundle: true,
         bootstrap: {
           catalog,
-          preload: info ? { [row.id]: info } : {},
+          preload: info
+            ? {
+                [row.id]: {
+                  ...info,
+                  ...(repBundle?.compactReport ? { compactReport: repBundle.compactReport } : {}),
+                },
+              }
+            : {},
         },
         scriptKind: 'app',
         noscriptStyle: '.motion-loader,.motion-chrome,.motion-hero-overlay{display:none!important}',
       });
       generated.push(await writePage(routeToRelPath(route, lang), html));
+
+      if (repBundle?.fullReport) {
+        const reportRoute = `/program/${row.id}/report`;
+        const reportRoot = rootPrefixFor(reportRoute, lang);
+        const reportHtml = buildDocument({
+          route: reportRoute,
+          pageType: 'report',
+          lang,
+          meta: pageMeta(reportRoute, lang, row),
+          defaultOgImage,
+          bodyHtml: renderDetailedReportPage(
+            row,
+            lang,
+            reportRoot,
+            repBundle.fullReport,
+            info?.overview?.stats || null
+          ),
+          includeReplayCss: false,
+          includeKinematicsCss: true,
+          reportPayload: repBundle.reportClientPayload,
+          scriptKind: 'report',
+        });
+        generated.push(await writePage(routeToRelPath(reportRoute, lang), reportHtml));
+      }
     }
 
     // 5. Legacy synthetic demo route: /program/synthetic-study-001/ and /zh/ mirror (kept noindex)
@@ -463,7 +538,15 @@ async function main() {
 
   // Generate robots.txt and sitemap.xml when SITE_ORIGIN is set.
   if (SITE_ORIGIN) {
-    const indexableRoutes = ['/', '/database', '/technical', '/about', ...catalog.map(row => `/program/${row.id}`)];
+    const indexableRoutes = [
+      '/',
+      '/database',
+      '/guide',
+      '/technical',
+      '/about',
+      ...catalog.map(row => `/program/${row.id}`),
+      ...catalog.filter(row => reportInfo.has(row.id)).map(row => `/program/${row.id}/report`),
+    ];
     const sitemapEntries = [];
     for (const route of indexableRoutes) {
       const enUrl = `${SITE_ORIGIN}/${routeToRelPath(route, 'en')}`;

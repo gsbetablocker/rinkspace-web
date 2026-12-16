@@ -14,7 +14,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261213e';
+} from './site-ui.js?v=20261216b';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -113,6 +113,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   const siteBase = opts.siteBase || new URL(root, document.baseURI);
   const preload = opts.preload || null;
   const restore = opts.restore || {};
+  const onFrame = typeof opts.onFrame === 'function' ? opts.onFrame : null;
 
   const find = s => el.querySelector(s);
   const all = s => [...el.querySelectorAll(s)];
@@ -428,6 +429,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     const open = find('[data-open]');
     if (open) open.href = momentHref();
     if (details?.open && analysis) readFrame();
+    onFrame?.(f);
   }
 
   function syncPlayButtons() {
@@ -680,6 +682,9 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       [tr('清单 JSON', 'Manifest JSON'), base, 0],
       [tr('三维回放 GLB', 'Replay GLB'), new URL(manifest.replay.path, base), manifest.replay.bytes],
       [tr('逐帧坐标 BIN', 'Analysis BIN'), new URL(manifest.analysis.path, base), manifest.analysis.bytes],
+      ...(manifest.report?.path
+        ? [[tr('运动学报告 JSON', 'Kinematics Report JSON'), new URL(manifest.report.path, base), manifest.report.bytes || 0]]
+        : []),
     ]
       .map(([name, url, bytes]) => `<a href="${esc(url.href)}" download>${name}${size(bytes)}</a>`)
       .join('')}</div>
@@ -1163,6 +1168,12 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
   return {
     getState: () => ({ ...state, orbit: scene?.getOrbit(), analysis: details?.open, layers: { ...state.layers } }),
     setLocale: applyLocale,
+    seekFrame(frame, switchToFollow = false) {
+      seek(frame);
+      if (switchToFollow && (state.view === 'full' || state.view === 'top')) {
+        selectView('follow', true);
+      }
+    },
     dispose() {
       clearTimeout(hideTimer);
       clearTimeout(shareTimer);

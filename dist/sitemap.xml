@@ -25,6 +25,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/database/"/>
   </url>
   <url>
+    <loc>https://rinksciencelab.org/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/guide/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/zh/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/guide/"/>
+  </url>
+  <url>
     <loc>https://rinksciencelab.org/technical/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/technical/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/technical/"/>
@@ -107,5 +119,65 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/gladki-stefania-ankara-2026-sp/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/program/okada-mei-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/okada-mei-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/okada-mei-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/okada-mei-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/zh/program/okada-mei-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/okada-mei-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/okada-mei-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/okada-mei-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/program/ko-nayeon-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/ko-nayeon-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/ko-nayeon-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/ko-nayeon-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/zh/program/ko-nayeon-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/ko-nayeon-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/ko-nayeon-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/ko-nayeon-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/program/jin-shuxian-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/jin-shuxian-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/jin-shuxian-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/jin-shuxian-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/zh/program/jin-shuxian-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/jin-shuxian-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/jin-shuxian-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/jin-shuxian-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/program/jin-chenxi-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/jin-chenxi-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/jin-chenxi-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/jin-chenxi-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/zh/program/jin-chenxi-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/jin-chenxi-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/jin-chenxi-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/jin-chenxi-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/gladki-stefania-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/report/"/>
+  </url>
+  <url>
+    <loc>https://rinksciencelab.org/zh/program/gladki-stefania-ankara-2026-sp/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://rinksciencelab.org/zh/program/gladki-stefania-ankara-2026-sp/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rinksciencelab.org/program/gladki-stefania-ankara-2026-sp/report/"/>
   </url>
 </urlset>

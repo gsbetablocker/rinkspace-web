@@ -63,6 +63,8 @@ async function main() {
     { rel: 'zh/index.html', lang: 'zh', kind: 'player', isHome: true, hasRootRedirect: false },
     { rel: 'database/index.html', lang: 'en', kind: 'database', hasRootRedirect: false },
     { rel: 'zh/database/index.html', lang: 'zh', kind: 'database', hasRootRedirect: false },
+    { rel: 'guide/index.html', lang: 'en', kind: 'editorial', hasRootRedirect: false },
+    { rel: 'zh/guide/index.html', lang: 'zh', kind: 'editorial', hasRootRedirect: false },
     { rel: 'technical/index.html', lang: 'en', kind: 'editorial', hasRootRedirect: false },
     { rel: 'zh/technical/index.html', lang: 'zh', kind: 'editorial', hasRootRedirect: false },
     { rel: 'about/index.html', lang: 'en', kind: 'editorial', hasRootRedirect: false },
@@ -74,6 +76,8 @@ async function main() {
   for (const row of catalog) {
     pages.push({ rel: `program/${row.id}/index.html`, lang: 'en', kind: 'player', hasRootRedirect: false });
     pages.push({ rel: `zh/program/${row.id}/index.html`, lang: 'zh', kind: 'player', hasRootRedirect: false });
+    pages.push({ rel: `program/${row.id}/report/index.html`, lang: 'en', kind: 'report', hasRootRedirect: false });
+    pages.push({ rel: `zh/program/${row.id}/report/index.html`, lang: 'zh', kind: 'report', hasRootRedirect: false });
   }
 
   for (const page of pages) {
@@ -144,6 +148,16 @@ async function main() {
       assert.ok(!html.includes('assets/replay.css'), `${page.rel}: editorial page should not load replay.css`);
     }
 
+    if (page.kind === 'report') {
+      assert.ok(html.includes('assets/report-page.js'), `${page.rel}: report page should use lightweight report-page.js`);
+      assert.ok(html.includes('assets/kinematics.css'), `${page.rel}: report page should load kinematics.css`);
+      assert.ok(html.includes('data-km-report-root'), `${page.rel}: report page missing prerendered report root`);
+      assert.ok(html.includes('id="rinkspace-report-data"'), `${page.rel}: report page missing inline report data JSON`);
+      assert.ok(!html.includes('assets/app.js'), `${page.rel}: report page should not load app.js`);
+      assert.ok(!html.includes('replay-scene.min.js'), `${page.rel}: report page should not reference 3D engine`);
+      assert.ok(!html.includes('assets/replay.css'), `${page.rel}: report page should not load replay.css`);
+    }
+
     if (page.kind === 'player') {
       assert.match(html, /<link\s+rel="preload"\s+as="image"[^>]*cover\.webp/, `${page.rel}: missing cover preload`);
       assert.match(html, /<img\s+class="motion-poster"[^>]*cover\.webp/, `${page.rel}: player poster should use smoothed cover.webp`);
@@ -152,6 +166,10 @@ async function main() {
       assert.ok(html.includes('data-loader-bar'), `${page.rel}: missing prerendered progress loader`);
       assert.ok(html.includes('class="motion-noscript"'), `${page.rel}: missing localized noscript fallback`);
       assert.ok(html.includes('id="rinkspace-bootstrap"'), `${page.rel}: missing inline bootstrap JSON`);
+      if (!page.isHome) {
+        assert.ok(html.includes('assets/kinematics.css'), `${page.rel}: program page missing kinematics.css`);
+        assert.ok(html.includes('data-km-compact'), `${page.rel}: program page missing prerendered compact dashboard`);
+      }
     }
 
     await checkRelativeRefs(html, abs);
@@ -165,9 +183,13 @@ async function main() {
   const sitemapXml = await readFile(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
   if (process.env.SITE_INDEXABLE !== '0') {
     assert.ok(robotsTxt.includes('Allow: /') && robotsTxt.includes('Sitemap: https://rinksciencelab.org/sitemap.xml'), 'robots.txt should allow indexing and reference sitemap');
+    assert.ok(sitemapXml.includes('https://rinksciencelab.org/guide/'), 'sitemap.xml missing EN /guide/ route');
+    assert.ok(sitemapXml.includes('https://rinksciencelab.org/zh/guide/'), 'sitemap.xml missing ZH /zh/guide/ route');
     for (const row of catalog) {
       assert.ok(sitemapXml.includes(`https://rinksciencelab.org/program/${row.id}/`), `sitemap.xml missing EN route for ${row.id}`);
       assert.ok(sitemapXml.includes(`https://rinksciencelab.org/zh/program/${row.id}/`), `sitemap.xml missing ZH route for ${row.id}`);
+      assert.ok(sitemapXml.includes(`https://rinksciencelab.org/program/${row.id}/report/`), `sitemap.xml missing EN report route for ${row.id}`);
+      assert.ok(sitemapXml.includes(`https://rinksciencelab.org/zh/program/${row.id}/report/`), `sitemap.xml missing ZH report route for ${row.id}`);
     }
     assert.ok(!sitemapXml.includes('synthetic-study-001'), 'sitemap.xml should not list synthetic demo route');
   }

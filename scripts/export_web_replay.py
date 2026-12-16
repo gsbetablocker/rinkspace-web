@@ -934,11 +934,25 @@ def export(registration, output, programme_slug=None, elements_path=None):
     accuracy_accepted = bool(variant.get("accuracy_accepted", r.get("accuracy_accepted", False)))
 
     # Remove any superseded hashed assets in the same version folder before writing new hashes.
-    for old in list(folder.glob("replay.*.glb")) + list(folder.glob("rink.*.glb")) + list(folder.glob("analysis.*.bin")):
+    for old in (
+        list(folder.glob("replay.*.glb"))
+        + list(folder.glob("rink.*.glb"))
+        + list(folder.glob("analysis.*.bin"))
+        + list(folder.glob("report.*.json"))
+    ):
         old.unlink()
     replay_file=asset(folder,"replay","glb",glb)
     rink_file=asset(folder,"rink","glb",scene)
     analysis_file=asset(folder,"analysis","bin",analysis.tobytes())
+    report_file = None
+    report_src = review.get("analysis_report_json")
+    if report_src and Path(report_src).is_file():
+        rep_doc = read(report_src)
+        rep_sha = rep_doc.get("provenance", {}).get("parameter_sha256")
+        if rep_sha and rep_sha != r["sha256"]:
+            raise ValueError(f"Report parameter SHA-256 mismatch: {rep_sha} != {r['sha256']}")
+        rep_bytes = (json.dumps(rep_doc, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf8")
+        report_file = asset(folder, "report", "json", rep_bytes)
     poster(folder/"poster.webp",paths,com_proj)
     elements, source_url = _load_elements_and_source(programme_dir, programme_id, source_pts, pts, elements_path=elements_path)
     manifest=dict(schema="rinkspace.web-replay.v1",programme=slug,version=r["sha256"][:12],
@@ -950,12 +964,16 @@ def export(registration, output, programme_slug=None, elements_path=None):
                              time_base=r["source_time_base"],frames=len(pts),fps=50),
                   axes="Metric rink XYZ, Z up. glTF XYZ = (X, Z, -Y).",
                   joints=JOINTS,parents=PARENTS,shots=shots,elements=elements,flags=flags,
-                  replay=replay_file,rink=rink_file,poster="poster.webp",source_url=source_url,
+                  replay=replay_file,rink=rink_file,poster="poster.webp",cover="cover.webp",source_url=source_url,
                   analysis=dict(**analysis_file,dtype="float32-le",shape=list(analysis.shape),
                                 points=JOINTS+[side+"_"+point for side in ("left","right") for point in ("runner_rear","runner_mid","runner_front")]+["model_com"]))
+    if report_file is not None:
+        manifest["report"] = report_file
     write_json(folder/"manifest.json",manifest)
+    from render_cover import cover_from_manifest
+    cover_from_manifest(folder/"manifest.json")
     print(folder)
-    print("Frames:",len(pts),"Replay:",len(glb),"Rink:",len(scene),"Analysis:",analysis.nbytes)
+    print("Frames:",len(pts),"Replay:",len(glb),"Rink:",len(scene),"Analysis:",analysis.nbytes,"Report:",report_file["bytes"] if report_file else 0)
 
 
 def upgrade_manifest_glb(manifest_path):
@@ -1052,13 +1070,14 @@ def upgrade_manifest_glb(manifest_path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("registration", type=Path, help="Programme registration JSON or manifest.json (with --upgrade-manifest)")
+    parser.add_argument("registration", nargs="+", type=Path, help="Programme registration JSON(s) or manifest.json (with --upgrade-manifest)")
     parser.add_argument("--output", type=Path, default=SITE / "programs")
     parser.add_argument("--programme", type=str, default=None, help="Override web programme slug (e.g. jin-shuxian-ankara-2026-sp)")
     parser.add_argument("--elements", type=Path, default=None, help="Optional element schedule JSON when action_timeline_1119.json is absent")
     parser.add_argument("--upgrade-manifest", action="store_true", help="Rebuild skater body inside an existing web replay manifest/GLB")
     args = parser.parse_args()
-    if args.upgrade_manifest:
-        upgrade_manifest_glb(args.registration)
-    else:
-        export(args.registration.resolve(), args.output, programme_slug=args.programme, elements_path=args.elements)
+    for reg_path in args.registration:
+        if args.upgrade_manifest:
+            upgrade_manifest_glb(reg_path)
+        else:
+            export(reg_path.resolve(), args.output, programme_slug=args.programme, elements_path=args.elements)

@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261213e';
+export const ASSET_VERSION = '20261216b';
 export const PLAYER_BUNDLE_VERSION = '20261212b';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -171,7 +171,7 @@ export const PLAYER_ICONS = {
 // Chinese country names for athlete labels; unknown codes fall back to "Name (CODE)".
 const COUNTRY_ZH = {
   JPN: '日本', CHN: '中国', KOR: '韩国', USA: '美国', CAN: '加拿大', FRA: '法国', ITA: '意大利', GER: '德国',
-  GEO: '格鲁吉亚', BEL: '比利时', EST: '爱沙尼亚', SUI: '瑞士', GBR: '英国', ESP: '西班牙', AUS: '漾大利亚', TPE: '中华台北',
+  GEO: '格鲁吉亚', BEL: '比利时', EST: '爱沙尼亚', SUI: '瑞士', GBR: '英国', ESP: '西班牙', AUS: '澳大利亚', TPE: '中华台北',
   KAZ: '哈萨克斯坦', UKR: '乌克兰', POL: '波兰', CZE: '捷克', SWE: '瑞典', FIN: '芬兰', NED: '荷兰', AUT: '奥地利', HUN: '匈牙利',
   ISR: '以色列', LAT: '拉脱维亚', LTU: '立陶宛', PHI: '菲律宾', THA: '泰国', TUR: '土耳其', ARM: '亚美尼亚', AZE: '阿塞拜疆',
 };
@@ -210,6 +210,23 @@ export function catalogEvents(catalog) {
 export function pageMeta(route, lang, row = null) {
   const tr = makeTr(lang);
   const clean = normalizeRoute(route);
+  if (row && clean.endsWith('/report')) {
+    const athleteZh = formatAthleteLabel(row, 'zh');
+    const athleteEn = formatAthleteLabel(row, 'en');
+    const eventSegZh = formatEventSegment(row, 'zh');
+    const eventSegEn = formatEventSegment(row, 'en');
+    return {
+      title: tr(
+        `${athleteZh} · 三维运动学报告 — RinkSpace`,
+        `${athleteEn} · 3D Kinematics Report — RinkSpace`
+      ),
+      description: tr(
+        `${athleteZh}（${eventSegZh}）单节目三维运动学深度报告：滑行速度分布、二维冰面多图层轨迹、技术跳跃抛物线、旋转分姿态定心圆与步法用刃分析。`,
+        `Single-program 3D kinematics report for ${athleteEn} (${eventSegEn}): skating speed, multi-layer 2D rink maps, jump trajectories, spin centering circles, and edgework.`
+      ),
+      ogImage: row.cover || row.poster,
+    };
+  }
   if (row) {
     const athleteZh = formatAthleteLabel(row, 'zh');
     const athleteEn = formatAthleteLabel(row, 'en');
@@ -242,6 +259,15 @@ export function pageMeta(route, lang, row = null) {
       description: tr(
         '按选手、赛事或节目检索 RinkSpace 花样滑冰三维空间重建记录，支持页面内快速预览与逐帧坐标下载。',
         'Search and browse RinkSpace 3D figure skating reconstructions by athlete, competition, or program with interactive replay and downloadable frame coordinates.'
+      ),
+    };
+  }
+  if (clean === '/guide') {
+    return {
+      title: tr('数据解读指南 — RinkSpace | RinkScience Lab', 'Reading the Data — RinkSpace | RinkScience Lab'),
+      description: tr(
+        '用通俗直观的图示解读 RinkSpace 花样滑冰三维数据：重心滑速与冰面覆盖率、跳跃重心高度与冰刀离冰高度、空中实转周数、用刃倾角及 T1–T4 置信度分级。',
+        'A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 confidence tiers.'
       ),
     };
   }
@@ -304,12 +330,14 @@ export function renderHeader(activeRoute, lang, root, querySuffix = '') {
   const tr = makeTr(lang);
   const clean = normalizeRoute(activeRoute);
   const databaseActive = ['/database', '/archive'].includes(clean) || clean.startsWith('/program/');
+  const guideActive = clean === '/guide';
   const techActive = ['/technical', '/method', '/policy'].includes(clean);
   const aboutActive = ['/about', '/lab', '/notes', '/vision', '/rinkspace'].includes(clean);
 
   const nav = [
     ['/', tr('首页', 'Home'), clean === '/'],
     ['/database', tr('比赛数据库', 'Database'), databaseActive],
+    ['/guide', tr('数据解读', 'Reading the Data'), guideActive],
     ['/technical', tr('技术', 'Technical'), techActive],
     ['/about', tr('关于', 'About'), aboutActive],
   ];
@@ -350,6 +378,7 @@ export function renderFooter(lang, root) {
   return `<div class="wrap footer-row">
     <a href="${esc(routeHref('/', lang, root))}" class="footer-brand">${renderRinkSpaceMark()}<span class="footer-by">by RinkScience Lab</span></a>
     <div class="footer-links">
+      <a href="${esc(routeHref('/guide', lang, root))}">${tr('数据解读', 'Reading the Data')}</a>
       <a href="${esc(routeHref('/technical', lang, root))}">${tr('技术说明', 'How it works')}</a>
       <a href="${esc(routeHref('/about', lang, root))}">${tr('关于 RinkScience Lab', 'About RinkScience Lab')}</a>
       <a href="${esc(routeHref('/about', lang, root))}#licensing">${tr('许可与致谢', 'Credits & licenses')}</a>
@@ -388,6 +417,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <a href="${esc(assetHref(downloads.manifest, root))}" download>${tr('清单 JSON', 'Manifest JSON')}</a>
           <a href="${esc(assetHref(downloads.replay, root))}" download>${tr('三维回放 GLB', 'Replay GLB')}</a>
           <a href="${esc(assetHref(downloads.analysis, root))}" download>${tr('逐帧坐标 BIN', 'Analysis BIN')}</a>
+          ${downloads.report ? `<a href="${esc(assetHref(downloads.report, root))}" download>${tr('运动学报告 JSON', 'Kinematics Report JSON')}</a>` : ''}
         </div>${creditsNote(lang, root)}</noscript>`
       : '';
 
@@ -682,7 +712,7 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
   </div>`;
 }
 
-export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null, overview = null } = {}) {
+export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null, overview = null, belowStageHtml = null } = {}) {
   const tr = makeTr(lang);
   const shownVersion = version || row.version;
   return `<article class="wrap replay-page" data-program-article="${esc(row.id)}">
@@ -694,7 +724,7 @@ export function renderProgramPage(row, lang, root, { version = null, preloadByte
       root,
       preloadBytes,
       downloads,
-      belowStage: renderProgramOverview(row, lang, { version: shownVersion, overview }),
+      belowStage: belowStageHtml ?? renderProgramOverview(row, lang, { version: shownVersion, overview }),
     })}
   </article>`;
 }

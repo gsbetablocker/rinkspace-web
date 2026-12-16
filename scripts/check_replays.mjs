@@ -37,6 +37,12 @@ for (const programme of catalog) {
   const [motion, rink, binary] = await Promise.all([
     asset(manifest.replay).then(parseGlb),asset(manifest.rink).then(parseGlb),asset(manifest.analysis)
   ]);
+  if (manifest.report) {
+    const repDoc = JSON.parse((await asset(manifest.report)).toString('utf8'));
+    assert.equal(repDoc.provenance?.parameter_sha256, manifest.parameter_sha256);
+    assert.ok(Array.isArray(repDoc.jump_elements) && repDoc.jump_elements.length > 0);
+    assert.ok(Array.isArray(repDoc.spins) && repDoc.spins.length > 0);
+  }
   assert.ok(rink.scene.getObjectByName('mark_0'));
   assert.deepEqual(await readFile(new URL(programme.poster,site)),await readFile(new URL(manifest.poster,base)));
   const points = new Float32Array(binary.buffer,binary.byteOffset,binary.length/4);
