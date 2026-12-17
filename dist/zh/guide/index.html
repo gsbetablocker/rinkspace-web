@@ -18,14 +18,14 @@
   <meta property="og:url" content="https://rinksciencelab.org/zh/guide/">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="数据解读指南 — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="用通俗直观的图示解读 RinkSpace 花样滑冰三维数据：重心滑速与冰面覆盖率、跳跃重心高度与冰刀离冰高度、骨盆净转角、等效倾角及 T1–T4 证据分级。">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
-  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261216c">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261216c">
-  <link rel="stylesheet" href="../../assets/kinematics.css?v=20261216c">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/cover.webp">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261217r">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261217r">
+  <link rel="stylesheet" href="../../assets/kinematics.css?v=20261217r">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -71,7 +71,7 @@
           <article class="stack-card">
             <div class="stack-tags"><span>行进段</span><span>巡航 vs 接续步</span></div>
             <h3>均速与峰值选了哪些时段？</h3>
-            <p>行进段排除登记旋转和判为原地的时段，包含跳跃腾空。均速和距离保留整段估计。峰值只在可用行进段中选取，疑似异常时间步前后各 0.32 秒的速度显示留空。图像位移突增未必代表漏帧，计算不额外加时。</p>
+            <p>行进段排除登记旋转和判为原地的时段，包含跳跃腾空。均速和距离保留整段估计。平滑速度全程显示。浅黄色背景标记下肢推断、姿态或身份存疑、疑似异常时间步前后各 0.32 秒等片段。峰值只在其余行进段中选取。图像位移突增未必代表漏帧，计算不额外加时。</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>60 × 30 m</span><span>r = 1.5 m</span></div>
@@ -123,7 +123,7 @@
         </div>
         <div class="guide-callout">
           <strong>连跳（如 3F+3T）如何阅读：</strong>
-          两段腾空分别计算，中间保留冰上衔接。进出速度来自窗口平均，落冰后还要求浮脚离冰，合格样本不足时显示横线。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。
+          两段腾空分别计算，中间保留冰上衔接。进速取起跳前 0.45 至 0.12 秒，连跳衔接较短时缩短窗口。出速取落冰后 0.05 至 0.32 秒内连续单足滑出段。合格样本不足时，标为“均速·存疑”的读数包含对应时间窗内的全部估计，可能包含换脚或蹬冰，不计算保持率。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。
         </div>
       </section>
 
@@ -213,8 +213,8 @@
           </table>
         </div>
         <p class="ed-note">T1–T4 表示证据来源与敏感性。所有原片观测都参与还原，原片复核与导出回读只能检查同源拟合和数据一致性。尚无独立三维真值标定绝对误差或统计覆盖率。较大的姿态修正、双靴出画和未判定的左右身份需结合原画查看。</p>
-        <p class="ed-note">本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，873 帧标记姿态复查，两类可重叠。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。</p>
-        <p class="ed-note">将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 21 次落在可见区间内，11 次偏出至多一帧，1 次偏出约 25 毫秒。窗口围绕模型时刻选取，结果只供本批片段复查。</p>
+        <p class="ed-note">本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，1,287 帧标记姿态存疑，两类可重叠。AI 逐段核对了前版 873 帧、14 次标记跳跃的起落及衔接，并检查新增标记，共 1,594 帧。新标记保留了原有范围，并涵盖较大修正及相邻曝光。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。</p>
+        <p class="ed-note">将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 22 次落在可见区间内，11 次偏出至多一帧。选段和修正均参考过同一批画面。金晨曦 3Lz 的右刀调整后，10 毫米情景的腾空时长约为 0.487 秒，改用 5 至 20 毫米时约为 0.460 至 0.527 秒。</p>
       </section>
 
       <div class="page-bottom-link">
@@ -233,6 +233,6 @@
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261216c"></script>
+  <script type="module" src="../../assets/nav.js?v=20261217r"></script>
 </body>
 </html>

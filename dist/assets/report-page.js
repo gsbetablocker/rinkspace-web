@@ -3,8 +3,8 @@
  * (/program/<slug>/report/ and /zh/program/<slug>/report/).
  * Loads zero Three.js / WebGL / GLB bundles.
  */
-import { mountDetailedReportPage } from './kinematics.js?v=20261216c';
-import { LANG_STORAGE_KEY, UI_ICONS as icons } from './site-ui.js?v=20261216c';
+import { mountDetailedReportPage } from './kinematics.js?v=20261217r';
+import { LANG_STORAGE_KEY, UI_ICONS as icons } from './site-ui.js?v=20261217r';
 
 const docEl = document.documentElement;
 const lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';

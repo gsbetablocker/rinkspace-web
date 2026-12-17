@@ -18,14 +18,14 @@
   <meta property="og:url" content="https://rinksciencelab.org/guide/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Reading the Data — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 evidence tiers.">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261216c">
-  <link rel="stylesheet" href="../assets/style.css?v=20261216c">
-  <link rel="stylesheet" href="../assets/kinematics.css?v=20261216c">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/cover.webp">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261217r">
+  <link rel="stylesheet" href="../assets/style.css?v=20261217r">
+  <link rel="stylesheet" href="../assets/kinematics.css?v=20261217r">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -71,7 +71,7 @@
           <article class="stack-card">
             <div class="stack-tags"><span>Moving intervals</span><span>Cruising vs StSq</span></div>
             <h3>Which samples count?</h3>
-            <p>Moving time excludes registered spins and detected stationary intervals. It includes jump flights. Mean and distance cover the full moving interval. Peaks use eligible moving samples only. Displayed speeds are blank within 0.32 s of suspect steps. Unusual displacement alone cannot establish missing frames, so no time is added.</p>
+            <p>Moving time excludes registered spins and detected stationary intervals. It includes jump flights. Mean and distance cover the full moving interval. Smoothed speed is shown throughout. Pale yellow marks inferred legs, uncertain poses or identity, and 0.32 s on either side of suspect steps. Peak selection excludes those samples. Unusual displacement alone cannot establish missing frames, so no time is added.</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>60 × 30 m</span><span>r = 1.5 m</span></div>
@@ -123,7 +123,7 @@
         </div>
         <div class="guide-callout">
           <strong>Reading combination jumps (such as 3F+3T):</strong>
-          Each flight is computed separately, with the transition retained. Entry and exit speeds use window averages. The exit also requires free-foot clearance. A dash means too few usable samples. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.
+          Each flight is computed separately, with the transition retained. Entry averages 0.45 to 0.12 s before takeoff, shortened for a close combination. Exit uses continuous one-foot flow 0.05 to 0.32 s after landing. With too few usable samples, “window avg · review” includes the full window, possibly a step or push. Retention is then omitted. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.
         </div>
       </section>
 
@@ -213,8 +213,8 @@
           </table>
         </div>
         <p class="ed-note">T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.</p>
-        <p class="ed-note">Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 873 a pose-review flag. The flags may overlap. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.</p>
-        <p class="ed-note">An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 21 visible windows, up to one frame outside 11, and about 25 ms outside one. Clips were selected around model times, so this comparison describes only these clips.</p>
+        <p class="ed-note">Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 1,287 a pose-review flag. The flags can overlap. AI review covered 1,594 source frames including the previous 873, the 14 flagged jumps and transitions, and new flags around larger corrections. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.</p>
+        <p class="ed-note">An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 22 visible windows and up to one frame outside 11. The same footage informed clip selection and corrections. After refitting Chen Xi Jin’s right skate for the 3Lz, estimated flight time is 0.487 s at 10 mm. It ranges from roughly 0.460 to 0.527 s for thresholds from 5 to 20 mm.</p>
       </section>
 
       <div class="page-bottom-link">
@@ -233,6 +233,6 @@
     </div>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../assets/nav.js?v=20261216c"></script>
+  <script type="module" src="../assets/nav.js?v=20261217r"></script>
 </body>
 </html>

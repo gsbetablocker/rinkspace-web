@@ -14,7 +14,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261216c';
+} from './site-ui.js?v=20261217r';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -432,8 +432,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
         : !speedOK ? tr('时间步可疑', 'Timing uncertain') : '';
       note.hidden = !note.textContent;
     }
-    if (speedOK && !review && !inferred) {
-      const kmh = (scene.speed[f] || 0) * 3.6;
+    if (Number.isFinite(scene.speed[f])) {
+      const kmh = scene.speed[f] * 3.6;
       const col = speedCssColor(kmh);
       speedVal.textContent = kmh.toFixed(1);
       if (speedApprox) speedApprox.hidden = false;

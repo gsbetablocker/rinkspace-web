@@ -13,7 +13,7 @@ import {
   formatEventSegment,
   makeTr,
   routeHref,
-} from './site-ui.js?v=20261216c';
+} from './site-ui.js?v=20261217r';
 
 const fmtCount = n => Number(n || 0).toLocaleString('en-US');
 const fmtNum = (v, d = 1) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
@@ -146,11 +146,13 @@ export function extractCompactReport(rep, glbStats = null) {
         blade_peak_cm: j.metrics?.com_height_rise?.lowest_blade_peak_cm ?? null,
         distance_m: j.metrics?.horizontal_distance?.value ?? null,
         distance_tier: j.metrics?.horizontal_distance?.tier,
-      review: Boolean(j.quality_flags?.length),
+        review: Boolean(j.quality_flags?.length),
         takeoff_angle_deg: j.metrics?.takeoff_angle_deg?.value ?? null,
         peak_rps: j.metrics?.peak_rotational_speed?.value ?? null,
         mean_rps: j.metrics?.peak_rotational_speed?.mean_rps ?? null,
         entry_kmh: j.metrics?.entry_exit_speed?.entry_kmh ?? null,
+        approach_window_kmh: j.metrics?.entry_exit_speed?.approach_window_kmh ?? null,
+        landing_window_kmh: j.metrics?.entry_exit_speed?.landing_window_kmh ?? null,
         exit_kmh: j.metrics?.entry_exit_speed?.exit_kmh ?? null,
         retention_pct: j.metrics?.entry_exit_speed?.value ?? null,
       }));
@@ -249,6 +251,7 @@ export function extractCompactReport(rep, glbStats = null) {
       com_y_m: tl.com_y_m || [],
       speed_kmh: tl.speed_kmh || [],
       speed_valid: tl.speed_valid || [],
+      speed_review: tl.speed_review || [],
       phase: tl.phase || [],
     },
   };
@@ -286,7 +289,7 @@ export function renderCompactJumpTabHtml(je, lang, root = './') {
   let statsTop = '';
   let partsBottom = '';
   if (je.is_combo) {
-    const chainStr = `${fmtNum(sc.entry_kmh, 1)} → ${fmtNum(sc.transition_kmh, 1)} → ${fmtNum(sc.exit_kmh, 1)} km/h`;
+    const chainStr = `${jumpFlowReading(sc, 'entry', tr)} → ${fmtNum(sc.transition_kmh, 1)} → ${jumpFlowReading(sc, 'exit', tr)} km/h`;
     statsTop = `<div class="km-combo-chain">
       <div class="km-mini-tile">
         <span>${tr('两跳合计空中跨越', 'Combined airborne span')}</span>
@@ -344,7 +347,7 @@ export function renderCompactJumpTabHtml(je, lang, root = './') {
       </div>
       <div class="km-mini-tile">
         <span>${tr('起跳进速 → 落冰出速', 'Entry → Exit speed')}</span>
-        <strong>${fmtNum(p.entry_kmh, 1)} → ${fmtNum(p.exit_kmh, 1)}</strong>
+        <strong>${jumpFlowReading(p, 'entry', tr)} → ${jumpFlowReading(p, 'exit', tr)}</strong>
         <small>${p.retention_pct ? tr(`km/h · 保持率 ${fmtNum(p.retention_pct, 0)}%`, `km/h · ${fmtNum(p.retention_pct, 0)}% retained`) : 'km/h'}</small>
       </div>
     </div>`;
@@ -442,7 +445,7 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
       </div>
     </div>
 
-    <p class="km-card-sub">${tr('单机位三维估计，米制尺度待外部校核。行进段含腾空。出画、姿态复查和异常步附近的速度留空。','Single-camera estimates with unverified scale. Moving time includes flights. Speeds are blank for inferred legs, pose review and suspect steps.')}</p>
+    <p class="km-card-sub">${tr('单机位三维估计，米制尺度待外部校核。行进段含腾空。速度全程显示。浅黄色标记出画推断、姿态存疑和异常步附近的估计。','Single-camera estimates with unverified scale. Moving time includes flights. Speed is continuous. Pale yellow marks estimates involving inferred legs, uncertain poses or suspect steps.')}</p>
     <div class="km-kpi-grid">
       <div class="km-kpi">
         <div class="km-kpi-top">
@@ -534,7 +537,7 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
         <div class="km-card-head">
           <div>
             <h2 class="km-card-title">${tr('全片滑速起伏与动作时间轴', 'Full-Program Speed & Element Timeline')}</h2>
-            <div class="km-card-sub">${tr('与上方 3D 播放器实时联动 · 点击或拖动时间轴可任意跳转', 'Live-synced with 3D playback · Click or drag anywhere to scrub')}</div>
+            <div class="km-card-sub">${tr('点击或拖动可跳转 · 浅黄色背景标记存疑时段，速度全程显示', 'Click or drag to seek · Pale yellow marks estimates to review')}</div>
           </div>
           <div class="km-legend-inline">
             <span><i class="km-dot" style="background:#0d9488"></i>${tr(`行进段均速 ${fmtNum(ov.active_avg_kmh, 1)} km/h`, `Active mean ${fmtNum(ov.active_avg_kmh, 1)} km/h`)}</span>
@@ -546,7 +549,7 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
         <div class="km-readout-bar" data-km-readout>
           <div class="km-readout-items">
             <span><b>${tr('时间', 'Time')}</b> <span data-km-ro-time>0:00.00</span></span>
-            <span><b>${tr('瞬时滑速', 'Speed')}</b> <span data-km-ro-spd>—</span></span>
+            <span><b>${tr('平滑滑速', 'Speed')}</b> <span data-km-ro-spd>—</span></span>
             <span><b>${tr('状态', 'Phase')}</b> <span data-km-ro-phase>${tr('播放或移动光标查看', 'Play or hover to inspect')}</span></span>
           </div>
         </div>
@@ -849,7 +852,7 @@ export function drawGlacialRinkCanvas(canvas, data, state) {
     if (layer === 'dwell') {
       return 'rgba(16, 29, 51, 0.34)';
     }
-    return tl.speed_valid?.[i] === false ? '#94a3b8' : glacialSpeedColor(tl.speed_kmh[i]);
+    return glacialSpeedColor(tl.speed_kmh[i]);
   };
 
   // Pass 1: Ghost background path when segment filter is active
@@ -1039,6 +1042,23 @@ export function drawGlacialRinkCanvas(canvas, data, state) {
 /**
  * Draw Synchronized Speed & Element Timeline (1-track for Compact Dashboard, 3-track for Detailed Report).
  */
+function jumpFlowReading(flow, side, tr) {
+  const qualified = flow?.[side + '_kmh'];
+  if (Number.isFinite(qualified)) return fmtNum(qualified, 1);
+  const mean = flow?.[side === 'entry' ? 'approach_window_kmh' : 'landing_window_kmh'];
+  if (!Number.isFinite(mean)) return '—';
+  return fmtNum(mean, 1) + tr('（均速·存疑）', ' (window avg · review)');
+}
+
+function speedNeedsReview(tl, i) {
+  return tl.speed_review?.[i] ?? (tl.speed_valid?.[i] === false);
+}
+
+export function speedReadout(tl, i, tr) {
+  const suffix = speedNeedsReview(tl, i) ? tr(' · 存疑', ' · Review') : '';
+  return `${fmtNum(tl.speed_kmh[i], 1)} km/h${suffix}`;
+}
+
 export function drawGlacialTimelineCanvas(canvas, data, state) {
   if (!canvas || !data?.timeline?.count) return null;
   const multiTrack = Boolean(state.multiTrack);
@@ -1057,7 +1077,7 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
   const plotW = W - pl - pr;
   const speedH = multiTrack ? 202 : H - pt - pb;
   const tx = t => pl + (Math.max(0, Math.min(dur, t)) / dur) * plotW;
-  const maxV = Math.max(28, Math.ceil((data.overview?.hud_peak_kmh || 25) / 5) * 5);
+  const maxV = Math.max(28, Math.ceil(Math.max(25, ...tl.speed_kmh) / 5) * 5);
   const vy = v => pt + speedH - (Math.max(0, Math.min(maxV, v)) / maxV) * speedH;
 
   // Plot background
@@ -1121,30 +1141,21 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.restore();
   }
 
-// Leave gaps across suspect time steps in both line and readout.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  // Speed line colored by speed stops
+  // All samples carry an estimate. Mark the review runs behind the curve.
+  ctx.fillStyle = 'rgba(202, 138, 4, .13)';
+  for (let i = 0; i < tl.count; i++) {
+    if (!speedNeedsReview(tl, i)) continue;
+    const start = i;
+    while (i + 1 < tl.count && speedNeedsReview(tl, i + 1)) i++;
+    const x0 = tx(start ? (tl.t_prog_s[start - 1] + tl.t_prog_s[start]) / 2 : 0);
+    const x1 = tx(i + 1 < tl.count ? (tl.t_prog_s[i] + tl.t_prog_s[i + 1]) / 2 : dur);
+    ctx.fillRect(x0, pt, Math.max(1, x1 - x0), speedH);
+  }
+  ctx.lineCap = 'round';
+  // Draw every adjacent pair, including estimates flagged for review.
   ctx.lineWidth = 2.0;
   ctx.lineJoin = 'round';
   for (let i = 1; i < tl.count; i++) {
-    if (tl.speed_valid?.[i] === false || tl.speed_valid?.[i-1] === false) continue;
     ctx.strokeStyle = glacialSpeedColor(tl.speed_kmh[i]);
     ctx.beginPath();
     ctx.moveTo(tx(tl.t_prog_s[i - 1]), vy(tl.speed_kmh[i - 1]));
@@ -1212,7 +1223,7 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     if (tl.signed_lean_deg) {
       for (let i = 0; i < tl.count; i++) {
         if (tl.edge_valid?.[i] === false) continue;
-          const d = Math.max(-38, Math.min(38, tl.signed_lean_deg[i] || 0));
+        const d = Math.max(-38, Math.min(38, tl.signed_lean_deg[i] || 0));
         const bh = (d / 38) * (edH / 2 - 2);
         ctx.fillStyle = d >= 0 ? 'rgba(2, 132, 199, 0.75)' : 'rgba(219, 39, 119, 0.75)';
         ctx.fillRect(tx(tl.t_prog_s[i]), d >= 0 ? edMid - bh : edMid, segW + 0.4, Math.abs(bh));
@@ -1242,7 +1253,6 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.moveTo(cx, pt);
     ctx.lineTo(cx, bottomY);
     ctx.stroke();
-    if (tl.speed_valid?.[curIdx] !== false) {
     const cy = vy(tl.speed_kmh[curIdx]);
     ctx.fillStyle = '#175cff';
     ctx.strokeStyle = '#ffffff';
@@ -1251,7 +1261,6 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    }
     ctx.restore();
   }
 
@@ -1644,7 +1653,7 @@ export function mountProgramDashboard(containerEl, compactReport, { lang = 'en',
   function syncReadout(idx) {
     if (idx < 0 || idx >= tl.count) return;
     if (roTime) roTime.textContent = fmtTime(tl.t_prog_s[idx], true);
-    if (roSpd) roSpd.textContent = tl.speed_valid?.[idx] === false ? '—' : `${fmtNum(tl.speed_kmh[idx], 1)} km/h`;
+    if (roSpd) roSpd.textContent = speedReadout(tl, idx, tr);
     if (roPhase) roPhase.textContent = PHASE_LABELS[tl.phase[idx]] || PHASE_LABELS[0];
   }
 
@@ -1818,7 +1827,7 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
         </div>
         <div class="km-mini-tile">
           <span>${tr('三段水平速度链（进速 → 衔接 → 滑出）', '3-stage speed chain (Entry → Mid → Exit)')}</span>
-          <strong>${fmtNum(sc.entry_kmh, 1)} → ${fmtNum(sc.transition_kmh, 1)} → ${fmtNum(sc.exit_kmh, 1)} km/h</strong>
+          <strong>${jumpFlowReading(sc, 'entry', tr)} → ${fmtNum(sc.transition_kmh, 1)} → ${jumpFlowReading(sc, 'exit', tr)} km/h</strong>
           <small>${sc.retention_pct ? tr(`整体滑出速度保持率 ${fmtNum(sc.retention_pct, 1)}%`, `Overall exit speed retention ${fmtNum(sc.retention_pct, 1)}%`) : ''}</small>
         </div>
       </div>`
@@ -1880,7 +1889,7 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
 
         <div class="km-part-box">
           <div class="km-part-head"><span>${tr('进出滑速与助滑准备', 'Entry–Exit Speed & Setup')}</span>${renderTierBadge(m.entry_exit_speed?.tier, lang, root)}</div>
-          <div class="km-kpi-val"><strong>${fmtNum(m.entry_exit_speed?.entry_kmh, 1)} → ${fmtNum(m.entry_exit_speed?.exit_kmh, 1)}</strong><span class="km-kpi-unit">km/h</span></div>
+          <div class="km-kpi-val"><strong>${jumpFlowReading(m.entry_exit_speed, 'entry', tr)} → ${jumpFlowReading(m.entry_exit_speed, 'exit', tr)}</strong><span class="km-kpi-unit">km/h</span></div>
           <div class="km-kpi-note">${
             m.entry_exit_speed?.value !== null
               ? tr(`落冰速度保持率 ${fmtNum(m.entry_exit_speed?.value, 1)}%`, `Speed retention ${fmtNum(m.entry_exit_speed?.value, 1)}%`)
@@ -2191,8 +2200,8 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
     </header>
 
     <p class="ed-note">${tr(
-      `单机位重建 · 条件米制 · 行进段含腾空。下肢推断 ${prov.lower_body_inferred_count} 帧，姿态复查 ${prov.geometry_review_count} 帧。原片时钟保持不变，${prov.stream_drop_frames_count} 个疑似异常步附近的速度留空。T1–T4 表示证据来源与敏感性，尚无统计置信水平。`,
-      `Single-camera reconstruction with unverified scale. Moving time includes flights. Inferred legs in ${prov.lower_body_inferred_count} frames and pose review in ${prov.geometry_review_count}. The original clock is unchanged. Speeds near ${prov.stream_drop_frames_count} suspect steps are blank. Tiers describe evidence and sensitivity. Probabilities are uncalibrated.`
+      `单机位重建 · 条件米制 · 行进段含腾空。下肢推断 ${prov.lower_body_inferred_count} 帧，姿态复查 ${prov.geometry_review_count} 帧。原片时钟保持不变，${prov.stream_drop_frames_count} 个疑似异常步附近的速度标为存疑。全程绘制速度，存疑段不参与峰值筛选。T1–T4 表示证据来源与敏感性，尚无统计置信水平。`,
+      `Single-camera reconstruction with unverified scale. Moving time includes flights. Inferred legs in ${prov.lower_body_inferred_count} frames and pose review in ${prov.geometry_review_count}. The original clock is unchanged. Speed is continuous. Estimates near ${prov.stream_drop_frames_count} suspect steps are flagged and excluded from peak selection. Tiers describe evidence and sensitivity. Probabilities are uncalibrated.`
     )}</p>
     <div class="km-tier-strip" aria-label="${esc(tr('证据与敏感性分级', 'Evidence and sensitivity tiers'))}">
       ${['T1', 'T2', 'T3', 'T4']
@@ -2395,7 +2404,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
           <div class="km-card-head">
             <div>
               <h3 class="km-card-title">${tr('滑速 + 单双足支撑 + 刃倾角三轨时间轴', 'Speed + Foot Support + Edge Lean Timeline')}</h3>
-              <div class="km-card-sub">${tr('移动鼠标或点击任意时刻，同步查看冰面位置并可一键跳回 3D 播放器', 'Hover or click any moment to inspect on the 2D rink and open in the 3D replay')}</div>
+              <div class="km-card-sub">${tr('悬停查看冰面位置 · 浅黄色背景标记存疑时段，速度全程显示', 'Hover to inspect the rink · Pale yellow marks estimates to review')}</div>
             </div>
           </div>
           <div class="km-canvas-box">
@@ -2752,7 +2761,7 @@ export function mountDetailedReportPage(containerEl, rep, { lang = 'en', root = 
   function syncReadout(idx) {
     if (idx < 0 || idx >= tl.count) return;
     if (roTime) roTime.textContent = fmtTime(tl.t_prog_s[idx], true);
-    if (roSpd) roSpd.textContent = tl.speed_valid?.[idx] === false ? '—' : `${fmtNum(tl.speed_kmh[idx], 1)} km/h`;
+    if (roSpd) roSpd.textContent = speedReadout(tl, idx, tr);
     const st = tl.support_display_state ? tl.support_display_state[idx] : 3;
     if (roSup) roSup.textContent = tl.phase[idx] === 1 ? tr('旋转', 'Spin') : SUP_DISP_NAMES[st] || '—';
     const ec = EDGE_CODES[tl.edge_code?.[idx] || 0] || '';

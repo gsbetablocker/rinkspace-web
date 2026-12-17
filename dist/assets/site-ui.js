@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261216c';
+export const ASSET_VERSION = '20261217r';
 export const PLAYER_BUNDLE_VERSION = '20261212b';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 

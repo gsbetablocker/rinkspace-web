@@ -38,10 +38,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "deb1e895b4aa",
-    "manifest": "./programs/okada-mei-ankara-2026-sp/deb1e895b4aa/manifest.json",
-    "poster": "./programs/okada-mei-ankara-2026-sp/deb1e895b4aa/poster.webp",
-    "cover": "./programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp",
+    "version": "25c5cd00ff7c",
+    "manifest": "./programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/manifest.json",
+    "poster": "./programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/poster.webp",
+    "cover": "./programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/cover.webp",
     "country": "JPN",
     "category": {
       "zh": "青年组女子单人滑",
@@ -91,10 +91,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "b12f65f1fa95",
-    "manifest": "./programs/ko-nayeon-ankara-2026-sp/b12f65f1fa95/manifest.json",
-    "poster": "./programs/ko-nayeon-ankara-2026-sp/b12f65f1fa95/poster.webp",
-    "cover": "./programs/ko-nayeon-ankara-2026-sp/b12f65f1fa95/cover.webp",
+    "version": "75bd2c0d8bdb",
+    "manifest": "./programs/ko-nayeon-ankara-2026-sp/75bd2c0d8bdb/manifest.json",
+    "poster": "./programs/ko-nayeon-ankara-2026-sp/75bd2c0d8bdb/poster.webp",
+    "cover": "./programs/ko-nayeon-ankara-2026-sp/75bd2c0d8bdb/cover.webp",
     "country": "KOR",
     "category": {
       "zh": "青年组女子单人滑",
@@ -143,10 +143,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "b2241dd2e72f",
-    "manifest": "./programs/jin-shuxian-ankara-2026-sp/b2241dd2e72f/manifest.json",
-    "poster": "./programs/jin-shuxian-ankara-2026-sp/b2241dd2e72f/poster.webp",
-    "cover": "./programs/jin-shuxian-ankara-2026-sp/b2241dd2e72f/cover.webp",
+    "version": "442be0589802",
+    "manifest": "./programs/jin-shuxian-ankara-2026-sp/442be0589802/manifest.json",
+    "poster": "./programs/jin-shuxian-ankara-2026-sp/442be0589802/poster.webp",
+    "cover": "./programs/jin-shuxian-ankara-2026-sp/442be0589802/cover.webp",
     "country": "CHN",
     "category": {
       "zh": "青年组女子单人滑",
@@ -196,10 +196,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "65800a56b843",
-    "manifest": "./programs/jin-chenxi-ankara-2026-sp/65800a56b843/manifest.json",
-    "poster": "./programs/jin-chenxi-ankara-2026-sp/65800a56b843/poster.webp",
-    "cover": "./programs/jin-chenxi-ankara-2026-sp/65800a56b843/cover.webp",
+    "version": "ebb16917d38c",
+    "manifest": "./programs/jin-chenxi-ankara-2026-sp/ebb16917d38c/manifest.json",
+    "poster": "./programs/jin-chenxi-ankara-2026-sp/ebb16917d38c/poster.webp",
+    "cover": "./programs/jin-chenxi-ankara-2026-sp/ebb16917d38c/cover.webp",
     "country": "CHN",
     "category": {
       "zh": "青年组女子单人滑",
@@ -251,10 +251,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "e85ff171a703",
-    "manifest": "./programs/gladki-stefania-ankara-2026-sp/e85ff171a703/manifest.json",
-    "poster": "./programs/gladki-stefania-ankara-2026-sp/e85ff171a703/poster.webp",
-    "cover": "./programs/gladki-stefania-ankara-2026-sp/e85ff171a703/cover.webp",
+    "version": "d85468f84b52",
+    "manifest": "./programs/gladki-stefania-ankara-2026-sp/d85468f84b52/manifest.json",
+    "poster": "./programs/gladki-stefania-ankara-2026-sp/d85468f84b52/poster.webp",
+    "cover": "./programs/gladki-stefania-ankara-2026-sp/d85468f84b52/cover.webp",
     "country": "FRA",
     "category": {
       "zh": "青年组女子单人滑",

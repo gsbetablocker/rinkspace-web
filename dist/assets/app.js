@@ -1,5 +1,5 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261216c';
-import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261216c';
+import { mountReplay, playerMarkup } from './replay.js?v=20261217r';
+import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261217r';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -22,7 +22,7 @@ import {
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261216c';
+} from './site-ui.js?v=20261217r';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';

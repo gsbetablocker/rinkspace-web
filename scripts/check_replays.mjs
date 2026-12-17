@@ -5,6 +5,80 @@ import { createHash } from 'node:crypto';
 import { AnimationMixer, LoopOnce, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { drawGlacialTimelineCanvas, speedReadout, extractReportClientPayload, renderCompactJumpTabHtml, renderDetailedJumpTabHtml } from '../dist/assets/kinematics.js';
+
+function checkSpeedChart(report) {
+  const tl = report.timeline;
+  const series = report.speed_series;
+  assert.equal(series.valid_scope, 'analytical_selection_only');
+  assert.equal(tl.frame_idx[0], 0);
+  assert.equal(tl.frame_idx.at(-1), series.m_s.length - 1);
+  const included = new Set(tl.frame_idx);
+  for (let i=0; i<series.m_s.length; i++) {
+    assert.ok(Number.isFinite(series.m_s[i]) && series.m_s[i] >= 0);
+    if (i && series.valid[i] !== series.valid[i-1]) {
+      assert.ok(included.has(i-1) && included.has(i));
+    }
+  }
+  for (let i=0; i<tl.count; i++) {
+    const f = tl.frame_idx[i];
+    assert.ok(!i || (f > tl.frame_idx[i-1] && tl.t_prog_s[i] > tl.t_prog_s[i-1]));
+    assert.equal(tl.speed_review[i], !series.valid[f]);
+    assert.ok(Number.isFinite(tl.speed_kmh[i]));
+    assert.ok(Math.abs(tl.speed_kmh[i] - 3.6*series.m_s[f]) < .00501);
+    const reading = speedReadout(tl, i, zh => zh);
+    assert.match(reading, /[0-9] km\/h/);
+    assert.equal(reading.includes('存疑'), tl.speed_review[i]);
+  }
+  for (const jump of report.jumps.filter(x => x.category === 'scored_jump')) {
+    const flow = jump.metrics.entry_exit_speed;
+    assert.ok(Number.isFinite(flow.entry_kmh ?? flow.approach_window_kmh));
+    assert.ok(Number.isFinite(flow.exit_kmh ?? flow.landing_window_kmh));
+    if (flow.exit_kmh == null || flow.entry_kmh == null) assert.equal(flow.value, null);
+  }
+  const payload = extractReportClientPayload(report);
+  const byId = new Map(payload.jumps.map(j => [j.id, j]));
+  for (const lang of ['zh', 'en']) {
+    const marker = lang === 'zh' ? '均速·存疑' : 'window avg · review';
+    for (const [i, group] of payload.jump_elements.entries()) {
+      const compact = renderCompactJumpTabHtml(payload._compact.jump_elements[i], lang);
+      const full = renderDetailedJumpTabHtml(group, byId, report.programme_id, lang, './');
+      const chain = group.speed_chain_kmh;
+      const fallback = chain.exit_kmh == null || chain.entry_kmh == null;
+      assert.equal(compact.includes(marker), fallback);
+      const includesFallback = group.part_ids.some(id => {
+        const flow = byId.get(id).metrics.entry_exit_speed;
+        return flow.entry_kmh == null || flow.exit_kmh == null;
+      });
+      assert.equal(full.includes(marker), includesFallback);
+      for (const html of [compact,full]) assert.doesNotMatch(html, /(?:— →|→ —|NaN km\/h)/);
+    }
+  }
+  // Exercise the same canvas code as the compact dashboard and full report.
+  globalThis.window = {devicePixelRatio: 1};
+  try {
+    for (const multiTrack of [false, true]) {
+      const segments = [];
+      let point;
+      const ctx = new Proxy({
+        moveTo(x,y) {point = [x,y];},
+        lineTo(x,y) {
+          if (this.lineWidth === 2 && x > point[0] && x-point[0] < 100) segments.push([point, [x,y]]);
+        },
+      }, {get: (obj, key) => obj[key] ?? (() => {})});
+      const canvas = {clientWidth: 660, getContext: () => ctx};
+      const g = drawGlacialTimelineCanvas(canvas, {timeline:tl}, {multiTrack,lang:'zh'});
+      assert.equal(segments.length, tl.count-1);
+      assert.equal(segments[0][0][0], g.pl);
+      assert.equal(segments.at(-1)[1][0], g.pl+g.plotW);
+      for (let i=0; i<segments.length; i++) {
+        assert.ok(segments[i].flat().every(Number.isFinite));
+        if (i) assert.deepEqual(segments[i][0], segments[i-1][1]);
+      }
+    }
+  } finally { delete globalThis.window; }
+}
+
 const site = new URL('../dist/', import.meta.url);
 const json = async url => JSON.parse(await readFile(url, 'utf8'));
 const parseGlb = bytes => new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
@@ -41,6 +115,7 @@ for (const programme of catalog) {
     const repDoc = JSON.parse((await asset(manifest.report)).toString('utf8'));
     assert.equal(repDoc.provenance?.parameter_sha256, manifest.parameter_sha256);
     if (repDoc.speed_series) {
+      checkSpeedChart(repDoc);
       const series = repDoc.speed_series;
       const flags = manifest.flags;
       const expanded = key => {

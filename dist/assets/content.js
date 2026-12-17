@@ -58,8 +58,8 @@ export function renderEditorial(route, tr, ctx = {}) {
             <div class="stack-tags"><span>${tr('行进段', 'Moving intervals')}</span><span>${tr('巡航 vs 接续步', 'Cruising vs StSq')}</span></div>
             <h3>${tr('均速与峰值选了哪些时段？', 'Which samples count?')}</h3>
             <p>${tr(
-              '行进段排除登记旋转和判为原地的时段，包含跳跃腾空。均速和距离保留整段估计。峰值只在可用行进段中选取，疑似异常时间步前后各 0.32 秒的速度显示留空。图像位移突增未必代表漏帧，计算不额外加时。',
-              'Moving time excludes registered spins and detected stationary intervals. It includes jump flights. Mean and distance cover the full moving interval. Peaks use eligible moving samples only. Displayed speeds are blank within 0.32 s of suspect steps. Unusual displacement alone cannot establish missing frames, so no time is added.'
+              '行进段排除登记旋转和判为原地的时段，包含跳跃腾空。均速和距离保留整段估计。平滑速度全程显示。浅黄色背景标记下肢推断、姿态或身份存疑、疑似异常时间步前后各 0.32 秒等片段。峰值只在其余行进段中选取。图像位移突增未必代表漏帧，计算不额外加时。',
+              'Moving time excludes registered spins and detected stationary intervals. It includes jump flights. Mean and distance cover the full moving interval. Smoothed speed is shown throughout. Pale yellow marks inferred legs, uncertain poses or identity, and 0.32 s on either side of suspect steps. Peak selection excludes those samples. Unusual displacement alone cannot establish missing frames, so no time is added.'
             )}</p>
           </article>
           <article class="stack-card">
@@ -119,8 +119,8 @@ export function renderEditorial(route, tr, ctx = {}) {
         <div class="guide-callout">
           <strong>${tr('连跳（如 3F+3T）如何阅读：', 'Reading combination jumps (such as 3F+3T):')}</strong>
           ${tr(
-            '两段腾空分别计算，中间保留冰上衔接。进出速度来自窗口平均，落冰后还要求浮脚离冰，合格样本不足时显示横线。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。',
-            'Each flight is computed separately, with the transition retained. Entry and exit speeds use window averages. The exit also requires free-foot clearance. A dash means too few usable samples. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.'
+            '两段腾空分别计算，中间保留冰上衔接。进速取起跳前 0.45 至 0.12 秒，连跳衔接较短时缩短窗口。出速取落冰后 0.05 至 0.32 秒内连续单足滑出段。合格样本不足时，标为“均速·存疑”的读数包含对应时间窗内的全部估计，可能包含换脚或蹬冰，不计算保持率。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。',
+            'Each flight is computed separately, with the transition retained. Entry averages 0.45 to 0.12 s before takeoff, shortened for a close combination. Exit uses continuous one-foot flow 0.05 to 0.32 s after landing. With too few usable samples, “window avg · review” includes the full window, possibly a step or push. Retention is then omitted. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.'
           )}
         </div>
       </section>
@@ -236,12 +236,12 @@ export function renderEditorial(route, tr, ctx = {}) {
           'T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.'
         )}</p>
         <p class="ed-note">${tr(
-          '本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，873 帧标记姿态复查，两类可重叠。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。',
-          'Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 873 a pose-review flag. The flags may overlap. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.'
+          '本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，1,287 帧标记姿态存疑，两类可重叠。AI 逐段核对了前版 873 帧、14 次标记跳跃的起落及衔接，并检查新增标记，共 1,594 帧。新标记保留了原有范围，并涵盖较大修正及相邻曝光。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。',
+          'Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 1,287 a pose-review flag. The flags can overlap. AI review covered 1,594 source frames including the previous 873, the 14 flagged jumps and transitions, and new flags around larger corrections. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.'
         )}</p>
         <p class="ed-note">${tr(
-          '将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 21 次落在可见区间内，11 次偏出至多一帧，1 次偏出约 25 毫秒。窗口围绕模型时刻选取，结果只供本批片段复查。',
-          'An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 21 visible windows, up to one frame outside 11, and about 25 ms outside one. Clips were selected around model times, so this comparison describes only these clips.'
+          '将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 22 次落在可见区间内，11 次偏出至多一帧。选段和修正均参考过同一批画面。金晨曦 3Lz 的右刀调整后，10 毫米情景的腾空时长约为 0.487 秒，改用 5 至 20 毫米时约为 0.460 至 0.527 秒。',
+          'An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 22 visible windows and up to one frame outside 11. The same footage informed clip selection and corrections. After refitting Chen Xi Jin’s right skate for the 3Lz, estimated flight time is 0.487 s at 10 mm. It ranges from roughly 0.460 to 0.527 s for thresholds from 5 to 20 mm.'
         )}</p>
       </section>
 
