@@ -18,11 +18,11 @@
   <meta property="og:url" content="https://rinksciencelab.org/zh/technical/">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="技术架构 — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261216c">
   <link rel="stylesheet" href="../../assets/style.css?v=20261216c">
 </head>
@@ -46,7 +46,7 @@
       <header class="ed-header">
         <div class="page-kicker">RinkSpace 技术架构</div>
         <h1><span class="nw">从一路</span><span class="nw">转播镜头，</span><span class="nw">还原三维的</span><span class="nw">冰上滑行</span></h1>
-        <p class="page-lead">花样滑冰比赛没有动作捕捉，也没有穿戴传感器，能用的只有一路不停摇移、变焦的转播画面。RinkSpace 从这路画面里求出冰场的三维结构、每一帧的相机位置，以及选手的身体姿态和两只冰鞋的运动，再交给浏览器实时渲染。</p>
+        <p class="page-lead">这五套节目使用单路转播。镜头会切换、摇移、变焦。我们从同一份原片估计场地、分镜头相机、人体与冰鞋轨迹，再由浏览器渲染。自由观察视角展示的是一套可能的三维解。</p>
       </header>
 
       <section class="ed-section">
@@ -68,12 +68,12 @@
           <article class="tech-card">
             <span class="tech-step">03</span>
             <h3>选手</h3>
-            <p>在冰场和相机的约束下，拟合整套节目的身体姿态和两只冰鞋的位置与朝向，同时算出身体重心在冰面上的轨迹和速度。</p>
+            <p>保留全片原始观测拟合，按原片时间对局部姿态施加骨段连续、踝鞋刚性绑定和鞋刀净空约束。出画段依赖推断，遮挡下的左右身份和深度仍有歧义。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>浏览器</h3>
-            <p>结果打包成轻量的 glTF 文件，逐帧核对后发布。浏览器用这些数据驱动人体模型和冰场，实时渲染。</p>
+            <p>网页使用简化人体与重建鞋面，按原片曝光播放。逐帧读回关节和刀身参考点，另以 1 毫秒网格检查原生模型与网页插值的双鞋、部分骨轴和冰面。采样间隙、软组织和三维绝对位置仍有限制。</p>
           </article>
         </div>
       </section>
@@ -122,7 +122,7 @@
               </tr>
               <tr>
                 <td><strong>选手与冰鞋</strong></td>
-                <td>每一帧的关节旋转驱动人体模型，两只冰鞋按各自的位置和朝向同步播放。</td>
+                <td>每一帧的关节旋转驱动人体模型。新版五套回放将冰鞋固定在对应踝关节，鞋面与原生模型存在差异。</td>
               </tr>
               <tr>
                 <td><strong>技术动作与下载</strong></td>

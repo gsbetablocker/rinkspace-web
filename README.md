@@ -8,11 +8,11 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 
 | 选手 | 节目 ID | 版本 | 源登记 | 源时钟与镜头 |
 | --- | --- | --- | --- | --- |
-| 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `b30704a0b485` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1216.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
-| 高娜妍 (KOR) | `ko-nayeon-ankara-2026-sp` | `9055d47d2b36` | `events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1216.json` | 50 fps，8,382 帧，S02–S10（原片 0:20.800–3:08.420） |
-| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `32921646c9e7` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1216.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
-| 金晨曦 (CHN) | `jin-chenxi-ankara-2026-sp` | `71c2a05f2cc9` | `events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1216.json` | 50 fps，8,555 帧，S01–S20（原片 0:27.040–3:18.120） |
-| Stefania Gladki (FRA) | `gladki-stefania-ankara-2026-sp` | `e8d250ea6948` | `events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1216.json` | 50 fps，8,476 帧，S02–S10（原片 0:36.240–3:25.740） |
+| 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `6ff0e7a9acce` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1217.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
+| 高娜妍 (KOR) | `ko-nayeon-ankara-2026-sp` | `b12f65f1fa95` | `events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1217.json` | 50 fps，8,382 帧，S02–S10（原片 0:20.800–3:08.420） |
+| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `277f5d510a48` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1217.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
+| 金晨曦 (CHN) | `jin-chenxi-ankara-2026-sp` | `65800a56b843` | `events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1217.json` | 50 fps，8,555 帧，S01–S20（原片 0:27.040–3:18.120） |
+| Stefania Gladki (FRA) | `gladki-stefania-ankara-2026-sp` | `2e10cceb6061` | `events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1217.json` | 50 fps，8,476 帧，S02–S10（原片 0:36.240–3:25.740） |
 
 | 项目 | 网页数据 |
 | --- | --- |
@@ -22,6 +22,8 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 | 坐标与速度 | 分析坐标为冰场 XYZ，Z 向上，单位为米。冰面轨迹与速度均采用人体模型质心（按体积与鞋质量近似估算，非实测质心）的投影与水平速度分量。模型尺度尚待独立验证 |
 | 逐帧分析 | 22 个关节、双刀各 3 个固定材料点与人体模型质心（`model_com`），保留源时间、切镜、源观测缺失与推断标记。动作导航取自 ISU 官方技术表与节目动作时间范围 |
 | 结果限制 | 五套节目均为单目相机标定几何约束下的暂定重建版（`status: provisional_reconstruction`），真实接冰、单机位视线盲轴深度与绝对米制尺度尚待独立验证 |
+
+回放、图表和峰值定位统一读取报告的原片时钟平滑速度。位置和速率分别按 0.08、0.14 秒的高斯标准差平滑。行进段含腾空，峰值排除异常时间步前后 0.32 秒、下肢推断和局部复查样本。valid 只标记能否播放。source_identity_unknown 提示未逐帧确认身份，geometry_review_mask 标出较大修正或需复查的片段。接触仅在原拟合支撑先验、实体刀具高度及可判读性均允许时标记 inferred。T1–T4 反映证据与敏感性，统计覆盖率尚未校准。
 
 播放器支持跟随、全场、俯视、侧视、拖动旋转与缩放、播放倍率和逐帧。跟随视角只跟随位置。通过「复制当前帧链接」保存版本、帧号和当前视角。以下链接片段定位到第二个镜头的首帧。
 
@@ -65,11 +67,11 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 导出器只读访问登记及其绑定的回放结果、冻结冰场、动作时间表。需要 Python 3.11+、NumPy、SciPy、Pillow 以及登记指向的本地 RinkSpace 数据。
 
 ```sh
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1216.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1216.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1216.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1216.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1216.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1217.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1217.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1217.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1217.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1217.json
 node scripts/check_replays.mjs
 ```
 

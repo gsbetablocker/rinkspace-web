@@ -266,8 +266,8 @@ export function pageMeta(route, lang, row = null) {
     return {
       title: tr('数据解读指南 — RinkSpace | RinkScience Lab', 'Reading the Data — RinkSpace | RinkScience Lab'),
       description: tr(
-        '用通俗直观的图示解读 RinkSpace 花样滑冰三维数据：重心滑速与冰面覆盖率、跳跃重心高度与冰刀离冰高度、空中实转周数、用刃倾角及 T1–T4 置信度分级。',
-        'A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 confidence tiers.'
+        '用通俗直观的图示解读 RinkSpace 花样滑冰三维数据：重心滑速与冰面覆盖率、跳跃重心高度与冰刀离冰高度、骨盆净转角、等效倾角及 T1–T4 证据分级。',
+        'A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 evidence tiers.'
       ),
     };
   }
@@ -429,8 +429,8 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
       <div class="motion-top-hud">
         <div class="motion-top-left">
           <div class="motion-speed-hud" data-speed-hud title="${tr('滑行速度', 'Skating speed')}">
-            <span class="motion-speed-approx" aria-hidden="true">≈</span>
-            <strong class="motion-speed-val" data-speed>0</strong>
+            <span class="motion-speed-approx" aria-hidden="true" hidden>≈</span>
+            <strong class="motion-speed-val" data-speed>—</strong>
             <span class="motion-speed-unit">km/h</span>
           </div>
           ${
@@ -771,9 +771,9 @@ export function renderProgramOverview(row, lang, { version = null, overview = nu
   const stats = isCurrent ? overview?.stats : null;
   const statTiles = stats
     ? [
-        [tr('最高速度', 'Top speed'), Math.round(stats.peakKmh), 'km/h', stats.peakFrame],
-        [tr('平均速度', 'Average speed'), Math.round(stats.meanKmh), 'km/h', null],
-        [tr('滑行距离', 'Distance'), fmtCount(Math.round(stats.distanceM / 10) * 10), tr('米', 'm'), null],
+        [tr('行进段平滑峰值', 'Filtered moving peak'), stats.peakKmh?.toFixed(1) ?? '—', 'km/h', stats.peakFrame],
+        [tr('行进段均速', 'Mean moving speed'), stats.meanKmh?.toFixed(1) ?? '—', 'km/h', null],
+        [tr('行进段距离', 'Moving distance'), stats.distanceM?.toFixed(1) ?? '—', tr('米', 'm'), null],
       ]
         .map(([label, value, unit, frame]) => {
           const figure = `<span class="po-approx" aria-hidden="true">≈</span><strong>${esc(value)}</strong> <span class="po-unit">${esc(unit)}</span>`;

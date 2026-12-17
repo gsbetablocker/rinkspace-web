@@ -40,6 +40,56 @@ for (const programme of catalog) {
   if (manifest.report) {
     const repDoc = JSON.parse((await asset(manifest.report)).toString('utf8'));
     assert.equal(repDoc.provenance?.parameter_sha256, manifest.parameter_sha256);
+    if (repDoc.speed_series) {
+      const series = repDoc.speed_series;
+      const flags = manifest.flags;
+      const expanded = key => {
+        const values = [];
+        for (const [start,end,val] of flags[key]) {
+          assert.equal(start, values.length, key);
+          assert.ok(start < end && end <= frames);
+          for (let i=start; i<end; i++) values.push(val);
+        }
+        assert.equal(values.length, frames);
+        return values;
+      };
+      assert.equal(repDoc.provenance.camera_sha256, manifest.camera_sha256);
+      assert.deepEqual(repDoc.provenance.time_base, manifest.clock.time_base);
+      assert.deepEqual(repDoc.provenance.source_pts_range, [manifest.clock.first_pts, manifest.clock.last_pts]);
+      assert.deepEqual(expanded('speed_valid'), series.valid);
+      assert.deepEqual(expanded('peak_eligible'), series.peak_pool);
+      const inferred = expanded('source_lower_body_inferred');
+      const review = expanded('geometry_review_mask');
+      assert.equal(inferred.filter(Boolean).length, repDoc.provenance.lower_body_inferred_count);
+      assert.equal(review.filter(Boolean).length, repDoc.provenance.geometry_review_count);
+      for (let i=0; i<frames; i++) {
+        if (review[i] || inferred[i]) assert.equal(series.valid[i], false);
+        if (series.peak_pool[i]) assert.equal(series.valid[i], true);
+      }
+      for (const [side,ankle] of [['left',7],['right',8]]) {
+        assert.equal(motion.scene.getObjectByName(side+'_skate').parent.name, manifest.joints[ankle]);
+        expanded(side+'_contact').forEach((contact,i) => {
+          if (review[i] || inferred[i]) assert.equal(contact,'unknown');
+        });
+      }
+      const speed = (await motion.parser.getDependency('accessor', motion.parser.json.extras.comPlanarSpeed)).array;
+      assert.equal(repDoc.provenance.clock_policy, 'native_integer_pts');
+      assert.equal(repDoc.provenance.duration_s, repDoc.provenance.physical_kinematic_duration_s);
+      assert.equal(series.m_s.length, frames);
+      let peak = -1;
+      for (const [a,b,ok] of manifest.flags.peak_eligible) {
+        for (let i=a; i<b; i++) {
+          assert.equal(series.peak_pool[i], ok);
+          assert.ok(Math.abs(speed[i] - series.m_s[i]) < 0.00001);
+          if (ok && (peak < 0 || speed[i] > speed[peak])) peak = i;
+        }
+      }
+      assert.equal(repDoc.overview.peak_speed.frame, peak < 0 ? null : peak);
+      if (peak >= 0) assert.ok(Math.abs(repDoc.overview.peak_speed.value - speed[peak] * 3.6) < 0.05001);
+      for (const key of ['source_lower_body_inferred','geometry_review_mask','source_visibility_unknown','speed_valid']) {
+        assert.ok(manifest.flags[key], key);
+      }
+    }
     assert.ok(Array.isArray(repDoc.jump_elements) && repDoc.jump_elements.length > 0);
     assert.ok(Array.isArray(repDoc.spins) && repDoc.spins.length > 0);
   }

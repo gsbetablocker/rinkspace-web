@@ -415,10 +415,27 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     syncActiveElement(f);
     find('[data-time]').value = format(f / c.fps);
     const valid = rangeValue(manifest.flags.valid, f);
-    if (valid) {
+    const has = key => manifest.flags[key] && rangeValue(manifest.flags[key], f);
+    const inferred = has('source_lower_body_inferred') || has('source_visibility_unknown');
+    const review = has('geometry_review_mask') || has('source_identity_suspect');
+    const speedOK = valid && (!manifest.flags.speed_valid || has('speed_valid'));
+    if (speedHud) {
+      let note = speedHud.querySelector('[data-quality-note]');
+      if (!note) {
+        note = document.createElement('small');
+        note.dataset.qualityNote = '';
+        note.className = 'motion-quality-note';
+        speedHud.append(note);
+      }
+      note.textContent = inferred ? tr('下肢推断', 'Legs inferred')
+        : review ? tr('动作待核', 'Pose uncertain')
+        : !speedOK ? tr('时间步可疑', 'Timing uncertain') : '';
+      note.hidden = !note.textContent;
+    }
+    if (speedOK && !review && !inferred) {
       const kmh = (scene.speed[f] || 0) * 3.6;
       const col = speedCssColor(kmh);
-      speedVal.textContent = String(Math.round(kmh));
+      speedVal.textContent = kmh.toFixed(1);
       if (speedApprox) speedApprox.hidden = false;
       speedVal.style.color = col;
     } else {
@@ -732,7 +749,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
       'aria-label',
       tr('三维冰场回放，可左键旋转、右键平移、滚轮缩放', '3D ice rink replay. Left-drag to orbit, right-drag to pan, scroll to zoom')
     );
-    if (speedHud) speedHud.title = tr('滑行速度', 'Skating speed');
+    if (speedHud) speedHud.title = tr('平滑质心水平速度 · 原片时钟', 'Smoothed horizontal model CoM speed · source PTS');
 
     const titleSpan = find('[data-title-pill] span');
     if (titleSpan) titleSpan.textContent = formatEventSegment(row, lang);

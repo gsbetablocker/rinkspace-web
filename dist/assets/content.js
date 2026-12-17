@@ -28,46 +28,46 @@ export function renderEditorial(route, tr, ctx = {}) {
         <div class="page-kicker">${tr('RinkSpace 数据解读指南', 'RINKSPACE / READING THE DATA')}</div>
         <h1>${phrases(tr('如何看懂|节目页里的|滑行与动作数据', 'How to read the 3D skating and element metrics'))}</h1>
         <p class="page-lead">${tr(
-          '在三维回放下方和详细运动学报告里，RinkSpace 把一套节目的滑行速度、冰面路线、跳跃抛物线、旋转定心圆和步法用刃整理成了直观的图表。这一页用最通俗的图解说明每个数字量的是什么、为什么有些物理数值会和肉眼直觉不同，以及单机位转播重建的可靠边界在哪里。',
-          'Below each 3D replay and in the full kinematics report, RinkSpace turns a program into speed maps, jump arcs, spin centering plots, and edgework timelines. This guide explains in plain visual terms what each number measures, why physical measurements sometimes surprise the naked eye, and where single-camera broadcast tracking draws its boundary.'
+          '先看路线和整体节奏，再跳到具体片段读技术指标。五套安卡拉短节目来自单路转播，身体、质心与冰刀均由模型估计。场地尺度尚未独立复测，距离和速度随尺度变化。每个等级都只针对当前项目和计算条件。',
+          'Start with the route and pace, then inspect individual moments. All five Ankara short programs use a single broadcast feed. Body pose, center of mass and skates are model estimates. Distances and speeds depend on a rink scale that has yet to be independently surveyed. Tiers apply to individual metrics under the stated assumptions.'
         )}</p>
         <div class="km-pills" style="margin-top:20px">
           <a class="km-pill" href="#speed-coverage">01 · ${tr('滑速与冰面覆盖', 'Speed & Coverage')}</a>
           <a class="km-pill" href="#jump-height">02 · ${tr('跳跃重心 vs 冰刀高度', 'Jump Height')}</a>
-          <a class="km-pill" href="#air-rotation">03 · ${tr('空中实转周数', 'Air Rotation')}</a>
+          <a class="km-pill" href="#air-rotation">03 · ${tr('骨盆净转角', 'Air Rotation')}</a>
           <a class="km-pill" href="#edges-spins">04 · ${tr('单双足、用刃与旋转定心', 'Edges & Spins')}</a>
-          <a class="km-pill" href="#tiers">05 · ${tr('T1–T4 置信度分级', 'T1–T4 Tiers')}</a>
+          <a class="km-pill" href="#tiers">05 · ${tr('T1–T4 证据等级', 'T1–T4 Tiers')}</a>
         </div>
       </header>
 
       <section class="ed-section" id="speed-coverage">
         <div class="ed-sec-head">
           <span class="section-number">01 / ${tr('滑行速度与空间覆盖', 'SPEED, DISTANCE & ICE COVERAGE')}</span>
-          <h2>${tr('身体重心滑速、纯滑行均速与 1.5 米几何覆盖', 'Center-of-mass speed, active gliding, and 1.5 m ice coverage')}</h2>
+          <h2>${tr('从原片时钟到行进距离', 'From source time to distance')}</h2>
         </div>
         <div class="tech-stack">
           <article class="stack-card">
             <div class="stack-tags"><span>${tr('身体重心投影', 'CoM Ice Projection')}</span><span>T1</span></div>
-            <h3>${tr('为什么测「重心」而不是测手脚？', 'Why track the body’s center of mass?')}</h3>
+            <h3>${tr('速度表追踪哪一个点？', 'What does the speed display track?')}</h3>
             <p>${tr(
-              '选手滑行时会挥动手臂、转头或抬起浮腿。如果追踪单个关节，摆臂就会被误算成加速。RinkSpace 根据人体模型各部位体积与两只冰鞋位置算出全身重心在冰面上的投影，反映真实的整人推进速度，并与 3D 播放器左上角滑速表完全同源。',
-              'Skaters constantly swing their arms, turn their heads, and lift the free leg. Tracking a single joint would mistake an arm swing for acceleration. RinkSpace projects the whole body model’s center of mass onto the ice, matching the 3D player’s speed HUD frame for frame.'
+              '按身体各段和冰鞋的质量假设计算质心，取其在冰面上的投影。先平滑位置（高斯 σ 0.08 秒），按原片整数时间戳求水平速度，再平滑速率（σ 0.14 秒）。轴线、图表和回放沿用原片时钟。',
+              'A mass model for the body segments and skates gives a projected center of mass (CoM). We smooth position with a Gaussian of σ 0.08 s, differentiate on source presentation timestamps, then smooth speed with σ 0.14 s. Charts and replay use the original clock.'
             )}</p>
           </article>
           <article class="stack-card">
-            <div class="stack-tags"><span>${tr('纯滑行口径', 'Active Gliding')}</span><span>${tr('巡航 vs 接续步', 'Cruising vs StSq')}</span></div>
-            <h3>${tr('为什么要区分「纯滑行」与「接续步」？', 'Why separate spins, poses, and step sequences?')}</h3>
+            <div class="stack-tags"><span>${tr('行进段', 'Moving intervals')}</span><span>${tr('巡航 vs 接续步', 'Cruising vs StSq')}</span></div>
+            <h3>${tr('均速与峰值选了哪些时段？', 'Which samples count?')}</h3>
             <p>${tr(
-              '一套短节目约有 15%–20% 的时间处于原地旋转或开场、结尾定姿。剔除这些原地时段后的「纯滑行均速」更能体现真实的冰上推进。同样，后半程接续步（StSq）包含密集转体与停顿造型，均速自然低于大开大合的助滑巡航，详细报告因此会把「开阔冰面巡航均速」与「接续步窗口」分开对照。',
-              'Roughly 15%–20% of a short program is spent spinning in place or holding opening and ending poses. Excluding those stationary phases reveals true active gliding speed. Likewise, dense turns and upper-body choreography inside a Step Sequence (StSq) naturally run slower than open-ice crossovers, so the full report compares open-ice cruising separately from StSq.'
+              '行进段排除登记旋转和判为原地的时段，包含跳跃腾空。均速和距离保留整段估计。峰值只在可用行进段中选取，疑似异常时间步前后各 0.32 秒的速度显示留空。图像位移突增未必代表漏帧，计算不额外加时。',
+              'Moving time excludes registered spins and detected stationary intervals. It includes jump flights. Mean and distance cover the full moving interval. Peaks use eligible moving samples only. Displayed speeds are blank within 0.32 s of suspect steps. Unusual displacement alone cannot establish missing frames, so no time is added.'
             )}</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>60 × 30 m</span><span>r = 1.5 m</span></div>
             <h3>${tr('冰面几何覆盖率是怎么算的？', 'How is geometric ice coverage measured?')}</h3>
             <p>${tr(
-              '不同网格大小会让传统「方格打卡覆盖率」随意跳动。我们沿选手的有效滑行轨迹扫掠一条半径 1.5 米（约一步展臂宽度）的连续走廊，直接计算它占标准圆角冰场总面积（约 1,738 m²）的真实几何百分比。在 2D 冰面图上切换「前半程 / 后半程 / 接续步」，还能滤除多圈轨迹的视觉遮挡。',
-              'Grid-cell coverage changes arbitrarily whenever you resize the grid. Instead, RinkSpace sweeps a continuous 1.5 m radius ribbon (roughly one skating stride and arm span) along the active path and divides its geometric area by the 1,738 m² rounded-corner rink. Segment pills on the 2D map let you isolate the 1st half, 2nd half, or StSq without overlapping laps.'
+              '沿全片平滑质心路线约每 0.15 米取点。在圆角冰场内铺 0.25 米网格，统计格心距任一轨迹样点不超过 1.5 米的比例。半径和格距都会影响这个近似值。',
+              'Sample the full smoothed CoM path about every 0.15 m. On a 0.25 m grid inside the rounded rink, count cell centers within 1.5 m of any sample. Both radius and grid spacing affect the estimate.'
             )}</p>
           </article>
         </div>
@@ -76,11 +76,11 @@ export function renderEditorial(route, tr, ctx = {}) {
       <section class="ed-section" id="jump-height">
         <div class="ed-sec-head">
           <span class="section-number">02 / ${tr('跳跃高度与连跳弧线', 'JUMP HEIGHT & COMBINATIONS')}</span>
-          <h2>${tr('为什么「重心腾空高度」往往比肉眼感觉低十几厘米？', 'Why center-of-mass jump height looks lower than what your eyes see on TV')}</h2>
+          <h2>${tr('重心抬升与刀刃离冰高度', 'CoM rise and blade clearance')}</h2>
         </div>
         <p class="ed-note" style="margin-top:0;max-width:820px">${tr(
-          '一旦冰刀离冰，人体重心就严格遵循抛体运动定律：滞空 0.56 秒的跳跃，重心最高只能抬升约 38.4 厘米（Δh = ⅛ gT²）。观众在转播里觉得选手「飞得更高」，往往是因为选手在最高点微屈膝踝，把两只冰刀提到了离冰 50–60 厘米以上的高度；反之，采用笔直紧绷空中轴姿（几乎不蜷腿）的选手，其最低冰刀离冰峰值则会与重心抬升高度几乎持平（约 40–45 厘米）。RinkSpace 同时给出这两项数值，把纯粹的弹跳滞空与空中腿部姿态清楚分开。',
-          'Once the blade leaves the ice, gravity alone governs the body’s center of mass: a 0.56 s flight time physically lifts the center of mass by ~38.4 cm (Δh = ⅛ gT²). Jumps often look higher on TV when skaters tuck their knees and ankles at the apex, lifting both blades 50–60+ cm above the ice; conversely, skaters with a straight, pencil-tight air position show blade clearance nearly equal to their CoM rise (~40–45 cm). RinkSpace reports both numbers side by side.'
+          '在登记起落窗口附近，按两只冰鞋钢刃和刀齿最低点跨过 10 毫米的时刻插值。屈膝收腿可以提高冰刀，却未必提高质心。只有忽略空气阻力且起落质心等高时，理想弹道抬升才是 gT²/8。弹道残差衡量模型内部吻合程度。',
+          'Near the registered jump boundaries, we interpolate crossings of 10 mm by the lowest steel or pick vertex across both skates. Tucking can raise the blades without raising the CoM. The ideal rise gT²/8 assumes equal takeoff and landing CoM heights and negligible drag. Ballistic residuals measure agreement within the model.'
         )}</p>
         <div class="guide-diagram-card">
           <svg viewBox="0 0 680 230" role="img" aria-label="${tr('跳跃重心抬升高度与最低冰刀离冰高度对比示意图', 'Diagram comparing center-of-mass jump rise against lowest blade ice clearance')}">
@@ -100,27 +100,27 @@ export function renderEditorial(route, tr, ctx = {}) {
             <!-- Takeoff & Landing markers -->
             <circle cx="150" cy="188" r="4.5" fill="#175cff"/>
             <circle cx="510" cy="188" r="4.5" fill="#175cff"/>
-            <text x="150" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">${tr('起跳离冰', 'Liftoff')}</text>
-            <text x="510" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">${tr('落冰触冰', 'Touchdown')}</text>
+            <text x="150" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">${tr('上穿阈值', 'Up-crossing')}</text>
+            <text x="510" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">${tr('下穿阈值', 'Down-crossing')}</text>
             <!-- Vertical callout 1: CoM Rise (~38 cm) -->
             <line x1="295" y1="73" x2="295" y2="123" stroke="#175cff" stroke-width="2"/>
             <polygon points="295,72 291,79 299,79" fill="#175cff"/>
             <polygon points="295,123 291,116 299,116" fill="#175cff"/>
             <rect x="132" y="34" width="198" height="30" rx="6" fill="#ffffff" stroke="#bdd3f7"/>
-            <text x="231" y="53" text-anchor="middle" fill="#175cff" font-size="11.5" font-weight="650">${tr('重心抛物线抬升 Δh ≈ 35–44 cm', 'CoM Ballistic Rise Δh ≈ 35–44 cm')}</text>
+            <text x="231" y="53" text-anchor="middle" fill="#175cff" font-size="11.5" font-weight="650">${tr('质心抬升（示意）', 'CoM rise (illustrative)')}</text>
             <!-- Vertical callout 2: Lowest Blade Clearance (~54 cm) -->
             <line x1="368" y1="128" x2="368" y2="187" stroke="#d97706" stroke-width="2"/>
             <polygon points="368,128 364,135 372,135" fill="#d97706"/>
             <polygon points="368,187 364,180 372,180" fill="#d97706"/>
             <rect x="382" y="138" width="242" height="32" rx="6" fill="#fffaf0" stroke="#f3d19e"/>
-            <text x="503" y="158" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="650">${tr('最低冰刀离冰峰值 ≈ 48–62 cm（含屈膝收腿）', 'Blade Clearance ≈ 48–62 cm (includes leg tuck)')}</text>
+            <text x="503" y="158" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="650">${tr('最低刀刃距冰（示意）', 'Blade clearance (illustrative)')}</text>
           </svg>
         </div>
         <div class="guide-callout">
           <strong>${tr('连跳（如 3F+3T）如何阅读：', 'Reading combination jumps (such as 3F+3T):')}</strong>
           ${tr(
-            '节目页和报告将连跳合并在同一张双拱抛物线图中。两座空中抛物线仅在真实腾空帧内绘制（绝不穿入冰面以下），中间平缓段展示第一跳落冰到第二跳起跳之间的冰上衔接滑行时长、滑距以及「进入 → 衔接 → 滑出」三级速度保持率。',
-            'Combination jumps appear together in one dual-arch chart. Ballistic arcs are drawn strictly during airborne frames, while the middle bridge shows the exact on-ice transition time, glide distance, and the 3-stage Entry → Transition → Exit speed chain.'
+            '两段腾空分别计算，中间保留冰上衔接。进出速度来自窗口平均，落冰后还要求浮脚离冰，合格样本不足时显示横线。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。',
+            'Each flight is computed separately, with the transition retained. Entry and exit speeds use window averages. The exit also requires free-foot clearance. A dash means too few usable samples. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.'
           )}
         </div>
       </section>
@@ -128,31 +128,31 @@ export function renderEditorial(route, tr, ctx = {}) {
       <section class="ed-section" id="air-rotation">
         <div class="ed-sec-head">
           <span class="section-number">03 / ${tr('空中旋转与帧率边界', 'AIRBORNE ROTATION & 50 FPS')}</span>
-          <h2>${tr('为什么干净的三周跳，「空中实转」通常是 2.2 到 2.6 圈？', 'Why clean triple jumps physically rotate 2.2 to 2.6 revolutions in the air')}</h2>
+          <h2>${tr('骨盆在腾空窗口内转了多少？', 'How far did the pelvis turn?')}</h2>
         </div>
         <p class="ed-note" style="margin-top:0;max-width:820px">${tr(
-          '规则名义上的「三周跳（1080°）」并不是从离冰那一刻才开始从零转起。无论是刃跳还是点冰跳，选手在起跳离冰前都会在冰面上自然完成约 120°–180°（约 0.35–0.5 圈）的起跳预转弧；离冰后通过收紧双臂与浮腿降低转动惯量（I_zz），在空中以每秒 5–6 圈的高速转过约 2.2–2.6 圈后落冰。因此，空中实转 2.4 圈正是高质量干净三周跳的正常物理特征，绝不是「存周」。',
-          'A nominal triple jump (1,080° = 3.0 rev) never starts rotating from zero at the instant of liftoff. Every edge and toe jump naturally pivots ~120°–180° (0.35–0.50 rev) on the ice during the takeoff vault, then spins ~2.2–2.6 revolutions in mid-air at 5–6 rev/s as the skater pulls arms and free leg inward to compress rotational inertia (I_zz). Measuring 2.4 airborne revolutions is normal physics for a clean triple—not an under-rotation.'
+          '用过阈起止时刻之间的骨盆净转角除以 360°，同时列出肩轴结果和边界各挪一帧的变化范围。每秒 5 圈时，20 毫秒就对应 36°。身体各段和刀向会错开，不能用动作名义圈数减去这个数来判断周数或预转。',
+          'Net pelvis yaw between the two crossings, divided by 360°, gives the estimate. Compare the shoulder axis and the range from shifting the boundaries by one frame. At five revolutions per second, 20 ms spans 36°. Pelvis, shoulders and blades can turn differently. Subtracting this estimate from nominal revolutions cannot establish pre-rotation or under-rotation.'
         )}</p>
         <div class="guide-diagram-card">
-          <svg viewBox="0 0 680 155" role="img" aria-label="${tr('三周跳冰上预转、空中实转与50帧采样间隔示意图', 'Timeline diagram of on-ice takeoff pivot, airborne revolutions, and 50 fps frame spacing')}">
+          <svg viewBox="0 0 680 155" role="img" aria-label="${tr('过阈和旋转测量窗口示意','Rotation window between crossings')}">
             <rect x="0" y="0" width="680" height="155" rx="10" fill="#f8fbff"/>
             <!-- Segmented horizontal bar -->
             <rect x="44" y="42" width="142" height="40" rx="7" fill="#e2ecf7" stroke="#b9cde3"/>
             <rect x="192" y="42" width="356" height="40" rx="7" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.6"/>
             <rect x="554" y="42" width="82" height="40" rx="7" fill="#fef3c7" stroke="#f59e0b"/>
-            <text x="115" y="60" text-anchor="middle" fill="#2c4663" font-size="11.5" font-weight="650">${tr('冰上起跳弧', 'On-Ice Pivot')}</text>
-            <text x="115" y="75" text-anchor="middle" fill="#526b84" font-size="10.5">~120°–180° (0.35–0.5 rev)</text>
-            <text x="370" y="60" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="700">${tr('纯腾空实测旋转（离冰帧 → 触冰帧）', 'Measured Airborne Rotation (Liftoff → Touchdown)')}</text>
-            <text x="370" y="75" text-anchor="middle" fill="#1d4ed8" font-size="10.5">~790°–940° (2.2–2.6 rev) · ω_max ≈ 5.2–6.2 rev/s</text>
-            <text x="595" y="60" text-anchor="middle" fill="#92400e" font-size="11" font-weight="650">${tr('落冰缓冲弧', 'Landing Arc')}</text>
-            <text x="595" y="75" text-anchor="middle" fill="#b45309" font-size="10">${tr('冰刀吃冰滑出', 'Edge check')}</text>
+            <text x="115" y="60" text-anchor="middle" fill="#2c4663" font-size="11.5" font-weight="650">${tr('起跳前', 'Approach')}</text>
+            <text x="115" y="75" text-anchor="middle" fill="#526b84" font-size="10.5">${tr('低于阈值', 'Below threshold')}</text>
+            <text x="370" y="60" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="700">${tr('骨盆净转角', 'Net pelvis yaw')}</text>
+            <text x="370" y="75" text-anchor="middle" fill="#1d4ed8" font-size="10.5">${tr('上穿至下穿', 'Between crossings')}</text>
+            <text x="595" y="60" text-anchor="middle" fill="#92400e" font-size="11" font-weight="650">${tr('滑出', 'Exit')}</text>
+            <text x="595" y="75" text-anchor="middle" fill="#b45309" font-size="10">${tr('低于阈值', 'Below threshold')}</text>
             <!-- 50fps sampling note -->
             <line x1="192" y1="98" x2="548" y2="98" stroke="#64748b" stroke-width="1.2"/>
             <line x1="192" y1="93" x2="192" y2="103" stroke="#64748b" stroke-width="1.5"/>
             <line x1="548" y1="93" x2="548" y2="103" stroke="#64748b" stroke-width="1.5"/>
-            <text x="370" y="120" text-anchor="middle" fill="#334e68" font-size="11" font-weight="600">${tr('50 fps 转播帧间隔 = 20 毫秒/帧（高速旋转时每帧之间身体已转过约 38°–44°）', '50 fps broadcast spacing = 20 ms/frame (~38°–44° of rotation between two adjacent frames)')}</text>
-            <text x="370" y="139" text-anchor="middle" fill="#627d98" font-size="10.5">${tr('RinkScience Lab 只报告连续物理曲线，绝不替代技术组作 q / < / << 周数或 e / ! 错刃判罚', 'RinkScience Lab reports continuous physical curves only and never makes ISU q / < / << or e / ! calls')}</text>
+            <text x="370" y="120" text-anchor="middle" fill="#334e68" font-size="11" font-weight="600">${tr('50 帧/秒 · 相邻曝光相隔 20 毫秒', '50 fps · 20 ms between exposures')}</text>
+            <text x="370" y="139" text-anchor="middle" fill="#627d98" font-size="10.5">${tr('帧间插值依赖模型，刀向和身体转角需分开看', 'Interpolated pose, blade yaw and body rotation differ')}</text>
           </svg>
         </div>
       </section>
@@ -160,23 +160,27 @@ export function renderEditorial(route, tr, ctx = {}) {
       <section class="ed-section" id="edges-spins">
         <div class="ed-sec-head">
           <span class="section-number">04 / ${tr('用刃、支撑与旋转定心', 'FOOT SUPPORT, EDGE LEAN & SPIN CENTERING')}</span>
-          <h2>${tr('单双足过渡、两种用刃倾角与旋转前掌定心圆', 'Crossovers, two ways to measure edge lean, and the spin rocker circle')}</h2>
+          <h2>${tr('单足、倾角和旋转定心的判读条件', 'Reading support, lean and spin centering')}</h2>
         </div>
         <div class="km-two-col">
           <article class="stack-card">
-            <div class="stack-tags"><span>${tr('单足 / 压步过渡 / 双足', '1-Foot / Crossovers / 2-Foot')}</span><span>${tr('用刃深度', 'Edge Lean')}</span></div>
-            <h3>${tr('压步过渡与内外刃倾角', 'Crossovers and deep edges')}</h3>
+            <div class="stack-tags"><span>${tr('单足 / 过渡 / 双足', '1-Foot / Transition / 2-Foot')}</span><span>${tr('用刃深度', 'Edge Lean')}</span></div>
+            <h3>${tr('怎样区分支撑与近冰？', 'When is support ambiguous?')}</h3>
             <p>${tr(
-              '花滑压步（Crossovers）在换足瞬间会有两只冰刀同时贴近冰面完成重心交接，报告将其单列为「压步与双刀近冰」，与纯粹的单足滑行和双足并行区分开。用刃深度则提供两套互为印证的视角：一是由滑速和转弯半径决定的「轨迹向心倾角」（arctan(v²κ/g)，T1），二是从三维冰鞋姿态直接读取的「冰刀几何横滚角」（区分左/右、前/后、内/外八刃，T2）。',
-              'During crossovers, both blades briefly stay near the ice as weight transfers from one foot to the other; reports group these as Crossovers & Dual Near-Ice alongside pure one-foot and two-foot gliding. Edge depth is shown from two complementary angles: kinematic centripetal lean arctan(v²κ/g) (T1, set by speed and curve radius) and 3D skate roll angle across all eight edges (LFI/LFO/LBI/LBO/RFI/RFO/RBI/RBO, T2).'
+              '仅在可判读的非腾空滑行段估算支撑。单足要求支撑刀近冰且浮脚明确离冰。两刀近冰可能处于交接，不能直接认定双足承重。情景范围反映存疑帧的不同归类。转体和压步只列几何候选，步法串只在登记段内筛查。',
+              'Support estimates use eligible skating time outside flight. One blade must be near the ice and the other clearly lifted for clear one-foot support. Two blades nearby may indicate a transfer. Scenarios vary how ambiguous frames are assigned. Turns and crossovers are geometric candidates. Clusters are screened inside registered step sequences.'
             )}</p>
           </article>
           <article class="stack-card">
-            <div class="stack-tags"><span>B_rocker</span><span>15 cm / 30 cm</span></div>
-            <h3>${tr('旋转定心圆为什么用虚线和彩线区分？', 'Why spin centering plots separate entry from steady holds')}</h3>
+            <h3>${tr('倾角和刃别量的是什么？','Lean, roll and edge side')}</h3>
+            <p>${tr('等效倾角由轨迹速度和曲率推算，鞋刀横滚来自三维姿态。四刃是结合身体侧倾和刀向的候选分类。侧向与视线夹角过小时保留未判定，不靠弯道方向补符号。','Equivalent lean uses speed and curvature. Skate roll comes from the 3D pose. Edge candidates use body lean and blade direction. Lean into camera depth remains unresolved without substituting curve direction.')}</p>
+          </article>
+          <article class="stack-card">
+            <div class="stack-tags"><span>B_rocker</span><span>65% + 35%</span></div>
+            <h3>${tr('为什么定心要分姿态看？', 'Why split centering by pose?')}</h3>
             <p>${tr(
-              '旋转时冰刀真正的支点不在刀刃正中，而在刀齿后方的「前掌旋转弧甜点区（B_rocker）」。入转借力、跳进落冰和换足变姿时，支点会滑出一段宽弧线（图中以浅灰虚线标出）；进入各保持姿态后，彩色实线围绕该姿态自身的稳态轴心画出定心轨迹（15 cm 内属于极紧凑的轴心控制）。此外，比赛中的四级难度姿态（燕式、面包圈、躬身、贝尔曼、直立劈叉）因肢体大幅外展、转动惯量大，稳态转速通常在 1.3–2.8 圈/秒，明显低于双臂双腿紧抱胸前的表演高速直立转（4–5+ 圈/秒）。',
-              'Spins pivot on the curved front rocker sweet spot (B_rocker) just behind the toe pick rather than the middle of the blade. Entries and foot changes sweep wider arcs (dashed gray), while colored solid rings align each verified hold to its own steady axis against the 15 cm and 30 cm circles. Note also that ISU Level-4 difficult variations (Camel, Donut, Layback, Biellmann, I-Spin) extend the limbs far from the spin axis and typically turn at 1.3–2.8 rev/s—naturally slower than a tightly closed two-arm exhibition Scratch Spin (4–5+ rev/s).'
+              '圈数按登记窗口内的骨盆净转角计算。定心取刀身前部参考点（前站 65% 加中站 35%），分姿态选择稳态核心并分别定中心。总览加权平均各段半径中位数，段间中心移动可能被掩盖。请同时看分段漂移和视线方向散布。',
+              'Revolutions use net pelvis yaw over the registered window. A rocker proxy combines 65% front and 35% middle blade stations. Each steady hold gets its own center. The summary weights the median radii of those holds, which can conceal shifts between centers. Check drift and depth spread as well.'
             )}</p>
           </article>
         </div>
@@ -184,7 +188,7 @@ export function renderEditorial(route, tr, ctx = {}) {
 
       <section class="ed-section" id="tiers">
         <div class="ed-sec-head">
-          <span class="section-number">05 / ${tr('置信度分级与单目边界', 'CONFIDENCE TIERS & SINGLE-CAMERA LIMITS')}</span>
+          <span class="section-number">05 / ${tr('证据等级与单目边界', 'EVIDENCE TIERS & SINGLE-CAMERA LIMITS')}</span>
           <h2>${tr('T1–T4 四级标签代表什么？', 'What the T1–T4 badges mean across every chart')}</h2>
         </div>
         <div class="tech-table-wrap">
@@ -197,39 +201,39 @@ export function renderEditorial(route, tr, ctx = {}) {
             </thead>
             <tbody>
               <tr>
-                <td><span class="km-tier km-tier-T1">T1 · ${tr('稳健测量', 'Robust')}</span></td>
+                <td><span class="km-tier km-tier-T1">T1 · ${tr('条件稳健', 'Conditional')}</span></td>
                 <td>${tr(
-                  '由多帧连续轨迹结合冰场标准几何或重力抛体定律直接锚定，对局部姿态抖动不敏感。代表指标：纯滑行均速、最高滑速、有效滑行距离、1.5 m 冰面覆盖率、跳跃滞空时间与重心抛物线抬升、跳跃空中跨距（相机横向分量为主时）、旋转总圈数与转速。',
-                  'Anchored directly by multi-frame trajectories, rink geometry, or gravity physics. Examples: active gliding speed, top speed, active distance, 1.5 m ice coverage, jump flight time and CoM ballistic rise, jump distance, and spin revolutions/rate.'
+                  '给定冰场尺度、分段与滤波设置后相对稳定。例如行进距离、均速、可判读段平滑峰值与几何覆盖。',
+                  'Relatively stable under the chosen scale, segmentation and smoothing. Examples include moving distance, mean speed, eligible smoothed peak and geometric coverage.'
                 )}</td>
               </tr>
               <tr>
                 <td><span class="km-tier km-tier-T2">T2 · ${tr('模型反演', 'Modeled')}</span></td>
                 <td>${tr(
-                  '由三维人体模型、刚体冰鞋与冰面接触约束联合求解，整体分布与趋势可靠，单帧存在毫米至厘米级平滑余量。代表指标：单双足支撑时长占比、八刃时间分布与三维冰刀倾角、跳跃进出速度保持率、旋转分姿态定心半径与专属 3D 姿态几何角、ISU 步法转体识别。',
-                  'Jointly inferred from the 3D body model, rigid skates, and ice-contact constraints. Examples: one/two-foot support ratios, 8-edge distribution and 3D blade roll, jump speed retention, per-hold spin centering radius and 3D posture angles, and ISU turn detection.'
+                  '依赖姿态、人体质量分布、相机与接触模型。例如质心抬升、姿态高度和部分旋转统计。',
+                  'Depends on posture, segment masses, camera or contact assumptions, as with CoM rise, vertical levels and some spin statistics.'
                 )}</td>
               </tr>
               <tr>
                 <td><span class="km-tier km-tier-T3">T3 · ${tr('实验探索', 'Exploratory')}</span></td>
                 <td>${tr(
-                  '受 50 fps 离散曝光间隔（±20 ms）或单机位视线景深方向不确定度影响，提供有价值的运动学规律参考，但带明显物理误差带。代表指标：跳跃离冰至触冰空中实转周数、空中转动惯量压缩比、落冰重心与膝角缓冲行程、压步推进占比估计。',
-                  'Subject to 50 fps frame spacing (±20 ms) or monocular depth uncertainty along the camera’s line of sight; informative for biomechanical patterns with wider uncertainty bounds. Examples: airborne revolutions, rotational inertia compression, landing cushion travel, and crossover ratio.'
+                  '易受视线、时间窗、遮挡和局部修正影响。例如骨盆空中圈数、支撑分类、刃别、推进与转体候选。疑段会单独降级。',
+                  'Sensitive to viewing angle, timing, occlusion and local correction. Examples include airborne pelvis turns, support, edge side, propulsion and turn candidates. Flagged segments can be downgraded.'
                 )}</td>
               </tr>
               <tr>
                 <td><span class="km-tier km-tier-T4">T4 · ${tr('边界探针', 'Boundary Probe')}</span></td>
                 <td>${tr(
-                  '逼近 1080p50 单机位转播的观测极限（如起跳最后 0.15 秒的冰刀横滚角、触冰瞬间的刀身吃冰方位角）。仅在详细报告中作为连续物理探针展示，绝不作二值化的裁判用刃或周数判定。',
-                  'At the observability limit of single-camera 1080p50 broadcast video (such as blade roll in the last 0.15 s before takeoff or blade azimuth at touchdown). Shown strictly as continuous physical curves in the detailed report—never converted into binary judging calls.'
+                  '起跳前刀身横滚与落冰附近刀向只作复查探针。以实际采样相对过阈的时间标注，最大相邻角差描述变化量。',
+                  'Approach roll and landing blade yaw are review probes. Times are relative to threshold crossings. The largest adjacent angular change describes variation in these samples.'
                 )}</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="ed-note">${tr(
-          '单机位视角提示：在平行于电视画面的方向（横向）上，像素直接对应冰面位移，定位精度最高；在顺着镜头视线望向远端的景深方向上，主要依靠冰面接触和人体比例约束，因此当某记跳跃或旋转主要沿镜头景深方向展开时，系统会自动记录视线分量或下调置信度等级。',
-          'Single-camera note: motion parallel to the broadcast image plane is constrained directly by pixel displacement, whereas motion along the camera’s viewing ray relies on ice-contact and body-scale constraints. Whenever an element aligns mostly with the camera’s depth axis, RinkSpace explicitly flags the depth component or lowers its confidence tier.'
+          'T1–T4 表示证据来源与敏感性。所有原片观测都参与还原，原片复核与导出回读只能检查同源拟合和数据一致性。尚无独立三维真值标定绝对误差或统计覆盖率。较大的姿态修正、双靴出画和未判定的左右身份需结合原画查看。',
+          'T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.'
         )}</p>
       </section>
 
@@ -246,8 +250,8 @@ export function renderEditorial(route, tr, ctx = {}) {
         <div class="page-kicker">${tr('RinkSpace 技术架构', 'RINKSPACE / HOW IT WORKS')}</div>
         <h1>${phrases(tr('从一路|转播镜头，|还原三维的|冰上滑行', 'Rebuilding skating in 3D from a single broadcast camera'))}</h1>
         <p class="page-lead">${tr(
-          '花样滑冰比赛没有动作捕捉，也没有穿戴传感器，能用的只有一路不停摇移、变焦的转播画面。RinkSpace 从这路画面里求出冰场的三维结构、每一帧的相机位置，以及选手的身体姿态和两只冰鞋的运动，再交给浏览器实时渲染。',
-          'Figure skating competitions have no motion capture and no wearable sensors. All there is to work with is one broadcast camera that keeps panning and zooming. RinkSpace recovers the rink’s 3D layout, the camera pose in every frame, and the skater’s body and both skates from that footage, then renders the result live in your browser.'
+          '这五套节目使用单路转播。镜头会切换、摇移、变焦。我们从同一份原片估计场地、分镜头相机、人体与冰鞋轨迹，再由浏览器渲染。自由观察视角展示的是一套可能的三维解。',
+          'These five programs use a single broadcast feed with cuts, pans and zooms. We estimate the rink, per-shot cameras, pose and skates from the same source. Free viewpoints display one plausible 3D solution.'
         )}</p>
       </header>
 
@@ -277,16 +281,16 @@ export function renderEditorial(route, tr, ctx = {}) {
             <span class="tech-step">03</span>
             <h3>${tr('选手', 'The skater')}</h3>
             <p>${tr(
-              '在冰场和相机的约束下，拟合整套节目的身体姿态和两只冰鞋的位置与朝向，同时算出身体重心在冰面上的轨迹和速度。',
-              'With the rink and camera fixed, the solver fits the skater’s body pose and the position and orientation of both skates across the whole program, along with the path and speed of the body’s center of mass on the ice.'
+              '保留全片原始观测拟合，按原片时间对局部姿态施加骨段连续、踝鞋刚性绑定和鞋刀净空约束。出画段依赖推断，遮挡下的左右身份和深度仍有歧义。',
+              'We retain the full observation fit and constrain local pose continuity, rigid ankle mounts and skate clearance on the original clock. Off-screen legs are inferred. Occlusion can leave side and depth ambiguous.'
             )}</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>${tr('浏览器', 'Your browser')}</h3>
             <p>${tr(
-              '结果打包成轻量的 glTF 文件，逐帧核对后发布。浏览器用这些数据驱动人体模型和冰场，实时渲染。',
-              'Results are packed into compact glTF files and checked frame by frame before release. Your browser uses them to drive the body model and the rink in real time.'
+              '网页使用简化人体与重建鞋面，按原片曝光播放。逐帧读回关节和刀身参考点，另以 1 毫秒网格检查原生模型与网页插值的双鞋、部分骨轴和冰面。采样间隙、软组织和三维绝对位置仍有限制。',
+              'The player uses a simplified body and reconstructed boots at source exposures. We read back joints and blade references, then sample the native and interpolated web models every millisecond for skate, selected limb-axis and ice conflicts. Sub-sample contacts, soft tissue and absolute 3D positions remain uncertain.'
             )}</p>
           </article>
         </div>
@@ -349,8 +353,8 @@ export function renderEditorial(route, tr, ctx = {}) {
               <tr>
                 <td><strong>${tr('选手与冰鞋', 'Skater & skates')}</strong></td>
                 <td>${tr(
-                  '每一帧的关节旋转驱动人体模型，两只冰鞋按各自的位置和朝向同步播放。',
-                  'Per-frame joint rotations drive the body model; each skate follows its own position and orientation.'
+                  '每一帧的关节旋转驱动人体模型。新版五套回放将冰鞋固定在对应踝关节，鞋面与原生模型存在差异。',
+                  'Per-frame joint rotations drive the body. The five updated replays attach each skate to its ankle. Boot geometry differs from the native model.'
                 )}</td>
               </tr>
               <tr>

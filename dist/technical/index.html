@@ -18,11 +18,11 @@
   <meta property="og:url" content="https://rinksciencelab.org/technical/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Technical Architecture — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="How RinkSpace recovers a 3D rink, the camera in every frame, the skater’s pose and both blades from a single broadcast camera, and the GPU solver behind it.">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261216c">
   <link rel="stylesheet" href="../assets/style.css?v=20261216c">
 </head>
@@ -46,7 +46,7 @@
       <header class="ed-header">
         <div class="page-kicker">RINKSPACE / HOW IT WORKS</div>
         <h1>Rebuilding skating in 3D from a single broadcast camera</h1>
-        <p class="page-lead">Figure skating competitions have no motion capture and no wearable sensors. All there is to work with is one broadcast camera that keeps panning and zooming. RinkSpace recovers the rink’s 3D layout, the camera pose in every frame, and the skater’s body and both skates from that footage, then renders the result live in your browser.</p>
+        <p class="page-lead">These five programs use a single broadcast feed with cuts, pans and zooms. We estimate the rink, per-shot cameras, pose and skates from the same source. Free viewpoints display one plausible 3D solution.</p>
       </header>
 
       <section class="ed-section">
@@ -68,12 +68,12 @@
           <article class="tech-card">
             <span class="tech-step">03</span>
             <h3>The skater</h3>
-            <p>With the rink and camera fixed, the solver fits the skater’s body pose and the position and orientation of both skates across the whole program, along with the path and speed of the body’s center of mass on the ice.</p>
+            <p>We retain the full observation fit and constrain local pose continuity, rigid ankle mounts and skate clearance on the original clock. Off-screen legs are inferred. Occlusion can leave side and depth ambiguous.</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>Your browser</h3>
-            <p>Results are packed into compact glTF files and checked frame by frame before release. Your browser uses them to drive the body model and the rink in real time.</p>
+            <p>The player uses a simplified body and reconstructed boots at source exposures. We read back joints and blade references, then sample the native and interpolated web models every millisecond for skate, selected limb-axis and ice conflicts. Sub-sample contacts, soft tissue and absolute 3D positions remain uncertain.</p>
           </article>
         </div>
       </section>
@@ -122,7 +122,7 @@
               </tr>
               <tr>
                 <td><strong>Skater & skates</strong></td>
-                <td>Per-frame joint rotations drive the body model; each skate follows its own position and orientation.</td>
+                <td>Per-frame joint rotations drive the body. The five updated replays attach each skate to its ankle. Boot geometry differs from the native model.</td>
               </tr>
               <tr>
                 <td><strong>Elements & downloads</strong></td>

@@ -16,7 +16,7 @@ import {
 } from './site-ui.js?v=20261216c';
 
 const fmtCount = n => Number(n || 0).toLocaleString('en-US');
-const fmtNum = (v, d = 1) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
+const fmtNum = (v, d = 1) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
 
 /** High-contrast 5-stop perceptual speed colormap optimized for light glacial-white ice (#f8fcff). */
 const SPEED_STOPS = [
@@ -50,7 +50,7 @@ const HOLD_COLORS = ['#175cff', '#8f6cf5', '#0d9488', '#e8950c', '#db2777'];
 const SUPPORT_3_COLORS = ['#e8950c', '#0284c7', '#e11d48', '#7c8ea6'];
 
 const TIER_LABELS = {
-  T1: { zh: '稳健测量', en: 'Robust' },
+  T1: { zh: '条件稳健', en: 'Conditional' },
   T2: { zh: '模型反演', en: 'Modeled' },
   T3: { zh: '实验探索', en: 'Exploratory' },
   T4: { zh: '边界探针', en: 'Boundary Probe' },
@@ -58,20 +58,20 @@ const TIER_LABELS = {
 
 const TIER_SUMMARIES = {
   T1: {
-    zh: '由多帧轨迹与冰场几何/重力定律直接锁定，口径透明且数值稳健。',
-    en: 'Anchored by multi-frame tracking and explicit rink geometry or gravity physics.',
+    zh: '给定尺度、分段和滤波条件下较稳定，绝对误差未标定。',
+    en: 'Relatively stable at the stated scale, segmentation and smoothing. Absolute errors are uncalibrated.',
   },
   T2: {
-    zh: '由三维人体模型、刚体冰鞋与物理约束联合反演，整体趋势与分布可靠。',
-    en: 'Jointly inferred from the 3D body model, rigid skates, and physical constraints.',
+    zh: '依赖三维人体、鞋刀模型或接触假设。',
+    en: 'Depends on model geometry, posture or contact assumptions.',
   },
   T3: {
-    zh: '受 50 fps 帧间隔或单机位视线深度制约，误差带较宽，供技术现象探索。',
-    en: 'Constrained by 50 fps frame spacing or single-camera depth; exploratory with wider bounds.',
+    zh: '对视角、阈值或局部姿态敏感，适合定位复查。',
+    en: 'Sensitive to viewpoint, thresholds or local pose. Use for review.',
   },
   T4: {
-    zh: '逼近 1080p50 单目转播分辨极限，仅呈现连续物理曲线，绝不作裁判判定。',
-    en: 'Near single-camera 1080p50 observability limits; continuous curves only, never judging calls.',
+    zh: '展示方向变化等边界探针，无法据此判罚。',
+    en: 'Directional probes at the resolution limit. Insufficient for judging.',
   },
 };
 
@@ -98,7 +98,8 @@ const STAT_ROLE_LABELS = {
 };
 
 export function renderTierBadge(tier, lang, root = './', linkToGuide = true) {
-  const t = TIER_LABELS[tier] ? tier : 'T2';
+  if (!TIER_LABELS[tier]) return '';
+  const t = tier;
   const label = `${t} · ${TIER_LABELS[t][lang === 'zh' ? 'zh' : 'en']}`;
   if (!linkToGuide) {
     return `<span class="km-tier km-tier-${t}">${esc(label)}</span>`;
@@ -144,7 +145,8 @@ export function extractCompactReport(rep, glbStats = null) {
         theoretical_gT2_cm: j.metrics?.com_height_rise?.theoretical_gT2_cm ?? null,
         blade_peak_cm: j.metrics?.com_height_rise?.lowest_blade_peak_cm ?? null,
         distance_m: j.metrics?.horizontal_distance?.value ?? null,
-        distance_tier: j.metrics?.horizontal_distance?.tier ?? 'T1',
+        distance_tier: j.metrics?.horizontal_distance?.tier,
+      review: Boolean(j.quality_flags?.length),
         takeoff_angle_deg: j.metrics?.takeoff_angle_deg?.value ?? null,
         peak_rps: j.metrics?.peak_rotational_speed?.value ?? null,
         mean_rps: j.metrics?.peak_rotational_speed?.mean_rps ?? null,
@@ -192,12 +194,12 @@ export function extractCompactReport(rep, glbStats = null) {
     t_prog_range: s.t_prog_range,
     duration_s: s.duration_s,
     center_xy_m: s.center_xy_m || [0, 0],
-    total_revs: s.metrics?.total_revolutions?.value ?? 0,
-    holds_revs: s.metrics?.total_revolutions?.holds_sum_revolutions ?? 0,
-    mean_rps: s.metrics?.mean_rps?.value ?? 0,
-    peak_rps: s.metrics?.mean_rps?.peak_rps ?? 0,
+    total_revs: s.metrics?.total_revolutions?.value ?? null,
+    holds_revs: s.metrics?.total_revolutions?.holds_sum_revolutions ?? null,
+    mean_rps: s.metrics?.mean_rps?.value ?? null,
+    peak_rps: s.metrics?.mean_rps?.peak_rps ?? null,
     centering_cm: s.metrics?.steady_centering_p50?.value ?? null,
-    centering_tier: s.metrics?.steady_centering_p50?.tier ?? 'T2',
+    centering_tier: s.metrics?.steady_centering_p50?.tier,
     holds: (s.holds || []).map(h => ({
       label_zh: h.label_zh || h.name,
       label_en: h.label_en || h.name,
@@ -213,6 +215,7 @@ export function extractCompactReport(rep, glbStats = null) {
     duration_s: rep.provenance?.duration_s || 0,
     frames: rep.provenance?.frames || 0,
     fps: rep.provenance?.native_fps || 50,
+    tiers: Object.fromEntries(Object.entries(rep.overview).map(([k,v]) => [k,v?.tier])),
     rink_geometry_m: rep.provenance?.rink_geometry_m || { length: 60, width: 30, corner_radius: 8.5 },
     judges_side_y_sign: rep.spatial_and_3d_expression?.facing_judges_pct?.judges_side_y_sign ?? -1,
     segmentation: {
@@ -224,16 +227,16 @@ export function extractCompactReport(rep, glbStats = null) {
       stationary_intervals: rep.segmentation?.stationary_intervals || [],
     },
     overview: {
-      active_avg_kmh: rep.overview.active_average_speed?.value ?? 0,
-      all_mean_kmh: rep.overview.active_average_speed?.all_programme_mean_kmh ?? 0,
-      hud_peak_kmh: glbStats?.peakKmh ?? rep.overview.peak_speed?.value ?? 0,
-      hud_peak_frame: glbStats?.peakFrame ?? rep.overview.peak_speed?.frame ?? 0,
+      active_avg_kmh: rep.overview.active_average_speed?.value ?? null,
+      all_mean_kmh: rep.overview.active_average_speed?.all_programme_mean_kmh ?? null,
+      hud_peak_kmh: rep.overview.peak_speed?.value ?? null,
+      hud_peak_frame: rep.overview.peak_speed?.frame ?? null,
       smooth_peak_kmh: rep.overview.peak_speed?.value ?? 0,
       smooth_peak_frame: rep.overview.peak_speed?.frame ?? 0,
-      active_dist_m: rep.overview.active_distance?.value ?? 0,
-      total_dist_m: rep.overview.active_distance?.total_distance_m ?? 0,
-      coverage_r15_pct: rep.overview.ice_coverage_geometric?.value ?? 0,
-      high_speed_ratio_pct: rep.overview.high_speed_ratio?.value ?? 0,
+      active_dist_m: rep.overview.active_distance?.value ?? null,
+      total_dist_m: rep.overview.active_distance?.total_distance_m ?? null,
+      coverage_r15_pct: rep.overview.ice_coverage_geometric?.value ?? null,
+      high_speed_ratio_pct: rep.overview.high_speed_ratio?.value ?? null,
     },
     stsq_window: rep.pacing_and_distribution?.open_ice_pacing?.dense_footwork_window || null,
     jump_elements: jumpElements,
@@ -245,6 +248,7 @@ export function extractCompactReport(rep, glbStats = null) {
       com_x_m: tl.com_x_m || [],
       com_y_m: tl.com_y_m || [],
       speed_kmh: tl.speed_kmh || [],
+      speed_valid: tl.speed_valid || [],
       phase: tl.phase || [],
     },
   };
@@ -307,7 +311,7 @@ export function renderCompactJumpTabHtml(je, lang, root = './') {
           (p, idx) => `<div class="km-part-box">
             <div class="km-part-head">
               <span>${tr(`第 ${idx + 1} 跳`, `Jump ${idx + 1}`)} · ${esc(p.code)}</span>
-              ${renderTierBadge(p.distance_tier || 'T2', lang, root)}
+              <small>${p.review ? tr('局部需复查','Review flagged') : tr('分项等级见详报','See tiers in full report')}</small>
             </div>
             <dl class="km-part-dl">
               <div><dt>${tr('重心腾空高度', 'CoM height rise')}</dt><dd>${fmtNum(p.com_rise_cm, 1)} cm</dd></div>
@@ -322,6 +326,7 @@ export function renderCompactJumpTabHtml(je, lang, root = './') {
   } else {
     const p = je.parts?.[0] || {};
     statsTop = `<div class="km-jump-solo-grid">
+      ${p.review ? `<small style="grid-column:1/-1" class="km-kpi-note">${tr('此跳有局部复查标记','Local review flag')}</small>` : ''}
       <div class="km-mini-tile">
         <span>${tr('重心腾空高度', 'CoM height rise')}</span>
         <strong>${fmtNum(p.com_rise_cm, 1)} cm</strong>
@@ -350,8 +355,8 @@ export function renderCompactJumpTabHtml(je, lang, root = './') {
         <div class="km-jump-name">${esc(title)}</div>
         <div class="km-card-sub">${
           je.is_combo
-            ? tr('蓝线：实测身体重心轨迹 · 绿虚线：两段纯腾空重力抛物线 · 橙线：最低冰刀距冰高度', 'Blue: 3D CoM trajectory · Green dashed: airborne gravity arches · Amber: lowest blade clearance')
-            : tr('蓝线：实测身体重心轨迹 · 绿虚线：纯腾空重力抛物线 · 橙线：最低冰刀距冰高度', 'Blue: 3D CoM trajectory · Green dashed: airborne gravity parabola · Amber: lowest blade clearance')
+            ? tr('蓝线：模型质心轨迹 · 绿虚线：两段过阈窗口重力抛物线 · 橙线：最低冰刀距冰高度', 'Blue: 3D CoM trajectory · Green dashed: airborne gravity arches · Amber: lowest blade clearance')
+            : tr('蓝线：模型质心轨迹 · 绿虚线：过阈窗口重力抛物线 · 橙线：最低冰刀距冰高度', 'Blue: 3D CoM trajectory · Green dashed: airborne gravity parabola · Amber: lowest blade clearance')
         }</div>
       </div>
       <button type="button" class="km-seek-pill" data-moment-frame="${je.seek_frame}" title="${esc(tr('在上方三维播放器中观看此跳', 'Watch this jump in the 3D player above'))}">▸ ${tr('在 3D 中回看', 'Watch in 3D')} · ${seekTime}</button>
@@ -437,11 +442,12 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
       </div>
     </div>
 
+    <p class="km-card-sub">${tr('单机位三维估计，米制尺度待外部校核。行进段含腾空。出画、姿态复查和异常步附近的速度留空。','Single-camera estimates with unverified scale. Moving time includes flights. Speeds are blank for inferred legs, pose review and suspect steps.')}</p>
     <div class="km-kpi-grid">
       <div class="km-kpi">
         <div class="km-kpi-top">
-          <span class="km-kpi-label">${tr('纯滑行均速', 'Active gliding speed')}</span>
-          ${renderTierBadge('T1', lang, root)}
+          <span class="km-kpi-label">${tr('行进段均速', 'Moving average speed')}</span>
+          ${renderTierBadge(compactReport.tiers?.active_average_speed, lang, root)}
         </div>
         <div class="km-kpi-val"><span class="km-kpi-approx">≈</span><strong>${fmtNum(ov.active_avg_kmh, 1)}</strong><span class="km-kpi-unit">km/h</span></div>
         <div class="km-kpi-note">${tr(`已剔除旋转与定姿（含全片为 ${fmtNum(ov.all_mean_kmh, 1)} km/h）`, `Excludes spins & holds (${fmtNum(ov.all_mean_kmh, 1)} km/h overall)`)}</div>
@@ -449,17 +455,17 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
 
       <div class="km-kpi">
         <div class="km-kpi-top">
-          <span class="km-kpi-label">${tr('最高滑行速度', 'Top skating speed')}</span>
+          <span class="km-kpi-label">${tr('有效段平滑峰值', 'Filtered active peak')}</span>${renderTierBadge(compactReport.tiers?.peak_speed, lang, root)}
           <button type="button" class="km-seek-pill" data-moment-frame="${ov.hud_peak_frame}" title="${esc(tr('跳到最高速度这一刻', 'Jump to peak speed moment'))}">▸ ${fmtTime(ov.hud_peak_frame / fps)}</button>
         </div>
-        <div class="km-kpi-val"><span class="km-kpi-approx">≈</span><strong>${Math.round(ov.hud_peak_kmh)}</strong><span class="km-kpi-unit">km/h</span></div>
-        <div class="km-kpi-note">${tr('与上方 3D 播放器左上角滑速表一致', 'Matches the 3D player speed HUD')}</div>
+        <div class="km-kpi-val"><span class="km-kpi-approx">≈</span><strong>${fmtNum(ov.hud_peak_kmh, 1)}</strong><span class="km-kpi-unit">km/h</span></div>
+        <div class="km-kpi-note">${tr('排除下肢推断、姿态复查和异常步前后各 0.32 秒','Excludes inferred legs, pose review and ±0.32 s around suspect steps.')}</div>
       </div>
 
       <div class="km-kpi">
         <div class="km-kpi-top">
-          <span class="km-kpi-label">${tr('有效滑行距离', 'Active distance')}</span>
-          ${renderTierBadge('T1', lang, root)}
+          <span class="km-kpi-label">${tr('行进段距离', 'Active distance')}</span>
+          ${renderTierBadge(compactReport.tiers?.active_distance, lang, root)}
         </div>
         <div class="km-kpi-val"><span class="km-kpi-approx">≈</span><strong>${fmtCount(Math.round(ov.active_dist_m))}</strong><span class="km-kpi-unit">${tr('米', 'm')}</span></div>
         <div class="km-kpi-note">${tr(`高速滑行 (≥18 km/h) 占 ${fmtNum(ov.high_speed_ratio_pct, 1)}%`, `${fmtNum(ov.high_speed_ratio_pct, 1)}% skated at ≥18 km/h`)}</div>
@@ -468,7 +474,7 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
       <div class="km-kpi">
         <div class="km-kpi-top">
           <span class="km-kpi-label">${tr('冰面几何覆盖', 'Ice coverage')}</span>
-          ${renderTierBadge('T1', lang, root)}
+          ${renderTierBadge(compactReport.tiers?.ice_coverage_geometric, lang, root)}
         </div>
         <div class="km-kpi-val"><strong>${fmtNum(ov.coverage_r15_pct, 1)}</strong><span class="km-kpi-unit">%</span></div>
         <div class="km-kpi-note">${tr('重心轨迹 1.5 m 扫掠面积占标准冰场比例', '1.5 m sweep around CoM path across 60×30 m rink')}</div>
@@ -531,7 +537,7 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
             <div class="km-card-sub">${tr('与上方 3D 播放器实时联动 · 点击或拖动时间轴可任意跳转', 'Live-synced with 3D playback · Click or drag anywhere to scrub')}</div>
           </div>
           <div class="km-legend-inline">
-            <span><i class="km-dot" style="background:#0d9488"></i>${tr(`纯滑行均速 ${fmtNum(ov.active_avg_kmh, 1)} km/h`, `Active mean ${fmtNum(ov.active_avg_kmh, 1)} km/h`)}</span>
+            <span><i class="km-dot" style="background:#0d9488"></i>${tr(`行进段均速 ${fmtNum(ov.active_avg_kmh, 1)} km/h`, `Active mean ${fmtNum(ov.active_avg_kmh, 1)} km/h`)}</span>
           </div>
         </div>
         <div class="km-canvas-box">
@@ -570,7 +576,7 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
         <div class="km-card-head">
           <div>
             <h2 class="km-card-title">${tr('旋转动作概览', 'Scored Spins')}</h2>
-            <div class="km-card-sub">${tr('物理总圈数（入转至出转）、平均/峰值转速与前掌旋转弧稳态定心半径', 'Total physical revolutions, spin speed, and steady rocker centering radius')}</div>
+            <div class="km-card-sub">${tr('登记窗口骨盆净转圈数、平均/峰值转速与前掌旋转弧分段加权定心半径', 'Net pelvis turns, spin speed, and per-hold rocker radius')}</div>
           </div>
         </div>
         <div class="km-spin-list">
@@ -587,9 +593,9 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
                 </div>
                 <div class="km-spin-holds-tags">${holdTags}</div>
                 <div class="km-spin-metrics">
-                  <div><span>${tr('物理总圈数', 'Total revs')}</span><strong>${fmtNum(sp.total_revs, 1)} ${tr('圈', 'rev')}</strong></div>
+                  <div><span>${tr('骨盆净圈数', 'Net pelvis revs')}</span><strong>${fmtNum(sp.total_revs, 1)} ${tr('圈', 'rev')}</strong></div>
                   <div><span>${tr('均速 / 峰值转速', 'Mean / Peak')}</span><strong>${fmtNum(sp.mean_rps, 2)} / ${fmtNum(sp.peak_rps, 2)} <small>rps</small></strong></div>
-                  <div><span>${tr('稳态定心半径', 'Centering P50')}</span><strong>${sp.centering_cm !== null ? `${fmtNum(sp.centering_cm, 1)} cm` : '—'}</strong></div>
+                  <div><span>${tr('分段加权定心半径', 'Weighted centering')}</span><strong>${sp.centering_cm !== null ? `${fmtNum(sp.centering_cm, 1)} cm` : '—'}</strong></div>
                 </div>
               </div>`;
             })
@@ -602,8 +608,8 @@ export function renderProgramDashboard(row, lang, root = './', { version = null,
       <div class="km-cta-copy">
         <strong>${tr('探索完整单节目三维运动学报告', 'Explore the Full Single-Program 3D Kinematics Report')}</strong>
         <p>${tr(
-          '查看前后半程巡航速度对比、多图层用刃深度、空中惯量收紧曲线、旋转分姿态定心圆轨迹与 ISU 难度步法明细。',
-          'Inspect half-by-half cruising speed, multi-layer edge lean, airborne inertia compression, per-hold spin centering circles, and ISU difficult turn clusters.'
+          '查看分段速度、等效倾角、空中惯量、分姿态定心与步法候选明细。',
+          'Inspect pace, equivalent lean, inertia, per-hold centering and turn candidates.'
         )}</p>
       </div>
       <div class="km-meta-actions">
@@ -831,9 +837,10 @@ export function drawGlacialRinkCanvas(canvas, data, state) {
     const layer = state.layer || 'speed';
     if (layer === 'support') {
       const st = tl.support_display_state ? tl.support_display_state[i] : 3;
-      return SUPPORT_3_COLORS[st] || SUPPORT_3_COLORS[3];
+      return SUPPORT_3_COLORS[st] || '#94a3b8';
     }
     if (layer === 'edge') {
+      if (tl.edge_valid?.[i] === false) return '#94a3b8';
       const deg = tl.signed_lean_deg ? tl.signed_lean_deg[i] : 0;
       if (Math.abs(deg) < 8) return 'rgba(130, 148, 168, 0.65)';
       const a = 0.45 + 0.55 * Math.min(1, Math.abs(deg) / 28);
@@ -842,7 +849,7 @@ export function drawGlacialRinkCanvas(canvas, data, state) {
     if (layer === 'dwell') {
       return 'rgba(16, 29, 51, 0.34)';
     }
-    return glacialSpeedColor(tl.speed_kmh[i]);
+    return tl.speed_valid?.[i] === false ? '#94a3b8' : glacialSpeedColor(tl.speed_kmh[i]);
   };
 
   // Pass 1: Ghost background path when segment filter is active
@@ -1114,29 +1121,30 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.restore();
   }
 
-  // Soft area fill under speed curve
-  ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < tl.count; i++) {
-    const x = tx(tl.t_prog_s[i]);
-    const y = vy(tl.speed_kmh[i]);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.lineTo(tx(tl.t_prog_s[tl.count - 1]), pt + speedH);
-  ctx.lineTo(tx(tl.t_prog_s[0]), pt + speedH);
-  ctx.closePath();
-  const areaGrad = ctx.createLinearGradient(0, pt, 0, pt + speedH);
-  areaGrad.addColorStop(0, 'rgba(23, 92, 255, 0.18)');
-  areaGrad.addColorStop(1, 'rgba(23, 92, 255, 0.01)');
-  ctx.fillStyle = areaGrad;
-  ctx.fill();
-  ctx.restore();
+// Leave gaps across suspect time steps in both line and readout.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   // Speed line colored by speed stops
   ctx.lineWidth = 2.0;
   ctx.lineJoin = 'round';
   for (let i = 1; i < tl.count; i++) {
+    if (tl.speed_valid?.[i] === false || tl.speed_valid?.[i-1] === false) continue;
     ctx.strokeStyle = glacialSpeedColor(tl.speed_kmh[i]);
     ctx.beginPath();
     ctx.moveTo(tx(tl.t_prog_s[i - 1]), vy(tl.speed_kmh[i - 1]));
@@ -1203,7 +1211,8 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
 
     if (tl.signed_lean_deg) {
       for (let i = 0; i < tl.count; i++) {
-        const d = Math.max(-38, Math.min(38, tl.signed_lean_deg[i] || 0));
+        if (tl.edge_valid?.[i] === false) continue;
+          const d = Math.max(-38, Math.min(38, tl.signed_lean_deg[i] || 0));
         const bh = (d / 38) * (edH / 2 - 2);
         ctx.fillStyle = d >= 0 ? 'rgba(2, 132, 199, 0.75)' : 'rgba(219, 39, 119, 0.75)';
         ctx.fillRect(tx(tl.t_prog_s[i]), d >= 0 ? edMid - bh : edMid, segW + 0.4, Math.abs(bh));
@@ -1233,6 +1242,7 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.moveTo(cx, pt);
     ctx.lineTo(cx, bottomY);
     ctx.stroke();
+    if (tl.speed_valid?.[curIdx] !== false) {
     const cy = vy(tl.speed_kmh[curIdx]);
     ctx.fillStyle = '#175cff';
     ctx.strokeStyle = '#ffffff';
@@ -1241,6 +1251,7 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1633,7 +1644,7 @@ export function mountProgramDashboard(containerEl, compactReport, { lang = 'en',
   function syncReadout(idx) {
     if (idx < 0 || idx >= tl.count) return;
     if (roTime) roTime.textContent = fmtTime(tl.t_prog_s[idx], true);
-    if (roSpd) roSpd.textContent = `${tl.speed_kmh[idx].toFixed(1)} km/h`;
+    if (roSpd) roSpd.textContent = tl.speed_valid?.[idx] === false ? '—' : `${fmtNum(tl.speed_kmh[idx], 1)} km/h`;
     if (roPhase) roPhase.textContent = PHASE_LABELS[tl.phase[idx]] || PHASE_LABELS[0];
   }
 
@@ -1824,8 +1835,8 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
           </div>`
         : '';
 
-      const airRev = m.air_revolutions?.value ?? 0;
-      const airDeg = Math.round(airRev * 360);
+      const airRev = m.air_revolutions?.value ?? null;
+      const airDeg = airRev == null ? '—' : Math.round(airRev * 360);
       const pmBand = m.air_revolutions?.pm1_frame_band || [airRev, airRev];
       const losDeg = m.horizontal_distance?.flight_vs_los_deg;
       const ic = m.inertia_compression_ratio || {};
@@ -1839,31 +1850,36 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
       const glFoot = footName(toProbe.gliding_foot, lang);
       const glDir =
         toProbe.glide_direction === 'forward' ? tr('前滑', 'forward') : tr('后滑', 'backward');
-      const edgeSeq = (toProbe.signed_edge_deg || []).map(v => (v > 0 ? `+${v}` : `${v}`)).join('°, ');
-      const laSeq = (laProbe.blade_vs_exit_axis_deg || []).map(v => `${v}°`).join(', ');
+      const edgeSeq = (toProbe.signed_edge_deg || []).map((v,i) => `${fmtNum(toProbe.t_rel_to_s?.[i] * 1000,0)} ms / ${v > 0 ? '+' : ''}${v}°`).join(', ');
+      const laSeq = (laProbe.blade_vs_exit_axis_deg || []).map((v,i) => `${fmtNum(laProbe.t_rel_land_s?.[i]*1000,0)} ms / ${v}°`).join(', ');
 
       return `${partHeading}
+      <div class="km-kpi-note">${tr('双刀均越过 10 mm 为腾空。变更阈值后时长会变化。缺少足够样本时留空。','Flight requires both blades above 10 mm. Duration varies with the threshold. Insufficient samples appear as dashes.')}</div>
+      <div class="km-kpi-note">${tr('阈值敏感性','Threshold sensitivity')} · ${[5,10,15,20].map(mm => `${mm} mm / ${fmtNum(j.threshold_sensitivity_s?.[mm],3)} s`).join(' · ')}</div>
+      ${j.quality_flags?.length ? `<p class="km-kpi-note">${tr('需复查','Review')} · ${j.quality_flags.map(f => esc(({local_pose:tr('局部姿态修正或左右身份存疑','Pose correction or side ambiguity'),image_step:tr('图像时间步异常','Suspect image step'),visibility:tr('下肢推断','Inferred lower body'), identity:tr('左右身份存疑','Side uncertain'), no_clear_crossing:tr('未定位过阈，使用登记窗','No clear crossing, registered window used')})[f] || f)).join(' · ')}</p>` : ''}
       <div class="km-three-col">
         <div class="km-part-box">
-          <div class="km-part-head"><span>${tr('重心腾空抬升', 'CoM Height Rise')}</span>${renderTierBadge(m.com_height_rise?.tier || 'T2', lang, root)}</div>
-          <div class="km-kpi-val"><strong>${fmtNum(m.com_height_rise?.value, 1)}</strong><span class="km-kpi-unit">cm</span> <span class="km-kpi-note">(${esc(m.com_height_rise?.uncertainty || '')})</span></div>
+          <div class="km-part-head"><span>${tr('重心腾空抬升', 'CoM Height Rise')}</span>${renderTierBadge(m.com_height_rise?.tier, lang, root)}</div>
+          <div class="km-kpi-val"><strong>${fmtNum(m.com_height_rise?.value, 1)}</strong><span class="km-kpi-unit">cm</span></div>
           <div class="km-kpi-note">${tr(
-            `重力理论 1/8gT² = ${fmtNum(m.com_height_rise?.theoretical_gT2_cm, 1)} cm · 最低冰刀离冰峰值 ${fmtNum(m.com_height_rise?.lowest_blade_peak_cm, 1)} cm · 3D 抛物线残差 ${fmtNum(j.ballistic_rms_mm, 1)} mm`,
+            `重力理论 1/8gT² = ${fmtNum(m.com_height_rise?.theoretical_gT2_cm, 1)} cm · 最低冰刀离冰峰值 ${fmtNum(m.com_height_rise?.lowest_blade_peak_cm, 1)} cm · 模型内弹道残差 ${fmtNum(j.ballistic_rms_mm, 1)} mm`,
             `Theoretical 1/8gT² = ${fmtNum(m.com_height_rise?.theoretical_gT2_cm, 1)} cm · Peak blade clearance ${fmtNum(m.com_height_rise?.lowest_blade_peak_cm, 1)} cm · 3D parabola RMS ${fmtNum(j.ballistic_rms_mm, 1)} mm`
           )}</div>
         </div>
 
         <div class="km-part-box">
-          <div class="km-part-head"><span>${tr('水平远度与起跳仰角', 'Horizontal Span & Angle')}</span>${renderTierBadge(m.horizontal_distance?.tier || 'T1', lang, root)}</div>
-          <div class="km-kpi-val"><strong>${fmtNum(m.horizontal_distance?.value, 2)}</strong><span class="km-kpi-unit">m</span> <span class="km-kpi-note">(${esc(m.horizontal_distance?.uncertainty || '')})</span></div>
+          <div class="km-part-head"><span>${tr('水平远度与起跳仰角', 'Horizontal Span & Angle')}</span>${renderTierBadge(m.horizontal_distance?.tier, lang, root)}</div>
+          <div class="km-kpi-val"><strong>${fmtNum(m.horizontal_distance?.value, 2)}</strong><span class="km-kpi-unit">m</span></div>
           <div class="km-kpi-note">${tr(
             `滞空 ${fmtNum(m.flight_time?.value, 3)} s · 起跳仰角 ${fmtNum(m.takeoff_angle_deg?.value, 1)}°${losDeg !== undefined ? ` · 与相机视线夹角 ${fmtNum(losDeg, 1)}°` : ''}`,
             `Flight ${fmtNum(m.flight_time?.value, 3)} s · Elevation ${fmtNum(m.takeoff_angle_deg?.value, 1)}°${losDeg !== undefined ? ` · ${fmtNum(losDeg, 1)}° vs camera ray` : ''}`
           )}</div>
+          ${m.flight_time?.value != null ? `<small>${tr('滞空','Flight')} ${renderTierBadge(m.flight_time.tier, lang, root)}</small>` : ''}
+          <small>${tr('仰角','Angle')} ${renderTierBadge(m.takeoff_angle_deg?.tier, lang, root)}</small>
         </div>
 
         <div class="km-part-box">
-          <div class="km-part-head"><span>${tr('进出滑速与助滑准备', 'Entry–Exit Speed & Setup')}</span>${renderTierBadge('T1', lang, root)}</div>
+          <div class="km-part-head"><span>${tr('进出滑速与助滑准备', 'Entry–Exit Speed & Setup')}</span>${renderTierBadge(m.entry_exit_speed?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(m.entry_exit_speed?.entry_kmh, 1)} → ${fmtNum(m.entry_exit_speed?.exit_kmh, 1)}</strong><span class="km-kpi-unit">km/h</span></div>
           <div class="km-kpi-note">${
             m.entry_exit_speed?.value !== null
@@ -1876,48 +1892,51 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
                 ? tr(` · 稳态进跳助滑 ${fmtNum(prepVal, 2)} s`, ` · ${fmtNum(prepVal, 2)} s steady approach`)
                 : ''
           }</div>
+          ${m.prep_telegraphing_time?.value != null ? `<small>${tr('助滑','Setup')} ${renderTierBadge(m.prep_telegraphing_time.tier, lang, root)}</small>` : ''}
         </div>
 
         <div class="km-part-box">
-          <div class="km-part-head"><span>${tr('峰值转速与惯量收紧', 'Peak Spin & Inertia Snap')}</span>${renderTierBadge('T2', lang, root)}</div>
+          <div class="km-part-head"><span>${tr('骨盆转速与惯量比', 'Peak pelvis rate and inertia ratio')}</span>${renderTierBadge(m.peak_rotational_speed?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(m.peak_rotational_speed?.value, 2)}</strong><span class="km-kpi-unit">rev/s</span></div>
           <div class="km-kpi-note">${tr(
             `空中均速 ${fmtNum(m.peak_rotational_speed?.mean_rps, 2)} rev/s · 转动惯量压缩 ${fmtNum(ic.value, 2)}×（离冰后 ${fmtNum(ic.time_to_tight_air_ms, 0)} ms 收紧到位）`,
             `Mean ${fmtNum(m.peak_rotational_speed?.mean_rps, 2)} rev/s · Inertia compression ${fmtNum(ic.value, 2)}× (tight air in ${fmtNum(ic.time_to_tight_air_ms, 0)} ms)`
           )}</div>
+          ${m.inertia_compression_ratio?.value != null ? `<small>${tr('收紧','Inertia')} ${renderTierBadge(m.inertia_compression_ratio.tier, lang, root)}</small>` : ''}
         </div>
 
         <div class="km-part-box">
-          <div class="km-part-head"><span>${tr('离冰至触冰物理实转', 'Physical Airborne Rotation')}</span>${renderTierBadge('T3', lang, root)}</div>
+          <div class="km-part-head"><span>${tr('过阈窗口骨盆净转角', 'Pelvis rotation in flight window')}</span>${renderTierBadge(m.air_revolutions?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(airRev, 2)}</strong><span class="km-kpi-unit">${tr('圈', 'rev')} (≈${airDeg}°)</span></div>
           <div class="km-kpi-note">${tr(
-            `±1 帧区间 [${fmtNum(pmBand[0], 2)}, ${fmtNum(pmBand[1], 2)}] 圈 · 肩部实转 ${fmtNum(m.air_revolutions?.shoulder_rev, 2)} 圈 · `,
+            `±1 帧区间 [${fmtNum(pmBand[0], 2)}, ${fmtNum(pmBand[1], 2)}] 圈 · 肩轴净转角 ${fmtNum(m.air_revolutions?.shoulder_rev, 2)} 圈 · `,
             `±1-frame band [${fmtNum(pmBand[0], 2)}, ${fmtNum(pmBand[1], 2)}] rev · Shoulders ${fmtNum(m.air_revolutions?.shoulder_rev, 2)} rev · `
-          )}<a class="inline-link" href="${esc(guideAirHref)}">${tr('为何干净的三周跳空中约 2.2–2.6 圈？', 'Why are clean triples ~2.2–2.6 air revs?')}</a></div>
+           )}<a class="inline-link" href="${esc(guideAirHref)}">${tr('如何理解过阈窗口内的骨盆转角？', 'How is pelvis rotation defined?')}</a></div>
         </div>
 
         <div class="km-part-box">
-          <div class="km-part-head"><span>${tr('空中轴倾与落冰膝踝缓冲', 'Axis Tilt & Landing Cushion')}</span>${renderTierBadge('T2', lang, root)}</div>
+          <div class="km-part-head"><span>${tr('空中轴倾与落冰姿态变化', 'Axis Tilt & Landing Cushion')}</span>${renderTierBadge(m.air_axis_tilt?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(m.air_axis_tilt?.value, 1)}°</strong><span class="km-kpi-unit">${tr('平均轴倾', 'mean tilt')}</span></div>
           <div class="km-kpi-note">${tr(
             `最大轴倾 ${fmtNum(m.air_axis_tilt?.max_deg, 1)}° · 落冰重心缓冲下沉 ${fmtNum(cushCm, 1)} cm（支撑膝屈曲缓冲 +${fmtNum(cushDeg, 1)}°）`,
             `Max tilt ${fmtNum(m.air_axis_tilt?.max_deg, 1)}° · Landing CoM cushion ${fmtNum(cushCm, 1)} cm (+${fmtNum(cushDeg, 1)}° knee bend)`
           )}</div>
+          ${m.landing_equiv_g_force?.value != null ? `<small>${tr('缓冲代理','Landing proxy')} ${renderTierBadge(m.landing_equiv_g_force.tier, lang, root)}</small>` : ''}
         </div>
       </div>
 
-      <div class="km-probe-box" style="margin-top:0.65rem;">
+      ${j.quality_flags?.length ? '' : `      <div class="km-probe-box" style="margin-top:0.65rem;">
         <div class="km-probe-head">
-          <span>${esc(code)} · ${tr('连续物理边界探针（仅展示连续物理量，绝不作 e/! 或 q/< 裁判判定）', 'Continuous Physical Boundary Probes (no e/! or q/< judging calls)')}</span>
+          <span>${esc(code)} · ${tr('相对 10 mm 过阈时刻的刀向探针，仅供复查', 'Blade probes relative to the 10 mm crossings, for review')}</span>
           ${renderTierBadge('T4', lang, root)}
         </div>
-        <div><strong>${tr('点冰/离冰前单足进跳刃倾角序列', 'Pre-pick / pre-liftoff approach edge roll')} (${esc(glFoot)} · ${esc(glDir)} · ${tr('外刃为 + / 内刃为 −', 'Outside + / Inside −')} · ±${toProbe.uncertainty_half_band_deg ?? 6.5}°):</strong> [${esc(edgeSeq)}°]</div>
-        <div style="margin-top:0.22rem;"><strong>${tr('触冰前后冰刀相对滑出弧线偏角', 'Touchdown blade yaw vs exit curve')} (${tr(`50 fps 单帧跨度 ≈ ${fmtNum(laProbe.single_frame_quantization_deg, 0)}°`, `50 fps 1-frame step ≈ ${fmtNum(laProbe.single_frame_quantization_deg, 0)}°`)}):</strong> ${
+        <div><strong>${tr('点冰/离冰前单足进跳刃倾角序列', 'Pre-pick / pre-liftoff approach edge roll')} (${esc(glFoot)} · ${esc(glDir)} · ${tr('外刃为 + / 内刃为 −', 'Outside + / Inside −')}):</strong> ${esc(edgeSeq || '—')}</div>
+        <div style="margin-top:0.22rem;"><strong>${tr('刀向相对约六帧后质心反向速度', 'Blade vs reversed CoM velocity about six frames later')} (${tr(`最大相邻角差 ${fmtNum(laProbe.single_frame_quantization_deg, 0)}°`, `Largest adjacent step ${fmtNum(laProbe.single_frame_quantization_deg, 0)}°`)}):</strong> ${
           laProbe.touchdown_blade_vs_exit_deg !== undefined
-            ? `${tr('物理触冰时刻', 'At touchdown')} ${fmtNum(laProbe.touchdown_blade_vs_exit_deg, 1)}° · `
+            ? `${tr('过阈插值', 'Interpolated crossing')} ${fmtNum(laProbe.touchdown_blade_vs_exit_deg, 1)}° · `
             : ''
         }[${esc(laSeq)}]</div>
-      </div>`;
+      </div>`}`;
     })
     .join('');
 
@@ -1925,7 +1944,7 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
       <div>
         <div class="km-jump-name">${esc(title)}</div>
         <div class="km-card-sub">${tr(
-          `节目时间 ${fmtTime(je.t_prog_start_s)} – ${fmtTime(je.t_prog_end_s)} · 左图：重心与纯腾空重力抛物线 · 右图：转速与转动惯量收紧曲线`,
+          `节目时间 ${fmtTime(je.t_prog_start_s)} – ${fmtTime(je.t_prog_end_s)} · 左图：重心与过阈窗口重力抛物线 · 右图：转速与转动惯量收紧曲线`,
           `Program time ${fmtTime(je.t_prog_start_s)} – ${fmtTime(je.t_prog_end_s)} · Left: CoM & airborne gravity arch · Right: spin rate & inertia compression`
         )}</div>
       </div>
@@ -1967,8 +1986,8 @@ export function renderDetailedSpinTabHtml(sp, rowId, lang, root) {
         <td>${esc(footName(h.support_foot, lang))}</td>
         <td>${fmtNum(h.duration_s, 2)} s · <strong>${fmtNum(h.revolutions, 2)}</strong> ${tr('圈', 'rev')}</td>
         <td><strong>${fmtNum(h.mean_rps, 2)}</strong> <span class="po-muted">(${tr('峰', 'pk')} ${fmtNum(h.peak_rps, 2)})</span> rps</td>
-        <td>${fmtNum(h.centering_p50_cm, 1)} / ${fmtNum(h.centering_p90_cm, 1)} cm</td>
-        <td>${esc(losTxt)} ${renderTierBadge(h.centering_tier || 'T2', lang, root)}</td>
+        <td>${fmtNum(h.centering_p50_cm, 1)} / ${fmtNum(h.centering_p90_cm, 1)} cm<br><small>${tr('净漂移','Net drift')} ${fmtNum(h.net_drift_cm, 1)} cm</small></td>
+        <td>${esc(losTxt)} ${renderTierBadge(h.centering_tier, lang, root)}</td>
         <td>${esc(postureTxt)}</td>
       </tr>`;
     })
@@ -1978,8 +1997,8 @@ export function renderDetailedSpinTabHtml(sp, rowId, lang, root) {
       <div>
         <div class="km-jump-name">${esc(title)}</div>
         <div class="km-card-sub">${tr(
-          `节目时间 ${fmtTime(sp.t_prog_range[0])} – ${fmtTime(sp.t_prog_range[1])}（持续 ${fmtNum(sp.duration_s, 2)} s）· 旋转支点取冰刀前掌甜区 B_rocker`,
-          `Program time ${fmtTime(sp.t_prog_range[0])} – ${fmtTime(sp.t_prog_range[1])} (${fmtNum(sp.duration_s, 2)} s) · Pivot measured at blade rocker sweet spot`
+          `节目时间 ${fmtTime(sp.t_prog_range[0])} – ${fmtTime(sp.t_prog_range[1])}（持续 ${fmtNum(sp.duration_s, 2)} s）· 前掌参考点 B_rocker 估算，分姿态定中心`,
+          `Program time ${fmtTime(sp.t_prog_range[0])} – ${fmtTime(sp.t_prog_range[1])} (${fmtNum(sp.duration_s, 2)} s) · Rocker proxy with separate centers for each hold`
         )}</div>
       </div>
       <a class="km-seek-pill" href="${esc(deep3dHref(rowId, sp.frame_range?.[0] ?? 0, lang, root))}">▸ ${tr('在 3D 空间回放中查看', 'Open in 3D Spatial Replay')} · ${fmtTime(sp.t_prog_range[0])}</a>
@@ -1987,23 +2006,23 @@ export function renderDetailedSpinTabHtml(sp, rowId, lang, root) {
 
     <div class="km-three-col" style="margin-bottom:0.85rem;">
       <div class="km-part-box">
-        <div class="km-part-head"><span>${tr('物理总圈数（入转至出转）', 'Total Physical Revolutions')}</span>${renderTierBadge('T1', lang, root)}</div>
+        <div class="km-part-head"><span>${tr('登记窗口骨盆净转圈数', 'Net pelvis turns in registered window')}</span>${renderTierBadge(m.total_revolutions?.tier, lang, root)}</div>
         <div class="km-kpi-val"><strong>${fmtNum(m.total_revolutions?.value, 2)}</strong><span class="km-kpi-unit">${tr('圈', 'rev')}</span></div>
         <div class="km-kpi-note">${tr(
-          `各稳态姿态累计 ${fmtNum(m.total_revolutions?.holds_sum_revolutions, 2)} 圈 · 高速段(≥1.2 rps) ${fmtNum(m.total_revolutions?.sustained_gt1p2rps_revolutions, 2)} 圈`,
-          `${fmtNum(m.total_revolutions?.holds_sum_revolutions, 2)} rev across steady holds · ${fmtNum(m.total_revolutions?.sustained_gt1p2rps_revolutions, 2)} rev at ≥1.2 rps`
+          `两端各收 0.1 秒 ${fmtNum(m.mean_rps?.window_inner_revs,2)} 圈 · 肩轴 ${fmtNum(m.mean_rps?.shoulder_revs,2)} 圈 · 分姿态累计 ${fmtNum(m.total_revolutions?.holds_sum_revolutions, 2)} 圈 · 高速段(≥1.2 rps) ${fmtNum(m.total_revolutions?.sustained_gt1p2rps_revolutions, 2)} 圈`,
+          `${fmtNum(m.total_revolutions?.holds_sum_revolutions, 2)} rev across holds · Trimmed 0.1 s per end ${fmtNum(m.mean_rps?.window_inner_revs,2)} rev · Shoulders ${fmtNum(m.mean_rps?.shoulder_revs,2)} rev · ${fmtNum(m.total_revolutions?.sustained_gt1p2rps_revolutions, 2)} rev at ≥1.2 rps`
         )}</div>
       </div>
       <div class="km-part-box">
-        <div class="km-part-head"><span>${tr('平均与峰值转速', 'Mean & Peak Spin Rate')}</span>${renderTierBadge('T1', lang, root)}</div>
+        <div class="km-part-head"><span>${tr('平均与峰值转速', 'Mean & Peak Spin Rate')}</span>${renderTierBadge(m.mean_rps?.tier, lang, root)}</div>
         <div class="km-kpi-val"><strong>${fmtNum(m.mean_rps?.value, 2)}</strong><span class="km-kpi-unit">rev/s</span></div>
         <div class="km-kpi-note">${tr(
-          `98 分位峰值 ${fmtNum(m.mean_rps?.peak_rps, 2)} rev/s · 换姿顺时提速比 ${fmtNum(m.mean_rps?.acceleration_ratio, 2)}×`,
-          `P98 peak ${fmtNum(m.mean_rps?.peak_rps, 2)} rev/s · Posture acceleration ratio ${fmtNum(m.mean_rps?.acceleration_ratio, 2)}×`
+          `平滑 P98 与均速取大 ${fmtNum(m.mean_rps?.peak_rps, 2)} rev/s · 换姿顺时提速比 ${fmtNum(m.mean_rps?.acceleration_ratio, 2)}×`,
+          `Higher of smoothed P98 and mean ${fmtNum(m.mean_rps?.peak_rps, 2)} rev/s · Posture acceleration ratio ${fmtNum(m.mean_rps?.acceleration_ratio, 2)}×`
         )}</div>
       </div>
       <div class="km-part-box">
-        <div class="km-part-head"><span>${tr('稳态定心中位半径', 'Steady Centering Radius')}</span>${renderTierBadge(m.steady_centering_p50?.tier || 'T2', lang, root)}</div>
+        <div class="km-part-head"><span>${tr('各姿态定心半径中位数的加权均值', 'Weighted mean of per-hold median radii')}</span>${renderTierBadge(m.steady_centering_p50?.tier, lang, root)}</div>
         <div class="km-kpi-val"><strong>${fmtNum(m.steady_centering_p50?.value, 1)}</strong><span class="km-kpi-unit">cm</span></div>
         <div class="km-kpi-note">${
           m.steady_centering_p50?.transverse_std_cm !== null && m.steady_centering_p50?.transverse_std_cm !== undefined
@@ -2036,7 +2055,7 @@ export function renderDetailedSpinTabHtml(sp, rowId, lang, root) {
             <th>${tr('支撑足', 'Skating Foot')}</th>
             <th>${tr('时长 / 圈数', 'Duration / Revs')}</th>
             <th>${tr('均速 (峰值)', 'Mean (Peak)')}</th>
-            <th>${tr('定心半径 P50/P90', 'Centering P50/P90')}</th>
+            <th>${tr('定心半径 P50/P90', 'Weighted centering/P90')}</th>
             <th>${tr('横向 vs 景深轴分解', 'Transverse vs Camera Depth')}</th>
             <th>${tr('专属 3D 姿态几何指标', '3D Posture Geometry')}</th>
           </tr>
@@ -2049,7 +2068,7 @@ export function renderDetailedSpinTabHtml(sp, rowId, lang, root) {
 export function renderFootworkTableRows(events, filterMode, stsqWin, rowId, lang, root) {
   const tr = makeTr(lang);
   const filtered = (events || []).filter(ev => {
-    if (filterMode === 'difficult') return Boolean(ev.is_difficult_isu);
+    if (filterMode === 'difficult') return Boolean(ev.is_difficult_candidate);
     if (filterMode === 'stsq') {
       return stsqWin ? ev.t_prog_s >= stsqWin.t_prog_range[0] && ev.t_prog_s <= stsqWin.t_prog_range[1] && ev.kind !== 'unclassified_turn' : ev.kind !== 'unclassified_turn';
     }
@@ -2078,12 +2097,12 @@ export function renderFootworkTableRows(events, filterMode, stsqWin, rowId, lang
               : tr('单足旋转 / 平弧', 'Continuous / flat arc');
       return `<tr>
         <td><a class="km-seek-pill" href="${esc(deep3dHref(rowId, ev.frame ?? Math.round(ev.t_prog_s * 50), lang, root))}">▸ ${fmtTime(ev.t_prog_s, true)}</a></td>
-        <td><strong style="color:${ev.is_difficult_isu ? '#1652ad' : '#1e2f42'}">${esc(lbl)}</strong></td>
+        <td><strong style="color:${ev.is_difficult_candidate ? '#1652ad' : '#1e2f42'}">${esc(lbl)}</strong></td>
         <td>${esc(ev.foot)}</td>
         <td class="mono">${esc(ev.entry_edge || '—')} → ${esc(ev.exit_edge || '—')}</td>
         <td>${esc(ev.direction)} ${fmtNum(ev.turn_deg, 0)}° <span class="po-muted">(${fmtNum(ev.peak_dps, 0)}°/s)</span></td>
         <td>${fmtNum(ev.speed_kmh, 1)} km/h · <span class="po-muted">${esc(geom)}</span></td>
-        <td>${renderTierBadge(ev.tier || 'T2', lang, root)}</td>
+        <td>${renderTierBadge(ev.tier, lang, root)}</td>
       </tr>`;
     })
     .join('');
@@ -2129,7 +2148,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
   const firstSp = (rep.spins || [])[0] || null;
 
   const turnEvents = fw.events || [];
-  const diffCount = turnEvents.filter(e => e.is_difficult_isu).length;
+  const diffCount = turnEvents.filter(e => e.is_difficult_candidate).length;
   const stsqCount = stsq
     ? turnEvents.filter(e => e.t_prog_s >= stsq.t_prog_range[0] && e.t_prog_s <= stsq.t_prog_range[1] && e.kind !== 'unclassified_turn').length
     : 0;
@@ -2144,9 +2163,9 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
   ];
 
   const layerButtons = [
-    ['speed', tr('滑行速度 (T1)', 'Speed (T1)')],
-    ['support', tr('单双足支撑 (T2)', 'Foot Support (T2)')],
-    ['edge', tr('内外刃倾角 (T1)', 'Edge Lean (T1)')],
+    ['speed', tr('平滑滑速', 'Filtered speed')],
+    ['support', tr('支撑推断', 'Inferred support')],
+    ['edge', tr('等效倾角', 'Equivalent lean')],
     ['dwell', tr('区域停留热力', 'Dwell Heatmap')],
   ];
 
@@ -2171,7 +2190,11 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
       </div>
     </header>
 
-    <div class="km-tier-strip" aria-label="${esc(tr('数据置信度分级说明', 'Confidence tier legend'))}">
+    <p class="ed-note">${tr(
+      `单机位重建 · 条件米制 · 行进段含腾空。下肢推断 ${prov.lower_body_inferred_count} 帧，姿态复查 ${prov.geometry_review_count} 帧。原片时钟保持不变，${prov.stream_drop_frames_count} 个疑似异常步附近的速度留空。T1–T4 表示证据来源与敏感性，尚无统计置信水平。`,
+      `Single-camera reconstruction with unverified scale. Moving time includes flights. Inferred legs in ${prov.lower_body_inferred_count} frames and pose review in ${prov.geometry_review_count}. The original clock is unchanged. Speeds near ${prov.stream_drop_frames_count} suspect steps are blank. Tiers describe evidence and sensitivity. Probabilities are uncalibrated.`
+    )}</p>
+    <div class="km-tier-strip" aria-label="${esc(tr('证据与敏感性分级', 'Evidence and sensitivity tiers'))}">
       ${['T1', 'T2', 'T3', 'T4']
         .map(
           t => `<div class="km-tier-card">
@@ -2195,27 +2218,27 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
 
       <div class="km-kpi-grid">
         <div class="km-kpi">
-          <div class="km-kpi-top"><span class="km-kpi-label">${tr('纯滑行均速', 'Active gliding speed')}</span>${renderTierBadge('T1', lang, root)}</div>
+          <div class="km-kpi-top"><span class="km-kpi-label">${tr('行进段均速', 'Moving average speed')}</span>${renderTierBadge(rep.overview.active_average_speed?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(ov.active_avg_kmh, 2)}</strong><span class="km-kpi-unit">km/h</span></div>
           <div class="km-kpi-note">${tr(`含旋转与定姿的全片均速 ${fmtNum(ov.all_mean_kmh, 2)} km/h`, `Overall mean incl. spins/holds: ${fmtNum(ov.all_mean_kmh, 2)} km/h`)}</div>
         </div>
         <div class="km-kpi">
-          <div class="km-kpi-top"><span class="km-kpi-label">${tr('最高滑行速度', 'Peak skating speed')}</span><a class="km-seek-pill" href="${esc(deep3dHref(row.id, ov.hud_peak_frame, lang, root))}">▸ ${fmtTime(ov.hud_peak_frame / (prov.native_fps || 50))}</a></div>
-          <div class="km-kpi-val"><span class="km-kpi-approx">≈</span><strong>${Math.round(ov.hud_peak_kmh)}</strong><span class="km-kpi-unit">km/h</span></div>
-          <div class="km-kpi-note">${tr(`平滑轨迹峰值 ${fmtNum(ov.smooth_peak_kmh, 1)} km/h`, `Smoothed CoM peak ${fmtNum(ov.smooth_peak_kmh, 1)} km/h`)}</div>
+          <div class="km-kpi-top"><span class="km-kpi-label">${tr('有效段平滑峰值', 'Filtered active peak')}</span>${renderTierBadge(rep.overview.peak_speed?.tier, lang, root)}<a class="km-seek-pill" href="${esc(deep3dHref(row.id, ov.hud_peak_frame, lang, root))}">▸ ${fmtTime(ov.hud_peak_frame / (prov.native_fps || 50))}</a></div>
+          <div class="km-kpi-val"><span class="km-kpi-approx">≈</span><strong>${fmtNum(ov.hud_peak_kmh, 1)}</strong><span class="km-kpi-unit">km/h</span></div>
+          <div class="km-kpi-note">${tr('排除下肢推断、姿态复查和异常步前后各 0.32 秒','Excludes inferred legs, pose review and ±0.32 s around suspect steps.')}</div>
         </div>
         <div class="km-kpi">
-          <div class="km-kpi-top"><span class="km-kpi-label">${tr('有效滑行距离', 'Active skating distance')}</span>${renderTierBadge('T1', lang, root)}</div>
+          <div class="km-kpi-top"><span class="km-kpi-label">${tr('行进段距离', 'Moving distance')}</span>${renderTierBadge(rep.overview.active_distance?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(ov.active_dist_m, 1)}</strong><span class="km-kpi-unit">m</span></div>
           <div class="km-kpi-note">${tr(`全片重心总轨迹 ${fmtNum(ov.total_dist_m, 1)} m`, `Total CoM path ${fmtNum(ov.total_dist_m, 1)} m`)}</div>
         </div>
         <div class="km-kpi">
-          <div class="km-kpi-top"><span class="km-kpi-label">${tr('几何冰面覆盖 (r=1.5m)', 'Ice coverage (r=1.5m)')}</span>${renderTierBadge('T1', lang, root)}</div>
+          <div class="km-kpi-top"><span class="km-kpi-label">${tr('几何冰面覆盖 (r=1.5m)', 'Ice coverage (r=1.5m)')}</span>${renderTierBadge(rep.overview.ice_coverage_geometric?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(ov.coverage_r15_pct, 1)}</strong><span class="km-kpi-unit">%</span></div>
           <div class="km-kpi-note">${tr(`近围板 3m 利用率 ${fmtNum(rep.overview?.ice_coverage_geometric?.near_board_3m_pct, 1)}% · 四象限均衡熵 ${fmtNum(rep.overview?.ice_coverage_geometric?.quadrant_balance_entropy, 2)}`, `Near-board (≤3m) ${fmtNum(rep.overview?.ice_coverage_geometric?.near_board_3m_pct, 1)}% · Quadrant balance ${fmtNum(rep.overview?.ice_coverage_geometric?.quadrant_balance_entropy, 2)}`)}</div>
         </div>
         <div class="km-kpi">
-          <div class="km-kpi-top"><span class="km-kpi-label">${tr('高速滑行占比 (≥18 km/h)', 'High-speed share (≥18 km/h)')}</span>${renderTierBadge('T1', lang, root)}</div>
+          <div class="km-kpi-top"><span class="km-kpi-label">${tr('高速滑行占比 (≥18 km/h)', 'High-speed share (≥18 km/h)')}</span>${renderTierBadge(rep.overview.high_speed_ratio?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${fmtNum(ov.high_speed_ratio_pct, 1)}</strong><span class="km-kpi-unit">%</span></div>
           <div class="km-kpi-note">${tr(`高速冰面扫掠覆盖 ${fmtNum(rep.overview?.ice_coverage_geometric?.high_speed_sweep_r15_pct, 1)}%`, `High-speed ice sweep ${fmtNum(rep.overview?.ice_coverage_geometric?.high_speed_sweep_r15_pct, 1)}%`)}</div>
         </div>
@@ -2305,7 +2328,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
         <div class="km-card">
           <div class="km-card-head">
             <h3 class="km-card-title">${tr('有效滑行速度区间分布', 'Active Skating Speed Distribution')}</h3>
-            ${renderTierBadge('T1', lang, root)}
+
           </div>
           <div class="km-hist">
             ${(pac.speed_histogram_kmh || [])
@@ -2434,7 +2457,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
       <div class="km-sec-head">
         <div>
           <span class="km-sec-kicker">05 / ${tr('滑行质量、步法与三维表现', 'SKATING SKILLS, FOOTWORK & 3D EXPRESSION')}</span>
-          <h2>${tr('单足支撑、用刃深度、推进效率与 ISU 步法转体明细', 'Foot Support, Edge Depth, Propulsion & ISU Turn Breakdown')}</h2>
+          <h2>${tr('支撑、等效倾角与转体候选', 'Support, equivalent lean and turn candidates')}</h2>
         </div>
       </div>
 
@@ -2442,13 +2465,14 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
         <div class="km-card">
           <div class="km-card-head">
             <h3 class="km-card-title">${tr('平刃单双足支撑构成', 'Flat-Blade Foot Support Distribution')}</h3>
-            ${renderTierBadge(fs.tier || 'T2', lang, root)}
+            ${renderTierBadge(fs?.tier, lang, root)}
           </div>
           <div class="km-kpi-val"><strong>${fmtNum(fs.value, 1)}%</strong><span class="km-kpi-unit">${tr('明确单足滑行', 'clear one-foot gliding')}</span></div>
           <div class="km-kpi-note" style="margin-bottom:0.65rem;">${tr(
-            `单足置信区间 [${fmtNum(fs.one_foot_bound_pct?.[0], 1)}%, ${fmtNum(fs.one_foot_bound_pct?.[1], 1)}%] · 左右单足均衡 ${fmtNum(fs.left_share_of_clear_one_foot_pct, 1)}% / ${fmtNum(100 - (fs.left_share_of_clear_one_foot_pct || 50), 1)}%`,
-            `One-foot bound [${fmtNum(fs.one_foot_bound_pct?.[0], 1)}%, ${fmtNum(fs.one_foot_bound_pct?.[1], 1)}%] · L/R balance ${fmtNum(fs.left_share_of_clear_one_foot_pct, 1)}% / ${fmtNum(100 - (fs.left_share_of_clear_one_foot_pct || 50), 1)}%`
+            `单足分类情景 [${fmtNum(fs.one_foot_scenario_pct?.[0], 1)}%, ${fmtNum(fs.one_foot_scenario_pct?.[1], 1)}%] · 左右单足均衡 ${fmtNum(fs.left_share_of_clear_one_foot_pct, 1)}% / ${fmtNum(100 - (fs.left_share_of_clear_one_foot_pct || 50), 1)}%`,
+            `One-foot scenarios [${fmtNum(fs.one_foot_scenario_pct?.[0], 1)}%, ${fmtNum(fs.one_foot_scenario_pct?.[1], 1)}%] · L/R balance ${fmtNum(fs.left_share_of_clear_one_foot_pct, 1)}% / ${fmtNum(100 - (fs.left_share_of_clear_one_foot_pct || 50), 1)}%`
           )}</div>
+        <p class="km-kpi-note">${tr(`以可判读滑行 ${fmtNum(fs.eligible_duration_s,1)} 秒为分母。第二种情景把存疑双刀近冰全部归入单足。`, `Based on ${fmtNum(fs.eligible_duration_s,1)} eligible seconds. The upper scenario assigns ambiguous two-blade proximity to one foot.`)}</p>
           <div class="km-stack-lg">
             <span style="width:${fs4.clear_one_foot_left || 0}%;background:#0284c7">${tr('左', 'L')} ${fmtNum(fs4.clear_one_foot_left, 0)}%</span>
             <span style="width:${fs4.clear_one_foot_right || 0}%;background:#e11d48">${tr('右', 'R')} ${fmtNum(fs4.clear_one_foot_right, 0)}%</span>
@@ -2457,16 +2481,16 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
             ${(fs4.sustained_two_foot || 0) > 1 ? `<span style="width:${fs4.sustained_two_foot}%;background:#10b981">${fmtNum(fs4.sustained_two_foot, 0)}%</span>` : ''}
           </div>
           <div class="km-legend-inline" style="margin-top:0.55rem;">
-            <span><i class="km-dot" style="background:#0284c7"></i>${tr('左足单刃', 'Left 1-foot')} ${fmtNum(fs4.clear_one_foot_left, 1)}%</span>
-            <span><i class="km-dot" style="background:#e11d48"></i>${tr('右足单刃', 'Right 1-foot')} ${fmtNum(fs4.clear_one_foot_right, 1)}%</span>
+            <span><i class="km-dot" style="background:#0284c7"></i>${tr('明确左足', 'Left 1-foot')} ${fmtNum(fs4.clear_one_foot_left, 1)}%</span>
+            <span><i class="km-dot" style="background:#e11d48"></i>${tr('明确右足', 'Right 1-foot')} ${fmtNum(fs4.clear_one_foot_right, 1)}%</span>
             <span><i class="km-dot" style="background:#94a3b8"></i>${tr('换足低浮过渡', 'Step transition')} ${fmtNum(fs4.transition_low_free_foot, 1)}%</span>
-            <span><i class="km-dot" style="background:#f59e0b"></i>${tr('压步与双刀近冰', 'Crossovers & dual near-ice')} ${fmtNum(fs4.unverified_near_ice_two_foot, 1)}%</span>
+            <span><i class="km-dot" style="background:#f59e0b"></i>${tr('双刀近冰存疑', 'Ambiguous near-ice')} ${fmtNum(fs4.unverified_near_ice_two_foot, 1)}%</span>
             <span><i class="km-dot" style="background:#10b981"></i>${tr('稳态双足滑行', 'Sustained two-foot')} ${fmtNum(fs4.sustained_two_foot, 1)}%</span>
           </div>
           ${
             fs.longest_one_foot_glide
               ? `<div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid #e7eff7;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
-                  <span class="km-kpi-note"><strong>${tr('最长连续单足滑行弧', 'Longest continuous 1-foot arc')}:</strong> ${esc(footName(fs.longest_one_foot_glide.foot, lang))} · ${fmtNum(fs.longest_one_foot_glide.distance_m, 1)} m (${fmtNum(fs.longest_one_foot_glide.duration_s, 2)} s, ${fmtNum(fs.longest_one_foot_glide.mean_kmh, 1)} km/h)</span>
+                  <span class="km-kpi-note"><strong>${tr('按距离最长的连续单足段', 'Longest one-foot segment by distance')}:</strong> ${esc(footName(fs.longest_one_foot_glide.foot, lang))} · ${fmtNum(fs.longest_one_foot_glide.distance_m, 1)} m (${fmtNum(fs.longest_one_foot_glide.duration_s, 2)} s, ${fmtNum(fs.longest_one_foot_glide.mean_kmh, 1)} km/h)</span>
                   <a class="km-seek-pill" href="${esc(deep3dHref(row.id, fs.longest_one_foot_glide.frame_range?.[0] ?? Math.round(fs.longest_one_foot_glide.t_prog_range[0] * 50), lang, root))}">▸ ${fmtTime(fs.longest_one_foot_glide.t_prog_range[0])}</a>
                 </div>`
               : ''
@@ -2475,17 +2499,17 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
 
         <div class="km-card">
           <div class="km-card-head">
-            <h3 class="km-card-title">${tr('深刃倾角与四刃分布（动力学 + 3D 冰鞋交叉核验）', 'Deep-Edge Lean & Four-Edge Balance')}</h3>
-            ${renderTierBadge('T1', lang, root)}
+            <h3 class="km-card-title">${tr('轨迹等效倾角、鞋刀横滚与四刃候选', 'Equivalent lean, skate roll and edge candidates')}</h3>
+            ${renderTierBadge(ed?.tier, lang, root)}
           </div>
           <div class="km-two-col" style="gap:0.65rem;margin-bottom:0.65rem;">
             <div class="km-mini-tile">
-              <span>${tr('轨迹向心等效深刃 (≥20°)', 'Kinematic centripetal lean ≥20°')}</span>
+              <span>${tr('轨迹向心等效倾角 (≥20°)', 'Kinematic centripetal lean ≥20°')}</span>
               <strong>${fmtNum(ed.value, 1)}%</strong>
               <small>P95 = ${fmtNum(ed.lean_p95_deg, 1)}° · ≥25° ${fmtNum(ed.deep_edge_gt25_pct, 1)}%</small>
             </div>
             <div class="km-mini-tile">
-              <span>${tr('实测 3D 冰鞋几何滚转 (≥20°)', '3D skate geometric roll ≥20°')}</span>
+              <span>${tr('模型鞋刀横滚 (≥20°)', '3D skate geometric roll ≥20°')}</span> ${renderTierBadge(sr.tier, lang, root)}
               <strong>${fmtNum(sr.value, 1)}%</strong>
               <small>P95 = ${fmtNum(sr.boot_lean_p95_deg, 1)}° · r = ${fmtNum(ed.physics_consistency?.corr_theory_vs_boot_lean, 2)}</small>
             </div>
@@ -2499,36 +2523,38 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
             <span><strong>FI</strong> ${tr('前内', 'Fwd In')} ${fmtNum(fe.FI, 1)}%</span>
             <span><strong>BO</strong> ${tr('后外', 'Bwd Out')} ${fmtNum(fe.BO, 1)}%</span>
             <span><strong>BI</strong> ${tr('后内', 'Bwd In')} ${fmtNum(fe.BI, 1)}%</span>
-            <span class="po-muted">${tr('浅刃/换刃过渡', 'Flat/turn')} ${fmtNum(fe.neutral_or_flat, 1)}%</span>
+            <span class="po-muted">${tr('转体过渡', 'Turning')} ${fmtNum(fe.in_turn_transition, 1)}%</span>
+                <span class="po-muted">${tr('浅 / 存疑', 'Shallow / unresolved')} ${fmtNum(fe.neutral_or_flat, 1)}%</span>
           </div>
+        <p class="km-kpi-note">${tr(`可判读单足移动中有 ${fmtNum(ed.los_unresolved_pct,1)}% 的横向倾斜沿视线，内外刃留空。轨迹等效倾角由速度和曲率推算，鞋刀横滚由三维模型估计。`, `For ${fmtNum(ed.los_unresolved_pct,1)}% of eligible one-foot motion the lean points into depth. Edge side is left unresolved. Equivalent lean uses speed and curvature. Skate roll comes from the pose model.`)}</p>
         </div>
 
         <div class="km-card">
           <div class="km-card-head">
-            <h3 class="km-card-title">${tr('蹬冰续航效率与交叉压步', 'Push Efficiency & Crossovers')}</h3>
-            ${renderTierBadge('T2', lang, root)}
+            <h3 class="km-card-title">${tr('推进事件与交叉压步候选', 'Propulsion and crossover candidates')}</h3>
+            ${renderTierBadge(ef?.tier, lang, root)}
           </div>
           <div class="km-two-col" style="gap:0.65rem;">
             <div class="km-mini-tile">
-              <span>${tr('单次有效蹬冰续航距离', 'Glide distance per stroke')}</span>
+              <span>${tr('行进距离 / 推进候选次数', 'Distance per candidate')}</span>
               <strong>${fmtNum(ef.value, 1)} m/push</strong>
               <small>${
                 ef.accel_surges_count !== undefined
                   ? tr(
-                      `全片检出 ${ef.pushes_count ?? 0} 次推进蹬冰（含强加速脉冲 ${ef.accel_surges_count} 次）`,
-                      `${ef.pushes_count ?? 0} propulsive strokes (${ef.accel_surges_count} power surges)`
+                      `全片检出 ${ef.pushes_count ?? 0} 次推进候选（含强加速脉冲 ${ef.accel_surges_count} 次）`,
+                      `${ef.pushes_count ?? 0} propulsion candidates (${ef.accel_surges_count} power surges)`
                     )
                   : tr(`全片检出 ${ef.pushes_count ?? 0} 次冰刀验证推蹬`, `${ef.pushes_count ?? 0} blade-verified pushes`)
               }</small>
             </div>
             <div class="km-mini-tile">
-              <span>${tr('滑行支撑膝屈伸做功区间', 'Skating knee flexion range')}</span>
+              <span>${tr('膝屈角 P10–P90', 'Knee flexion P10–P90')}</span>
               <strong>${fmtNum(ef.knee_bend_p10_p90_deg?.[0], 0)}° – ${fmtNum(ef.knee_bend_p10_p90_deg?.[1], 0)}°</strong>
               <small>${tr(`P10–P90 动态幅度 ${fmtNum(ef.knee_action_range_deg, 1)}°`, `P10–P90 pumping range ${fmtNum(ef.knee_action_range_deg, 1)}°`)}</small>
             </div>
           </div>
           <div class="km-kpi-note" style="margin-top:0.65rem;">${tr(
-            `几何交叉压步时间占比 ${fmtNum(cr.value, 1)}%（正压步 ${cr.forward_strokes_count ?? 0} 次 / 倒压步 ${cr.backward_strokes_count ?? 0} 次，连续压步串 ${cr.multi_stroke_runs_count ?? 0} 组，均速 ${fmtNum(cr.mean_crossover_kmh, 1)} km/h）`,
+            `几何压步候选时间占比 ${fmtNum(cr.value, 1)}%（正压步 ${cr.forward_strokes_count ?? 0} 次 / 倒压步 ${cr.backward_strokes_count ?? 0} 次，连续压步串 ${cr.multi_stroke_runs_count ?? 0} 组，均速 ${fmtNum(cr.mean_crossover_kmh, 1)} km/h）`,
             `Geometric crossovers: ${fmtNum(cr.value, 1)}% of active time (${cr.forward_strokes_count ?? 0} forward / ${cr.backward_strokes_count ?? 0} backward strokes across ${cr.multi_stroke_runs_count ?? 0} runs, mean ${fmtNum(cr.mean_crossover_kmh, 1)} km/h)`
           )}</div>
         </div>
@@ -2536,7 +2562,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
         <div class="km-card">
           <div class="km-card-head">
             <h3 class="km-card-title">${tr('三维垂直空间层次与肢体展幅', '3D Vertical Levels & Kinesphere')}</h3>
-            ${renderTierBadge('T1', lang, root)}
+            ${renderTierBadge(sp3.vertical_levels?.tier, lang, root)}
           </div>
           <div class="km-two-col" style="gap:0.65rem;margin-bottom:0.65rem;">
             <div class="km-mini-tile">
@@ -2572,14 +2598,14 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
       <div class="km-card">
         <div class="km-card-head">
           <div>
-            <h3 class="km-card-title">${tr('ISU 步法转体识别与单足连续难度串', 'ISU Turn Detection & One-Foot Difficult Clusters')}</h3>
+            <h3 class="km-card-title">${tr('转体候选与单足连续串', 'Turn candidates and one-foot sequences')}</h3>
             <div class="km-card-sub">${tr(
-              `共检出已分类步法转体 ${classifiedCount} 次（其中 ISU 难度步法 ${diffCount} 次 · 单足连续难度串 ${(fw.one_foot_difficult_clusters || []).length} 组；单足步法角速取自冰刀尖点转向，换足步法取自骨盆转向）；点击任一时刻可直接跳至 3D 跟随视角核看冰刀`,
-              `${classifiedCount} classified turns (${diffCount} difficult ISU turns · ${(fw.one_foot_difficult_clusters || []).length} one-foot clusters; 1-foot rates measure blade-cusp snap, foot-change steps measure pelvis turn); click any timestamp to inspect in 3D`
+                  `全片已分类 ${classifiedCount} 次，难度候选 ${diffCount} 次，其中登记步法段内 ${fw.step_sequence_candidate_count} 次。单足看刀向，换足看骨盆。下表供逐项回看，无法据此认定干净刃或技术等级。`,
+                  `${classifiedCount} classified turns. Of ${diffCount} difficult-turn candidates, ${fw.step_sequence_candidate_count} fall in the registered step sequence. Uses blade yaw on one foot and pelvis yaw across foot changes. Edge quality and levels require review.`
             )}</div>
           </div>
           <div class="km-pills" role="group" aria-label="${esc(tr('步法筛选', 'Turn filter'))}">
-            <button type="button" class="km-pill is-active" data-rep-fw-filter="difficult" aria-pressed="true">${tr('ISU 难度步法', 'Difficult ISU')} (${diffCount})</button>
+            <button type="button" class="km-pill is-active" data-rep-fw-filter="difficult" aria-pressed="true">${tr('难度候选', 'Difficult candidates')} (${diffCount})</button>
             ${stsq ? `<button type="button" class="km-pill" data-rep-fw-filter="stsq" aria-pressed="false">${tr('接续步 StSq', 'StSq Window')} (${stsqCount})</button>` : ''}
             <button type="button" class="km-pill" data-rep-fw-filter="foot_change" aria-pressed="false">${tr('换足转步', 'Foot-Change')} (${fcCount})</button>
             <button type="button" class="km-pill" data-rep-fw-filter="classified" aria-pressed="false">${tr('全部已分类步法', 'All Classified')} (${classifiedCount})</button>
@@ -2593,7 +2619,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
                   .map(
                     (c, idx) => `<div class="km-part-box">
                       <div class="km-part-head">
-                        <span>${tr(`单足连续不换脚难度串 #${idx + 1}`, `One-Foot Difficult Cluster #${idx + 1}`)} · ${esc(footName(c.foot, lang))}</span>
+                        <span>${tr(`候选单足串 #${idx + 1}`, `Candidate one-foot sequence #${idx + 1}`)} · ${esc(footName(c.foot, lang))}</span>
                         <a class="km-seek-pill" href="${esc(deep3dHref(row.id, c.frame_range?.[0] ?? Math.round(c.t_prog_range[0] * 50), lang, root))}">▸ ${fmtTime(c.t_prog_range[0])}</a>
                       </div>
                       <div style="font-size:0.86rem;font-weight:650;color:#1652ad;margin:0.2rem 0;" class="mono">${esc(c.sequence.join(' → '))}</div>
@@ -2615,7 +2641,7 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
                 <th>${tr('入刃 → 出刃', 'Entry → Exit Edge')}</th>
                 <th>${tr('转向与角度', 'Direction & Angle')}</th>
                 <th>${tr('滑速与弧线性质', 'Speed & Curve')}</th>
-                <th>${tr('置信分级', 'Tier')}</th>
+                <th>${tr('证据等级', 'Tier')}</th>
               </tr>
             </thead>
             <tbody data-rep-fw-tbody>${renderFootworkTableRows(turnEvents, 'difficult', stsq, row.id, lang, root)}</tbody>
@@ -2626,21 +2652,21 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
 
     <details class="km-provenance">
       <summary>
-        <span>${tr('数据溯源、物理时钟校验与单目重建说明', 'Data Provenance, Clock Integrity & Single-Camera Scope')}</span>
+        <span>${tr('数据溯源、原片时钟与单目重建说明', 'Data Provenance, Clock Integrity & Single-Camera Scope')}</span>
         <span class="po-muted">SHA-256 · ${esc(String(prov.parameter_sha256 || '').slice(0, 12))}</span>
       </summary>
       <div class="km-provenance-body">
         <div class="km-prov-grid">
           <div><strong>${tr('节目与版本', 'Program & Version')}:</strong> <code>${esc(row.id)}@${esc(String(prov.parameter_sha256 || '').slice(0, 12))}</code></div>
-          <div><strong>${tr('原生时钟', 'Native Clock')}:</strong> <code>${fmtCount(prov.frames)} frames @ ${prov.native_fps || 50} fps (PTS 1/12800)</code></div>
+          <div><strong>${tr('原生时钟', 'Native Clock')}:</strong> <code>${fmtCount(prov.frames)} frames @ ${prov.native_fps || 50} fps (PTS ${esc(prov.time_base?.join('/') || '—')})</code></div>
           <div><strong>${tr('人体模型参考高', 'Model Barefoot Stature')}:</strong> <code>${fmtNum((prov.stature_barefoot_m || 0) * 100, 1)} cm</code></div>
-          <div><strong>${tr('转播丢帧物理补偿', 'Broadcast Frame-Drop Compensation')}:</strong> <code>${prov.stream_drop_frames_count ?? 0} frames</code></div>
+          <div><strong>${tr('疑似异常时间步（未加时）', 'Suspect steps, no added time')}:</strong> <code>${prov.stream_drop_frames_count ?? '—'}</code></div>
           <div><strong>${tr('参数包 SHA-256', 'Parameter SHA-256')}:</strong> <code>${esc(String(prov.parameter_sha256 || '—').slice(0, 24))}…</code></div>
           <div><strong>${tr('相机标定 SHA-256', 'Camera SHA-256')}:</strong> <code>${esc(String(prov.camera_sha256 || '—').slice(0, 24))}…</code></div>
         </div>
         <p style="margin:0;">${tr(
-          '本报告基于公开单机位比赛转播的逐帧三维重建自动计算，仅描述该场节目的物理运动估计，不作跨节目排名，亦不替代 ISU 技术组与裁判判罚。关于质心高度、空中实转周数及 T1–T4 分级的详细物理含义，请参阅 ',
-          'Computed from single-camera broadcast 3D reconstruction for this performance alone; never used for cross-program rankings or ISU judging calls. For plain-language explanations of center-of-mass jump height, physical air revolutions, and T1–T4 confidence tiers, see '
+          '本报告基于公开单机位比赛转播的逐帧三维重建自动计算，仅描述该场节目的物理运动估计，不作跨节目排名，亦不替代 ISU 技术组与裁判判罚。关于质心高度、窗口内骨盆净转角及 T1–T4 分级的详细物理含义，请参阅 ',
+          'Computed from single-camera broadcast 3D reconstruction for this performance alone. It does not support cross-program rankings or ISU judging calls. For plain-language explanations of center-of-mass jump height, pelvis rotation, and T1–T4 evidence tiers, see '
         )}<a class="inline-link" href="${esc(guideHref)}">${tr('数据解读指南', 'Reading the Data')}</a>${tr('。', '.')}</p>
       </div>
     </details>
@@ -2688,12 +2714,12 @@ export function mountDetailedReportPage(containerEl, rep, { lang = 'en', root = 
 
   const SUP_DISP_NAMES = [
     tr('腾空', 'Airborne'),
-    tr('左足单刃', 'Left 1-foot'),
-    tr('右足单刃', 'Right 1-foot'),
-    tr('双足 / 压步', 'Two-foot / crossover'),
+    tr('明确左足', 'Left 1-foot'),
+    tr('明确右足', 'Right 1-foot'),
+    tr('双足 / 过渡', 'Two-foot / transition'),
   ];
   const EDGE_CODES = [
-    tr('浅刃', 'Flat'),
+    tr('浅或存疑', 'Shallow or unresolved'),
     'FO',
     'FI',
     'BO',
@@ -2707,8 +2733,8 @@ export function mountDetailedReportPage(containerEl, rep, { lang = 'en', root = 
         <div class="km-legend-inline"><span><i class="km-dot" style="background:#e8950c;border-radius:50%"></i>${tr('跳跃矢量', 'Jump span')}</span><span><i class="km-dot" style="background:#8f6cf5;border-radius:50%"></i>${tr('旋转中心', 'Spin center')}</span></div>`;
     } else if (state.layer === 'support') {
       mapLegend.innerHTML = `<div class="km-legend-inline">
-        <span><i class="km-dot" style="background:#0284c7"></i>${tr('左足单刃', 'Left foot')}</span>
-        <span><i class="km-dot" style="background:#e11d48"></i>${tr('右足单刃', 'Right foot')}</span>
+        <span><i class="km-dot" style="background:#0284c7"></i>${tr('明确左足', 'Left foot')}</span>
+        <span><i class="km-dot" style="background:#e11d48"></i>${tr('明确右足', 'Right foot')}</span>
         <span><i class="km-dot" style="background:#7c8ea6"></i>${tr('双足与交叉压步', 'Two-foot & crossovers')}</span>
         <span><i class="km-dot" style="background:#e8950c"></i>${tr('跳跃腾空', 'Airborne')}</span>
       </div>`;
@@ -2726,11 +2752,11 @@ export function mountDetailedReportPage(containerEl, rep, { lang = 'en', root = 
   function syncReadout(idx) {
     if (idx < 0 || idx >= tl.count) return;
     if (roTime) roTime.textContent = fmtTime(tl.t_prog_s[idx], true);
-    if (roSpd) roSpd.textContent = `${tl.speed_kmh[idx].toFixed(1)} km/h`;
+    if (roSpd) roSpd.textContent = tl.speed_valid?.[idx] === false ? '—' : `${fmtNum(tl.speed_kmh[idx], 1)} km/h`;
     const st = tl.support_display_state ? tl.support_display_state[idx] : 3;
     if (roSup) roSup.textContent = tl.phase[idx] === 1 ? tr('旋转', 'Spin') : SUP_DISP_NAMES[st] || '—';
     const ec = EDGE_CODES[tl.edge_code?.[idx] || 0] || '';
-    if (roLean) roLean.textContent = `${tl.signed_lean_deg?.[idx] ?? 0}° (${ec})`;
+    if (roLean) roLean.textContent = tl.edge_valid?.[idx] === false ? "—" : `${tl.signed_lean_deg?.[idx] ?? 0}° (${ec})`;
     if (roLink) {
       const f = tl.frame_idx ? tl.frame_idx[idx] : Math.round(tl.t_prog_s[idx] * 50);
       roLink.href = deep3dHref(programId, f, lang, root);

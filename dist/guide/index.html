@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f9fc">
-  <meta name="description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 confidence tiers.">
+  <meta name="description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 evidence tiers.">
   <meta name="robots" content="index,follow">
   <title>Reading the Data — RinkSpace | RinkScience Lab</title>
   <link rel="canonical" href="https://rinksciencelab.org/guide/">
@@ -14,15 +14,15 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RinkSpace · RinkScience Lab">
   <meta property="og:title" content="Reading the Data — RinkSpace | RinkScience Lab">
-  <meta property="og:description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 confidence tiers.">
+  <meta property="og:description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 evidence tiers.">
   <meta property="og:url" content="https://rinksciencelab.org/guide/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Reading the Data — RinkSpace | RinkScience Lab">
-  <meta name="twitter:description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 confidence tiers.">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp">
+  <meta name="twitter:description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 evidence tiers.">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261216c">
   <link rel="stylesheet" href="../assets/style.css?v=20261216c">
   <link rel="stylesheet" href="../assets/kinematics.css?v=20261216c">
@@ -47,7 +47,7 @@
       <header class="ed-header">
         <div class="page-kicker">RINKSPACE / READING THE DATA</div>
         <h1>How to read the 3D skating and element metrics</h1>
-        <p class="page-lead">Below each 3D replay and in the full kinematics report, RinkSpace turns a program into speed maps, jump arcs, spin centering plots, and edgework timelines. This guide explains in plain visual terms what each number measures, why physical measurements sometimes surprise the naked eye, and where single-camera broadcast tracking draws its boundary.</p>
+        <p class="page-lead">Start with the route and pace, then inspect individual moments. All five Ankara short programs use a single broadcast feed. Body pose, center of mass and skates are model estimates. Distances and speeds depend on a rink scale that has yet to be independently surveyed. Tiers apply to individual metrics under the stated assumptions.</p>
         <div class="km-pills" style="margin-top:20px">
           <a class="km-pill" href="#speed-coverage">01 · Speed & Coverage</a>
           <a class="km-pill" href="#jump-height">02 · Jump Height</a>
@@ -60,23 +60,23 @@
       <section class="ed-section" id="speed-coverage">
         <div class="ed-sec-head">
           <span class="section-number">01 / SPEED, DISTANCE & ICE COVERAGE</span>
-          <h2>Center-of-mass speed, active gliding, and 1.5 m ice coverage</h2>
+          <h2>From source time to distance</h2>
         </div>
         <div class="tech-stack">
           <article class="stack-card">
             <div class="stack-tags"><span>CoM Ice Projection</span><span>T1</span></div>
-            <h3>Why track the body’s center of mass?</h3>
-            <p>Skaters constantly swing their arms, turn their heads, and lift the free leg. Tracking a single joint would mistake an arm swing for acceleration. RinkSpace projects the whole body model’s center of mass onto the ice, matching the 3D player’s speed HUD frame for frame.</p>
+            <h3>What does the speed display track?</h3>
+            <p>A mass model for the body segments and skates gives a projected center of mass (CoM). We smooth position with a Gaussian of σ 0.08 s, differentiate on source presentation timestamps, then smooth speed with σ 0.14 s. Charts and replay use the original clock.</p>
           </article>
           <article class="stack-card">
-            <div class="stack-tags"><span>Active Gliding</span><span>Cruising vs StSq</span></div>
-            <h3>Why separate spins, poses, and step sequences?</h3>
-            <p>Roughly 15%–20% of a short program is spent spinning in place or holding opening and ending poses. Excluding those stationary phases reveals true active gliding speed. Likewise, dense turns and upper-body choreography inside a Step Sequence (StSq) naturally run slower than open-ice crossovers, so the full report compares open-ice cruising separately from StSq.</p>
+            <div class="stack-tags"><span>Moving intervals</span><span>Cruising vs StSq</span></div>
+            <h3>Which samples count?</h3>
+            <p>Moving time excludes registered spins and detected stationary intervals. It includes jump flights. Mean and distance cover the full moving interval. Peaks use eligible moving samples only. Displayed speeds are blank within 0.32 s of suspect steps. Unusual displacement alone cannot establish missing frames, so no time is added.</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>60 × 30 m</span><span>r = 1.5 m</span></div>
             <h3>How is geometric ice coverage measured?</h3>
-            <p>Grid-cell coverage changes arbitrarily whenever you resize the grid. Instead, RinkSpace sweeps a continuous 1.5 m radius ribbon (roughly one skating stride and arm span) along the active path and divides its geometric area by the 1,738 m² rounded-corner rink. Segment pills on the 2D map let you isolate the 1st half, 2nd half, or StSq without overlapping laps.</p>
+            <p>Sample the full smoothed CoM path about every 0.15 m. On a 0.25 m grid inside the rounded rink, count cell centers within 1.5 m of any sample. Both radius and grid spacing affect the estimate.</p>
           </article>
         </div>
       </section>
@@ -84,9 +84,9 @@
       <section class="ed-section" id="jump-height">
         <div class="ed-sec-head">
           <span class="section-number">02 / JUMP HEIGHT & COMBINATIONS</span>
-          <h2>Why center-of-mass jump height looks lower than what your eyes see on TV</h2>
+          <h2>CoM rise and blade clearance</h2>
         </div>
-        <p class="ed-note" style="margin-top:0;max-width:820px">Once the blade leaves the ice, gravity alone governs the body’s center of mass: a 0.56 s flight time physically lifts the center of mass by ~38.4 cm (Δh = ⅛ gT²). Jumps often look higher on TV when skaters tuck their knees and ankles at the apex, lifting both blades 50–60+ cm above the ice; conversely, skaters with a straight, pencil-tight air position show blade clearance nearly equal to their CoM rise (~40–45 cm). RinkSpace reports both numbers side by side.</p>
+        <p class="ed-note" style="margin-top:0;max-width:820px">Near the registered jump boundaries, we interpolate crossings of 10 mm by the lowest steel or pick vertex across both skates. Tucking can raise the blades without raising the CoM. The ideal rise gT²/8 assumes equal takeoff and landing CoM heights and negligible drag. Ballistic residuals measure agreement within the model.</p>
         <div class="guide-diagram-card">
           <svg viewBox="0 0 680 230" role="img" aria-label="Diagram comparing center-of-mass jump rise against lowest blade ice clearance">
             <rect x="0" y="0" width="680" height="230" rx="10" fill="#f8fbff"/>
@@ -105,53 +105,53 @@
             <!-- Takeoff & Landing markers -->
             <circle cx="150" cy="188" r="4.5" fill="#175cff"/>
             <circle cx="510" cy="188" r="4.5" fill="#175cff"/>
-            <text x="150" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">Liftoff</text>
-            <text x="510" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">Touchdown</text>
+            <text x="150" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">Up-crossing</text>
+            <text x="510" y="208" text-anchor="middle" fill="#1e3a5f" font-size="11" font-weight="600">Down-crossing</text>
             <!-- Vertical callout 1: CoM Rise (~38 cm) -->
             <line x1="295" y1="73" x2="295" y2="123" stroke="#175cff" stroke-width="2"/>
             <polygon points="295,72 291,79 299,79" fill="#175cff"/>
             <polygon points="295,123 291,116 299,116" fill="#175cff"/>
             <rect x="132" y="34" width="198" height="30" rx="6" fill="#ffffff" stroke="#bdd3f7"/>
-            <text x="231" y="53" text-anchor="middle" fill="#175cff" font-size="11.5" font-weight="650">CoM Ballistic Rise Δh ≈ 35–44 cm</text>
+            <text x="231" y="53" text-anchor="middle" fill="#175cff" font-size="11.5" font-weight="650">CoM rise (illustrative)</text>
             <!-- Vertical callout 2: Lowest Blade Clearance (~54 cm) -->
             <line x1="368" y1="128" x2="368" y2="187" stroke="#d97706" stroke-width="2"/>
             <polygon points="368,128 364,135 372,135" fill="#d97706"/>
             <polygon points="368,187 364,180 372,180" fill="#d97706"/>
             <rect x="382" y="138" width="242" height="32" rx="6" fill="#fffaf0" stroke="#f3d19e"/>
-            <text x="503" y="158" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="650">Blade Clearance ≈ 48–62 cm (includes leg tuck)</text>
+            <text x="503" y="158" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="650">Blade clearance (illustrative)</text>
           </svg>
         </div>
         <div class="guide-callout">
           <strong>Reading combination jumps (such as 3F+3T):</strong>
-          Combination jumps appear together in one dual-arch chart. Ballistic arcs are drawn strictly during airborne frames, while the middle bridge shows the exact on-ice transition time, glide distance, and the 3-stage Entry → Transition → Exit speed chain.
+          Each flight is computed separately, with the transition retained. Entry and exit speeds use window averages. The exit also requires free-foot clearance. A dash means too few usable samples. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.
         </div>
       </section>
 
       <section class="ed-section" id="air-rotation">
         <div class="ed-sec-head">
           <span class="section-number">03 / AIRBORNE ROTATION & 50 FPS</span>
-          <h2>Why clean triple jumps physically rotate 2.2 to 2.6 revolutions in the air</h2>
+          <h2>How far did the pelvis turn?</h2>
         </div>
-        <p class="ed-note" style="margin-top:0;max-width:820px">A nominal triple jump (1,080° = 3.0 rev) never starts rotating from zero at the instant of liftoff. Every edge and toe jump naturally pivots ~120°–180° (0.35–0.50 rev) on the ice during the takeoff vault, then spins ~2.2–2.6 revolutions in mid-air at 5–6 rev/s as the skater pulls arms and free leg inward to compress rotational inertia (I_zz). Measuring 2.4 airborne revolutions is normal physics for a clean triple—not an under-rotation.</p>
+        <p class="ed-note" style="margin-top:0;max-width:820px">Net pelvis yaw between the two crossings, divided by 360°, gives the estimate. Compare the shoulder axis and the range from shifting the boundaries by one frame. At five revolutions per second, 20 ms spans 36°. Pelvis, shoulders and blades can turn differently. Subtracting this estimate from nominal revolutions cannot establish pre-rotation or under-rotation.</p>
         <div class="guide-diagram-card">
-          <svg viewBox="0 0 680 155" role="img" aria-label="Timeline diagram of on-ice takeoff pivot, airborne revolutions, and 50 fps frame spacing">
+          <svg viewBox="0 0 680 155" role="img" aria-label="Rotation window between crossings">
             <rect x="0" y="0" width="680" height="155" rx="10" fill="#f8fbff"/>
             <!-- Segmented horizontal bar -->
             <rect x="44" y="42" width="142" height="40" rx="7" fill="#e2ecf7" stroke="#b9cde3"/>
             <rect x="192" y="42" width="356" height="40" rx="7" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.6"/>
             <rect x="554" y="42" width="82" height="40" rx="7" fill="#fef3c7" stroke="#f59e0b"/>
-            <text x="115" y="60" text-anchor="middle" fill="#2c4663" font-size="11.5" font-weight="650">On-Ice Pivot</text>
-            <text x="115" y="75" text-anchor="middle" fill="#526b84" font-size="10.5">~120°–180° (0.35–0.5 rev)</text>
-            <text x="370" y="60" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="700">Measured Airborne Rotation (Liftoff → Touchdown)</text>
-            <text x="370" y="75" text-anchor="middle" fill="#1d4ed8" font-size="10.5">~790°–940° (2.2–2.6 rev) · ω_max ≈ 5.2–6.2 rev/s</text>
-            <text x="595" y="60" text-anchor="middle" fill="#92400e" font-size="11" font-weight="650">Landing Arc</text>
-            <text x="595" y="75" text-anchor="middle" fill="#b45309" font-size="10">Edge check</text>
+            <text x="115" y="60" text-anchor="middle" fill="#2c4663" font-size="11.5" font-weight="650">Approach</text>
+            <text x="115" y="75" text-anchor="middle" fill="#526b84" font-size="10.5">Below threshold</text>
+            <text x="370" y="60" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="700">Net pelvis yaw</text>
+            <text x="370" y="75" text-anchor="middle" fill="#1d4ed8" font-size="10.5">Between crossings</text>
+            <text x="595" y="60" text-anchor="middle" fill="#92400e" font-size="11" font-weight="650">Exit</text>
+            <text x="595" y="75" text-anchor="middle" fill="#b45309" font-size="10">Below threshold</text>
             <!-- 50fps sampling note -->
             <line x1="192" y1="98" x2="548" y2="98" stroke="#64748b" stroke-width="1.2"/>
             <line x1="192" y1="93" x2="192" y2="103" stroke="#64748b" stroke-width="1.5"/>
             <line x1="548" y1="93" x2="548" y2="103" stroke="#64748b" stroke-width="1.5"/>
-            <text x="370" y="120" text-anchor="middle" fill="#334e68" font-size="11" font-weight="600">50 fps broadcast spacing = 20 ms/frame (~38°–44° of rotation between two adjacent frames)</text>
-            <text x="370" y="139" text-anchor="middle" fill="#627d98" font-size="10.5">RinkScience Lab reports continuous physical curves only and never makes ISU q / < / << or e / ! calls</text>
+            <text x="370" y="120" text-anchor="middle" fill="#334e68" font-size="11" font-weight="600">50 fps · 20 ms between exposures</text>
+            <text x="370" y="139" text-anchor="middle" fill="#627d98" font-size="10.5">Interpolated pose, blade yaw and body rotation differ</text>
           </svg>
         </div>
       </section>
@@ -159,25 +159,29 @@
       <section class="ed-section" id="edges-spins">
         <div class="ed-sec-head">
           <span class="section-number">04 / FOOT SUPPORT, EDGE LEAN & SPIN CENTERING</span>
-          <h2>Crossovers, two ways to measure edge lean, and the spin rocker circle</h2>
+          <h2>Reading support, lean and spin centering</h2>
         </div>
         <div class="km-two-col">
           <article class="stack-card">
-            <div class="stack-tags"><span>1-Foot / Crossovers / 2-Foot</span><span>Edge Lean</span></div>
-            <h3>Crossovers and deep edges</h3>
-            <p>During crossovers, both blades briefly stay near the ice as weight transfers from one foot to the other; reports group these as Crossovers & Dual Near-Ice alongside pure one-foot and two-foot gliding. Edge depth is shown from two complementary angles: kinematic centripetal lean arctan(v²κ/g) (T1, set by speed and curve radius) and 3D skate roll angle across all eight edges (LFI/LFO/LBI/LBO/RFI/RFO/RBI/RBO, T2).</p>
+            <div class="stack-tags"><span>1-Foot / Transition / 2-Foot</span><span>Edge Lean</span></div>
+            <h3>When is support ambiguous?</h3>
+            <p>Support estimates use eligible skating time outside flight. One blade must be near the ice and the other clearly lifted for clear one-foot support. Two blades nearby may indicate a transfer. Scenarios vary how ambiguous frames are assigned. Turns and crossovers are geometric candidates. Clusters are screened inside registered step sequences.</p>
           </article>
           <article class="stack-card">
-            <div class="stack-tags"><span>B_rocker</span><span>15 cm / 30 cm</span></div>
-            <h3>Why spin centering plots separate entry from steady holds</h3>
-            <p>Spins pivot on the curved front rocker sweet spot (B_rocker) just behind the toe pick rather than the middle of the blade. Entries and foot changes sweep wider arcs (dashed gray), while colored solid rings align each verified hold to its own steady axis against the 15 cm and 30 cm circles. Note also that ISU Level-4 difficult variations (Camel, Donut, Layback, Biellmann, I-Spin) extend the limbs far from the spin axis and typically turn at 1.3–2.8 rev/s—naturally slower than a tightly closed two-arm exhibition Scratch Spin (4–5+ rev/s).</p>
+            <h3>Lean, roll and edge side</h3>
+            <p>Equivalent lean uses speed and curvature. Skate roll comes from the 3D pose. Edge candidates use body lean and blade direction. Lean into camera depth remains unresolved without substituting curve direction.</p>
+          </article>
+          <article class="stack-card">
+            <div class="stack-tags"><span>B_rocker</span><span>65% + 35%</span></div>
+            <h3>Why split centering by pose?</h3>
+            <p>Revolutions use net pelvis yaw over the registered window. A rocker proxy combines 65% front and 35% middle blade stations. Each steady hold gets its own center. The summary weights the median radii of those holds, which can conceal shifts between centers. Check drift and depth spread as well.</p>
           </article>
         </div>
       </section>
 
       <section class="ed-section" id="tiers">
         <div class="ed-sec-head">
-          <span class="section-number">05 / CONFIDENCE TIERS & SINGLE-CAMERA LIMITS</span>
+          <span class="section-number">05 / EVIDENCE TIERS & SINGLE-CAMERA LIMITS</span>
           <h2>What the T1–T4 badges mean across every chart</h2>
         </div>
         <div class="tech-table-wrap">
@@ -190,25 +194,25 @@
             </thead>
             <tbody>
               <tr>
-                <td><span class="km-tier km-tier-T1">T1 · Robust</span></td>
-                <td>Anchored directly by multi-frame trajectories, rink geometry, or gravity physics. Examples: active gliding speed, top speed, active distance, 1.5 m ice coverage, jump flight time and CoM ballistic rise, jump distance, and spin revolutions/rate.</td>
+                <td><span class="km-tier km-tier-T1">T1 · Conditional</span></td>
+                <td>Relatively stable under the chosen scale, segmentation and smoothing. Examples include moving distance, mean speed, eligible smoothed peak and geometric coverage.</td>
               </tr>
               <tr>
                 <td><span class="km-tier km-tier-T2">T2 · Modeled</span></td>
-                <td>Jointly inferred from the 3D body model, rigid skates, and ice-contact constraints. Examples: one/two-foot support ratios, 8-edge distribution and 3D blade roll, jump speed retention, per-hold spin centering radius and 3D posture angles, and ISU turn detection.</td>
+                <td>Depends on posture, segment masses, camera or contact assumptions, as with CoM rise, vertical levels and some spin statistics.</td>
               </tr>
               <tr>
                 <td><span class="km-tier km-tier-T3">T3 · Exploratory</span></td>
-                <td>Subject to 50 fps frame spacing (±20 ms) or monocular depth uncertainty along the camera’s line of sight; informative for biomechanical patterns with wider uncertainty bounds. Examples: airborne revolutions, rotational inertia compression, landing cushion travel, and crossover ratio.</td>
+                <td>Sensitive to viewing angle, timing, occlusion and local correction. Examples include airborne pelvis turns, support, edge side, propulsion and turn candidates. Flagged segments can be downgraded.</td>
               </tr>
               <tr>
                 <td><span class="km-tier km-tier-T4">T4 · Boundary Probe</span></td>
-                <td>At the observability limit of single-camera 1080p50 broadcast video (such as blade roll in the last 0.15 s before takeoff or blade azimuth at touchdown). Shown strictly as continuous physical curves in the detailed report—never converted into binary judging calls.</td>
+                <td>Approach roll and landing blade yaw are review probes. Times are relative to threshold crossings. The largest adjacent angular change describes variation in these samples.</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="ed-note">Single-camera note: motion parallel to the broadcast image plane is constrained directly by pixel displacement, whereas motion along the camera’s viewing ray relies on ice-contact and body-scale constraints. Whenever an element aligns mostly with the camera’s depth axis, RinkSpace explicitly flags the depth component or lowers its confidence tier.</p>
+        <p class="ed-note">T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.</p>
       </section>
 
       <div class="page-bottom-link">

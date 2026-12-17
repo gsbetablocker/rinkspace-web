@@ -4,6 +4,10 @@
  * and ensures every relative href/src resolves to an actual file in dist/.
  */
 import assert from 'node:assert/strict';
+import {
+  extractCompactReport, renderCompactJumpTabHtml, renderDetailedJumpTabHtml,
+  renderDetailedSpinTabHtml, renderDetailedReportPage
+} from '../dist/assets/kinematics.js';
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,6 +78,26 @@ async function main() {
   ];
 
   for (const row of catalog) {
+    const file = path.join(DIST_DIR, row.manifest);
+    const manifest = JSON.parse(await readFile(file, 'utf8'));
+    if (manifest.report) {
+      const report = JSON.parse(await readFile(path.join(path.dirname(file), manifest.report.path), 'utf8'));
+      const compact = extractCompactReport(report);
+      const jumpMap = new Map(report.jumps.map(j => [j.id, j]));
+      assert.equal(compact.overview.hud_peak_kmh, report.overview.peak_speed.value);
+      assert.equal(compact.overview.hud_peak_frame, report.overview.peak_speed.frame);
+      for (const lang of ['en','zh']) {
+        const tabs = [
+          ...report.jump_elements.map(j => renderDetailedJumpTabHtml(j, jumpMap, row.id, lang, './')),
+          ...compact.jump_elements.map(j => renderCompactJumpTabHtml(j, lang, './')),
+          ...report.spins.map(spin => renderDetailedSpinTabHtml(spin, row.id, lang, './')),
+          renderDetailedReportPage(row, lang, './', report)
+        ];
+        for (const tab of tabs) {
+          assert.doesNotMatch(tab, /undefined|NaN|>null<|单足置信区间|物理补偿|纯滑行均速|实测身体|ISU 难度步法|Frame-Drop Compensation/);
+        }
+      }
+    }
     pages.push({ rel: `program/${row.id}/index.html`, lang: 'en', kind: 'player', hasRootRedirect: false });
     pages.push({ rel: `zh/program/${row.id}/index.html`, lang: 'zh', kind: 'player', hasRootRedirect: false });
     pages.push({ rel: `program/${row.id}/report/index.html`, lang: 'en', kind: 'report', hasRootRedirect: false });

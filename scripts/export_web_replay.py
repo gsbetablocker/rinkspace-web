@@ -672,7 +672,7 @@ def add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r
             g.node("blade_mesh_" + str(foot), node, mesh=g.indexed_mesh(v_blade, f_blade, 3))
 
 
-def replay(z, pts, seconds):
+def replay(z, pts, seconds, speed_series=None):
     joints = z["native22_world_mid"]
     root = z["P_world_mid"]
     rotations = np.concatenate([z["Q_world_mid"][:,None],z["local_R_mid"]], axis=1)
@@ -723,24 +723,35 @@ def replay(z, pts, seconds):
         np.testing.assert_allclose(world_rot[j], basis[:,j], atol=2e-6, rtol=0)
     shoe_nodes = []
     for k, name in enumerate(["left_skate","right_skate"]):
-        node = g.node(name, world)
-        shoe_nodes.append(node)
         q = unit_quats(shoe_r[:,k])
-        track(node, "rotation", q)
-        track(node, "translation", shoe_p[:,k])
+        if "skate_origin_world_mid" in z.files:
+            node = g.node(name, world)
+            track(node, "rotation", q)
+            track(node, "translation", shoe_p[:,k])
+        else:
+            # Keep the same rigid ankle mount even in interpolating readers.
+            ankle = 7 + k
+            bind_r = basis[0,ankle].T @ shoe_r[0,k]
+            bind_p = basis[0,ankle].T @ (shoe_p[0,k]-joints[0,ankle])
+            np.testing.assert_allclose(world_rot[ankle] @ bind_r, shoe_r[:,k], atol=4e-6, rtol=0)
+            np.testing.assert_allclose(world_pos[ankle] + world_rot[ankle] @ bind_p, shoe_p[:,k], atol=5e-6, rtol=0)
+            node = g.node(name, nodes[ankle], translation=bind_p.tolist(),
+                          rotation=Rotation.from_matrix(bind_r).as_quat().tolist())
+        shoe_nodes.append(node)
         restored = np.einsum("nij,vj->nvi",Rotation.from_quat(q).as_matrix(),local_edges[k])
         np.testing.assert_allclose(restored+shoe_p[:,k,None,:].astype("<f4"),edges[:,k],atol=5e-6,rtol=0)
     add_appearance(g, nodes, offsets, shoe_nodes, local_edges, z, shoe_p, shoe_r, blade_meshes=blade_meshes, boot_specs=boot_specs)
     com_world = z["com_world_mid"] if "com_world_mid" in z.files else root
     com_proj = z["com_projection_world_mid"] if "com_projection_world_mid" in z.files else np.column_stack([com_world[:, :2], np.zeros(len(pts))])
-    if "com_velocity_world_mps" in z.files:
-        com_vel = z["com_velocity_world_mps"]
-    elif "P_velocity_world_mps" in z.files:
-        com_vel = z["P_velocity_world_mps"]
+    if speed_series:
+        com_speed = np.asarray(speed_series["m_s"], dtype=np.float64)
+        if com_speed.shape != (len(pts),) or not np.isfinite(com_speed).all():
+            raise ValueError("Report speed does not cover the exposure clock")
     else:
-        dt = float(seconds[1] - seconds[0])
-        com_vel = np.gradient(com_world, dt, axis=0)
-    com_speed = np.linalg.norm(com_vel[:, :2], axis=1)
+        from scipy.ndimage import gaussian_filter1d
+        dt = float(np.median(np.diff(seconds)))
+        position = gaussian_filter1d(com_world[:, :2].astype(float), .08/dt, axis=0)
+        com_speed = gaussian_filter1d(np.linalg.norm(np.gradient(position,seconds,axis=0),axis=1),.14/dt)
     g.doc["extras"] = {
         "comPlanarSpeed": g.array(com_speed),
         "comProjection": g.array(com_proj),
@@ -881,7 +892,15 @@ def export(registration, output, programme_slug=None, elements_path=None):
             np.testing.assert_array_equal(z["time_base"], r["source_time_base"])
         assert len(pts)==r["frames"] and np.all(np.diff(pts)==256) and list(pts[[0,-1]])==source_pts
         seconds = (pts-pts[0])*r["source_time_base"][0]/r["source_time_base"][1]
-        glb,analysis,com_proj = replay(z,pts,seconds)
+        source_report = review.get("analysis_report_json")
+        report = read(Path(source_report)) if source_report else None
+        speed_series = report.get("speed_series") if report else None
+        if report and (not speed_series or report["provenance"]["parameter_sha256"] != r["sha256"]
+                       or report["provenance"]["camera_sha256"] != r["camera_sha256"]
+                       or report["provenance"]["source_pts_range"] != source_pts
+                       or report["provenance"]["time_base"] != r["source_time_base"]):
+            raise ValueError("Regenerate the analysis for this version and original PTS before exporting")
+        glb,analysis,com_proj = replay(z,pts,seconds,speed_series)
         com_mass_model = str(z["com_mass_model"].item()) if "com_mass_model" in z.files else DEFAULT_COM_MASS_MODEL
 
         n_frames = len(pts)
@@ -889,7 +908,7 @@ def export(registration, output, programme_slug=None, elements_path=None):
         if "source_lower_body_inferred" in z.files:
             flags["source_lower_body_inferred"] = runs(z["source_lower_body_inferred"].astype(bool))
         else:
-            flags["source_lower_body_inferred"] = [[0, n_frames, False]]
+            flags["source_lower_body_inferred"] = [[0, n_frames, True]]
 
         if "source_identity_suspect" in z.files:
             flags["source_identity_suspect"] = runs(z["source_identity_suspect"].astype(bool))
@@ -909,16 +928,41 @@ def export(registration, output, programme_slug=None, elements_path=None):
 
         flags["valid"] = runs(z["window_mask"].astype(bool)) if "window_mask" in z.files else [[0, n_frames, True]]
 
+        for field in ("geometry_review_mask","source_visibility_unknown","source_identity_unknown","source_geometry_repaired"):
+            if field in z.files:
+                flags[field] = runs(z[field].astype(bool))
+        if "source_visibility_unknown" not in flags:
+            flags["source_visibility_unknown"] = [[0,n_frames,not bool(z.get("visibility_metadata_present",False))]]
+        if "source_identity_unknown" not in flags:
+            flags["source_identity_unknown"] = [[0,n_frames,not bool(z.get("identity_metadata_present",False))]]
+        if speed_series:
+            for field,key in (("speed_valid","valid"),("peak_eligible","peak_pool")):
+                values = np.asarray(speed_series[key],bool)
+                if values.shape != pts.shape:
+                    raise ValueError(f"Misaligned {field}")
+                flags[field] = runs(values)
+            suspect = report["provenance"]["suspect_step_end_pts"]
+            flags["suspect_time_step"] = runs(np.isin(pts,suspect))
         if "sequence_contact_status" in z.files:
             for foot,label in enumerate(("left","right")):
                 flags[label+"_contact"] = runs(z["sequence_contact_status"][:,foot])
         else:
             with np.load(r["parameter"], allow_pickle=False) as cz:
                 probs = cz["contact_state_probabilities"]  # ['airborne', 'left_support', 'right_support', 'both_support']
-                left_inferred = np.where((probs[:, 1] + probs[:, 3]) >= 0.5, "inferred", "unknown")
-                right_inferred = np.where((probs[:, 2] + probs[:, 3]) >= 0.5, "inferred", "unknown")
-                flags["left_contact"] = runs(left_inferred)
-                flags["right_contact"] = runs(right_inferred)
+                np.testing.assert_array_equal(cz["pts"], pts)
+                # A contact prior alone is insufficient when a blade is lifted
+                # or its pose is flagged. The full runner and picks set height.
+                vertices = np.unique(cz["skate_mesh_faces"][np.isin(
+                    cz["skate_mesh_parts"], ["steel_runner","toe_pick_head"])])
+                blade = cz["skate_mesh_local_m"][:,vertices]
+                low = (cz["skate_world_rotation"][:,:,2:3] @ blade.transpose(0,2,1)).min(-1)[:,:,0]
+                low += cz["skate_world_origin_m"][:,:,2]
+                available = ~np.asarray(z.get("source_lower_body_inferred", np.ones(n_frames)), bool)
+                for key in ("source_visibility_unknown", "geometry_review_mask", "source_identity_suspect"):
+                    available &= ~np.asarray(z.get(key, np.zeros(n_frames)), bool)
+                for foot, label in enumerate(("left", "right")):
+                    inferred = available & (low[:,foot] <= 0.010) & ((probs[:,1+foot]+probs[:,3]) >= 0.5)
+                    flags[label+"_contact"] = runs(np.where(inferred, "inferred", "unknown"))
 
         if "source_shot_ids" in z.files:
             shots = runs(z["source_shot_ids"])
