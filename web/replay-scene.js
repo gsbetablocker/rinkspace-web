@@ -834,6 +834,224 @@ function speedColor(mps, out) {
   return out;
 }
 
+function boxSmooth1D(src, halfWin) {
+  const n = src.length;
+  if (halfWin <= 0 || n <= 1) return Float64Array.from(src);
+  const prefix = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) prefix[i + 1] = prefix[i] + src[i];
+  const out = new Float64Array(n);
+  const width = 2 * halfWin + 1;
+  const first = src[0];
+  const last = src[n - 1];
+  for (let i = 0; i < n; i++) {
+    const lo = i - halfWin;
+    const hi = i + halfWin;
+    const leftPad = lo < 0 ? -lo : 0;
+    const rightPad = hi >= n ? hi - n + 1 : 0;
+    const sum =
+      prefix[Math.min(n, hi + 1)] -
+      prefix[Math.max(0, lo)] +
+      leftPad * first +
+      rightPad * last;
+    out[i] = sum / width;
+  }
+  return out;
+}
+
+function iteratedBox1D(src, halfWin, passes = 4) {
+  let cur = Float64Array.from(src);
+  for (let p = 0; p < passes; p++) cur = boxSmooth1D(cur, halfWin);
+  return cur;
+}
+
+/**
+ * Precompute a zero-phase stabilized 3D camera anchor for every frame.
+ * - Tracks COM ice projection (XZ) + smoothed pelvis height (Y) instead of raw pelvis,
+ *   removing spin eccentricity and single-frame jumps with zero lag during fast glides.
+ * - Detects stationary / small-amplitude high-frequency oscillation spans (e.g. spins,
+ *   opening/closing poses, local jitter) and locks the anchor completely fixed at the
+ *   span center, blending into and out of each lock with a C2 cubic B-spline kernel.
+ */
+function computeFollowAnchors(comPoints, rootValues, fps, isValid) {
+  const n = comPoints.length;
+  const out = new Float32Array(n * 3);
+  if (!n) return out;
+
+  const hasRootY = Boolean(rootValues && rootValues.length >= n * 3);
+  const xs = new Float64Array(n);
+  const ys = new Float64Array(n);
+  const zs = new Float64Array(n);
+  const validMask = new Uint8Array(n);
+  let firstValid = -1;
+
+  for (let i = 0; i < n; i++) {
+    const x = comPoints[i].x;
+    const y = hasRootY ? rootValues[i * 3 + 2] : 0.85;
+    const z = comPoints[i].z;
+    const ok = (!isValid || isValid(i)) && Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z);
+    if (ok) {
+      xs[i] = x;
+      ys[i] = y;
+      zs[i] = z;
+      validMask[i] = 1;
+      if (firstValid < 0) firstValid = i;
+    }
+  }
+
+  // Fill any invalid/missing frames from nearest valid neighbors so dummy frames never pull the camera.
+  if (firstValid >= 0) {
+    for (let i = 0; i < firstValid; i++) {
+      xs[i] = xs[firstValid];
+      ys[i] = ys[firstValid];
+      zs[i] = zs[firstValid];
+    }
+    let lastValid = firstValid;
+    for (let i = firstValid + 1; i < n; i++) {
+      if (validMask[i]) {
+        if (i - lastValid > 1) {
+          const span = i - lastValid;
+          for (let k = lastValid + 1; k < i; k++) {
+            const t = (k - lastValid) / span;
+            xs[k] = xs[lastValid] + (xs[i] - xs[lastValid]) * t;
+            ys[k] = ys[lastValid] + (ys[i] - ys[lastValid]) * t;
+            zs[k] = zs[lastValid] + (zs[i] - zs[lastValid]) * t;
+          }
+        }
+        lastValid = i;
+      }
+    }
+    for (let i = lastValid + 1; i < n; i++) {
+      xs[i] = xs[lastValid];
+      ys[i] = ys[lastValid];
+      zs[i] = zs[lastValid];
+    }
+  }
+
+  if (n < 4 || !Number.isFinite(fps) || fps <= 0) {
+    for (let i = 0; i < n; i++) {
+      out[i * 3] = xs[i];
+      out[i * 3 + 1] = ys[i];
+      out[i * 3 + 2] = zs[i];
+    }
+    return out;
+  }
+
+  const passes = 4;
+  // 1. Base zero-phase smooth: removes >= 2 Hz spin circles & frame glitches with zero lag on glides.
+  const baseHalf = Math.max(1, Math.round(0.11 * fps));
+  const yHalf = Math.max(1, Math.round(0.16 * fps));
+  const sx = iteratedBox1D(xs, baseHalf, passes);
+  const sy = iteratedBox1D(ys, yHalf, passes);
+  const sz = iteratedBox1D(zs, baseHalf, passes);
+
+  // 2. Macro zero-phase smooth: removes 1-5 Hz orbital sway to measure true translational speed.
+  const macroHalf = Math.max(1, Math.round(0.28 * fps));
+  const mx = iteratedBox1D(xs, macroHalf, passes);
+  const mz = iteratedBox1D(zs, macroHalf, passes);
+  const vMacro = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const i0 = Math.max(0, i - 1);
+    const i1 = Math.min(n - 1, i + 1);
+    const dt = Math.max(1, i1 - i0) / fps;
+    vMacro[i] = Math.hypot(mx[i1] - mx[i0], mz[i1] - mz[i0]) / dt;
+  }
+
+  // 3. Detect stationary / small-area oscillation clusters and lock them to a fixed center.
+  const lockSpeed = 0.50;
+  const unlockSpeed = 0.72;
+  const maxRad = 0.48;
+  const minLen = Math.max(2, Math.round(0.65 * fps));
+  const segments = [];
+  let i = 0;
+  while (i < n) {
+    if (vMacro[i] > lockSpeed) {
+      i++;
+      continue;
+    }
+    let minX = sx[i], maxX = sx[i];
+    let minZ = sz[i], maxZ = sz[i];
+    let sumX = sx[i], sumY = sy[i], sumZ = sz[i];
+    let count = 1;
+    let j = i + 1;
+    while (j < n && vMacro[j] <= unlockSpeed) {
+      const nMinX = Math.min(minX, sx[j]);
+      const nMaxX = Math.max(maxX, sx[j]);
+      const nMinZ = Math.min(minZ, sz[j]);
+      const nMaxZ = Math.max(maxZ, sz[j]);
+      if (nMaxX - nMinX > 2 * maxRad || nMaxZ - nMinZ > 2 * maxRad) break;
+      const halfDiag = 0.5 * Math.hypot(nMaxX - nMinX, nMaxZ - nMinZ);
+      if (halfDiag > maxRad) {
+        const midX = 0.5 * (nMinX + nMaxX);
+        const midZ = 0.5 * (nMinZ + nMaxZ);
+        let exactR = 0;
+        for (let k = i; k <= j; k++) {
+          const r = Math.hypot(sx[k] - midX, sz[k] - midZ);
+          if (r > exactR) exactR = r;
+        }
+        if (exactR > maxRad) break;
+      }
+      minX = nMinX; maxX = nMaxX;
+      minZ = nMinZ; maxZ = nMaxZ;
+      sumX += sx[j]; sumY += sy[j]; sumZ += sz[j];
+      count++;
+      j++;
+    }
+    if (count >= minLen) {
+      const meanX = sumX / count;
+      const meanZ = sumZ / count;
+      let rMean = 0;
+      for (let k = i; k < j; k++) {
+        const r = Math.hypot(sx[k] - meanX, sz[k] - meanZ);
+        if (r > rMean) rMean = r;
+      }
+      const cx = rMean <= maxRad ? meanX : 0.5 * (minX + maxX);
+      const cz = rMean <= maxRad ? meanZ : 0.5 * (minZ + maxZ);
+      const cy = sumY / count;
+      segments.push([i, j - 1, cx, cy, cz]);
+      i = j;
+    } else {
+      i += Math.max(1, count >> 1);
+    }
+  }
+
+  const ux = Float64Array.from(sx);
+  const uy = Float64Array.from(sy);
+  const uz = Float64Array.from(sz);
+  for (const [a, b, cx, cy, cz] of segments) {
+    for (let f = a; f <= b; f++) {
+      ux[f] = cx;
+      uy[f] = cy;
+      uz[f] = cz;
+    }
+  }
+
+  // 4. Final finite-support C2 convolution: silky transitions at lock boundaries while
+  // keeping interior locked frames strictly motionless.
+  const finalHalf = Math.max(1, Math.round(0.11 * fps));
+  const ax = iteratedBox1D(ux, finalHalf, passes);
+  const ay = iteratedBox1D(uy, finalHalf, passes);
+  const az = iteratedBox1D(uz, finalHalf, passes);
+
+  // Snap strictly-interior locked cores to eliminate floating-point rounding drift.
+  const totalHalf = finalHalf * passes;
+  for (const [a, b, cx, cy, cz] of segments) {
+    const coreStart = a === 0 ? 0 : a + totalHalf;
+    const coreEnd = b === n - 1 ? n - 1 : b - totalHalf;
+    for (let f = coreStart; f <= coreEnd; f++) {
+      ax[f] = cx;
+      ay[f] = cy;
+      az[f] = cz;
+    }
+  }
+
+  for (let f = 0; f < n; f++) {
+    out[f * 3] = ax[f];
+    out[f * 3 + 1] = ay[f];
+    out[f * 3 + 2] = az[f];
+  }
+  return out;
+}
+
 class ReplayScene {
   constructor(canvas, manifest, motion, speed, comProj) {
     this.canvas = canvas;
@@ -997,6 +1215,10 @@ class ReplayScene {
     for (let i = 0; i < trailSource.length; i += 3) {
       this.comPoints.push(vector(trailSource[i], 0, -trailSource[i + 1]));
     }
+    const fps =
+      Number(this.manifest?.clock?.fps) ||
+      (this.times.length > 1 ? Math.round(1 / Math.max(1e-3, this.times[1] - this.times[0])) : 50);
+    this.followAnchors = computeFollowAnchors(this.comPoints, rootTrack.values, fps, f => this.isFrameValid(f));
 
     this.buildContinuousTrails();
     this.buildSkeletonOverlay();
@@ -1451,30 +1673,34 @@ class ReplayScene {
     this.draw();
   }
 
+  getFollowAnchor(frame, fallback, out = vector()) {
+    const off = frame * 3;
+    if (this.followAnchors && off >= 0 && off + 2 < this.followAnchors.length) {
+      return out.set(this.followAnchors[off], this.followAnchors[off + 1], this.followAnchors[off + 2]);
+    }
+    return out.copy(fallback);
+  }
+
   setFrame(frame, smooth = false) {
     this.frame = frame;
     this.action.paused = false;
     this.mixer.setTime(this.times[frame]);
     this.model.updateMatrixWorld(true);
     const pos = this.joints[0].getWorldPosition(vector());
+    const nextAnchor = this.getFollowAnchor(frame, pos);
 
     if (this.view === 'follow' || this.view === 'side') {
-      const nextAnchor = smooth
-        ? this.cameraAnchor.clone().lerp(pos, 0.22)
-        : pos.clone();
       const delta = nextAnchor.clone().sub(this.cameraAnchor);
-      if (!this.viewAnim) {
+      if (!this.viewAnim && delta.lengthSq() > 0) {
         this.camera.position.add(delta);
         this.controls.target.add(delta);
       }
-      this.cameraAnchor.copy(nextAnchor);
-    } else {
-      this.cameraAnchor.copy(pos);
     }
+    this.cameraAnchor.copy(nextAnchor);
     this.target.copy(pos);
 
-    this.poolLight.target.position.set(pos.x, 0, pos.z);
-    this.poolLight.position.set(pos.x + this.poolOffset.x, this.poolOffset.y, pos.z + this.poolOffset.z);
+    this.poolLight.target.position.set(nextAnchor.x, 0, nextAnchor.z);
+    this.poolLight.position.set(nextAnchor.x + this.poolOffset.x, this.poolOffset.y, nextAnchor.z + this.poolOffset.z);
 
     const vertices = this.bones.geometry.attributes.position;
     for (let j = 1; j < this.joints.length; j++) {
@@ -1494,8 +1720,7 @@ class ReplayScene {
   setView(view, animate = true) {
     this.view = view;
     const near = view === 'follow' || view === 'side';
-    const center = near ? this.target.clone() : vector(0, 0, 0);
-    if (near) this.cameraAnchor.copy(this.target);
+    const center = near ? this.cameraAnchor.clone() : vector(0, 0, 0);
     const aspect = Math.max(0.45, this.camera.aspect);
     const wide = Math.max(1, 1.65 / aspect);
     // Portrait stages (phones): look down the rink's long axis so its 30 m width,
@@ -1535,7 +1760,9 @@ class ReplayScene {
       if (this.viewAnim !== animId) return;
       const p = Math.min(1, (now - t0) / duration);
       const e = 1 - Math.pow(1 - p, 3);
-      const liveCenter = near ? vector(this.target.x, Math.max(0.55, this.target.y - 0.18), this.target.z) : destTarget;
+      const liveCenter = near
+        ? vector(this.cameraAnchor.x, Math.max(0.55, this.cameraAnchor.y - 0.18), this.cameraAnchor.z)
+        : destTarget;
       const liveDestPos = near ? liveCenter.clone().add(vector(...offsets[view])) : destPos;
       this.controls.target.lerpVectors(startTarget, liveCenter, e);
       this.camera.position.lerpVectors(startPos, liveDestPos, e);
@@ -1552,7 +1779,7 @@ class ReplayScene {
   }
 
   getOrbit() {
-    const anchor = this.view === 'follow' || this.view === 'side' ? this.target : vector();
+    const anchor = this.view === 'follow' || this.view === 'side' ? this.cameraAnchor : vector();
     return [
       ...this.camera.position.clone().sub(this.controls.target).toArray(),
       ...this.controls.target.clone().sub(anchor).toArray(),
@@ -1564,7 +1791,7 @@ class ReplayScene {
     const offset = vector(...values.slice(0, 3));
     if (offset.length() < 0.5 || offset.length() > 155) return;
     this.viewAnim = null;
-    const anchor = this.view === 'follow' || this.view === 'side' ? this.target : vector();
+    const anchor = this.view === 'follow' || this.view === 'side' ? this.cameraAnchor : vector();
     this.controls.target.copy(anchor).add(vector(...values.slice(3)));
     this.camera.position.copy(this.controls.target).add(offset);
     this.controls.update();
