@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261217t';
+export const ASSET_VERSION = '20261217v';
 export const PLAYER_BUNDLE_VERSION = '20261217t';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -159,8 +159,8 @@ export const PLAYER_ICONS = {
   reset: playerIcon('<path d="M4 10a8 8 0 1 1 1.5 6.5M4 4.5V10h5.5"/>', 15),
   layers: playerIcon('<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>', 18),
   help: playerIcon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.7.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>', 16),
-  share: playerIcon('<path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>', 16),
-  check: playerIcon('<path d="m5 12 4.5 4.5L19 7"/>', 16),
+  share: playerIcon('<path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>', 18),
+  check: playerIcon('<path d="m5 12 4.5 4.5L19 7"/>', 18),
   fsEnter: playerIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 19),
   fsExit: playerIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', 19),
   orbit: playerIcon('<path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3c2.5 2.4 4 5.6 4 9s-1.5 6.6-4 9"/><path d="M3 12h18"/><path d="m17 3 4 1-1 4"/>', 15),
@@ -338,7 +338,7 @@ export function renderHeader(activeRoute, lang, root, querySuffix = '') {
     ['/', tr('首页', 'Home'), clean === '/'],
     ['/database', tr('比赛数据库', 'Database'), databaseActive],
     ['/guide', tr('数据解读', 'Reading the Data'), guideActive],
-    ['/technical', tr('技术', 'Technical'), techActive],
+    ['/technical', tr('技术说明', 'How it works'), techActive],
     ['/about', tr('关于', 'About'), aboutActive],
   ];
 
@@ -531,11 +531,6 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <div class="motion-el-chips" data-el-chips></div>
         </div>
         <div class="motion-pop-footer">
-          ${
-            compact
-              ? ''
-              : `<button class="motion-pop-action" type="button" data-action="share" aria-label="${tr('复制当前帧链接', 'Copy link to moment')}"><span class="motion-pop-action-main"><span class="motion-pop-icon" data-share-icon>${PLAYER_ICONS.share}</span><span data-share-label data-i18n="shareMoment">${tr('复制当前帧链接', 'Copy link to moment')}</span></span></button>`
-          }
           <details class="motion-pop-help" data-help-details>
             <summary><span class="motion-pop-action-main">${PLAYER_ICONS.help}<span data-i18n="helpSummary">${tr('操作与快捷键指南', 'Controls & shortcuts')}</span></span><span class="motion-pop-chevron">${PLAYER_ICONS.chevronDown}</span></summary>
             <div class="motion-help-body">
@@ -594,6 +589,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
           <div class="motion-bar-right">
             <button class="motion-view-trigger" type="button" data-action="views" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr(`机位视角：${defaultViewLabel}`, `Camera view: ${defaultViewLabel}`)}" title="${tr('切换机位视角 (1–4)', 'Switch camera view (1–4)')}">${PLAYER_ICONS.camera}<span class="motion-view-label" data-view-label>${defaultViewLabel}</span><span class="motion-view-caret">${PLAYER_ICONS.chevronDown}</span></button>
             <button class="motion-text-btn motion-rate-btn" type="button" data-action="rate" aria-label="${tr('播放倍速', 'Playback speed')}" title="${tr('切换播放倍速', 'Cycle playback speed')}">1×</button>
+            <button class="motion-icon-btn motion-share-btn" type="button" data-action="share" aria-label="${tr('复制当前帧链接', 'Copy link to moment')}" title="${tr('复制当前帧链接', 'Copy link to moment')}"><span class="motion-share-icon" data-share-icon>${PLAYER_ICONS.share}</span><span class="motion-share-toast" data-share-label aria-live="polite" hidden>${tr('已复制当前帧链接', 'Moment link copied')}</span></button>
             <button class="motion-icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="dialog" aria-label="${tr('播放与显示设置', 'Playback & display settings')}" title="${tr('设置、图层与操作说明', 'Settings, layers & help')}">${PLAYER_ICONS.settings}</button>
             <button class="motion-icon-btn motion-fs-btn" type="button" data-action="fullscreen" aria-label="${tr('全屏播放', 'Fullscreen')}" title="${tr('全屏 (F)', 'Fullscreen (F)')}">${PLAYER_ICONS.fsEnter}</button>
           </div>
@@ -635,30 +631,102 @@ export function renderHome(catalog, lang, root, preloadBytes = 0, querySuffix = 
   </section>`;
 }
 
-export function renderDatabaseRecords(rows, lang, root) {
+export function sameEventPeers(catalog, row) {
+  if (!Array.isArray(catalog) || !row) return [];
+  const segKey = row.segment?.en || row.segment?.zh || '';
+  const sameSeg = catalog.filter(
+    r => r.event_name === row.event_name && (r.segment?.en || r.segment?.zh || '') === segKey
+  );
+  if (sameSeg.length > 1) return sameSeg;
+  const sameEvent = catalog.filter(r => r.event_name === row.event_name);
+  return sameEvent.length > 1 ? sameEvent : [];
+}
+
+export function renderProgramSwitcher(catalog, row, lang, root) {
+  const peers = sameEventPeers(catalog, row);
+  if (peers.length <= 1) return '';
+  const tr = makeTr(lang);
+  const pills = peers
+    .map(peer => {
+      const name = peer.athlete?.[lang] || peer.athlete_name || peer.id;
+      const code = peer.country ? `<span class="program-switch-code">${esc(peer.country)}</span>` : '';
+      if (peer.id === row.id) {
+        return `<span class="program-switch-pill is-active" aria-current="page">${esc(name)}${code}</span>`;
+      }
+      return `<a class="program-switch-pill" href="${esc(routeHref(`/program/${peer.id}`, lang, root))}">${esc(name)}${code}</a>`;
+    })
+    .join('');
+  return `<nav class="program-switcher" data-program-switcher aria-label="${tr('同场选手切换', 'Switch skater in this event')}">
+    <span class="program-switcher-label">${tr('同场选手', 'Same event')}</span>
+    <div class="program-switcher-list">${pills}</div>
+  </nav>`;
+}
+
+export function renderProgramPager(catalog, row, lang, root) {
+  const peers = sameEventPeers(catalog, row);
+  if (peers.length <= 1) return '';
+  const idx = peers.findIndex(p => p.id === row.id);
+  if (idx < 0) return '';
+  const tr = makeTr(lang);
+  const prev = idx > 0 ? peers[idx - 1] : null;
+  const next = idx < peers.length - 1 ? peers[idx + 1] : null;
+  const prevHtml = prev
+    ? `<a class="program-pager-link is-prev" href="${esc(routeHref(`/program/${prev.id}`, lang, root))}"><span class="program-pager-dir">← ${tr('上一位选手', 'Previous skater')}</span><span class="program-pager-name">${esc(formatAthleteLabel(prev, lang))}</span></a>`
+    : '<span class="program-pager-spacer" aria-hidden="true"></span>';
+  const nextHtml = next
+    ? `<a class="program-pager-link is-next" href="${esc(routeHref(`/program/${next.id}`, lang, root))}"><span class="program-pager-dir">${tr('下一位选手', 'Next skater')} →</span><span class="program-pager-name">${esc(formatAthleteLabel(next, lang))}</span></a>`
+    : '<span class="program-pager-spacer" aria-hidden="true"></span>';
+  return `<nav class="program-pager" data-program-pager aria-label="${tr('相邻节目导航', 'Adjacent programs')}">
+    ${prevHtml}
+    <a class="program-pager-all" href="${esc(routeHref('/database', lang, root))}">${tr('全部节目', 'All programs')}</a>
+    ${nextHtml}
+  </nav>`;
+}
+
+export function renderDatabaseRecords(rows, lang, root, preloadMap = {}) {
   const tr = makeTr(lang);
   if (!rows.length) {
     return `<p class="empty-state">${tr('没有匹配的节目', 'No matching programs')}</p>`;
   }
   return rows
-    .map(
-      row => `<article class="motion-record" data-record-id="${esc(row.id)}">
-        <a class="motion-cover" href="${esc(routeHref(`/program/${row.id}`, lang, root))}"><img src="${esc(assetHref(row.cover || row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
+    .map(row => {
+      const programHref = routeHref(`/program/${row.id}`, lang, root);
+      const overview = preloadMap?.[row.id]?.overview || null;
+      const stats = overview?.stats || null;
+      const kinds = overview?.kinds || {};
+      const kindParts = ['jump', 'spin', 'seq', 'other']
+        .filter(k => kinds[k])
+        .map(k => `<span class="is-${k}"><i aria-hidden="true"></i>${esc(elementKindLabel(k, lang))} ${kinds[k]}</span>`)
+        .join('');
+      const metricItems = [
+        `<span>${tr('时长', 'Duration')} <strong>${fmtTime(row.duration_seconds)}</strong></span>`,
+        ...(stats
+          ? [
+              `<span>${tr('峰值', 'Peak')} <strong>≈${stats.peakKmh.toFixed(1)}</strong> km/h</span>`,
+              `<span>${tr('均速', 'Avg')} <strong>≈${stats.meanKmh.toFixed(1)}</strong> km/h</span>`,
+              `<span>${tr('距离', 'Dist.')} <strong>≈${Math.round(stats.distanceM)}</strong> ${tr('米', 'm')}</span>`,
+            ]
+          : []),
+      ].join('');
+      return `<article class="motion-record" data-record-id="${esc(row.id)}">
+        <a class="motion-cover" href="${esc(programHref)}"><img src="${esc(assetHref(row.cover || row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
         <div class="motion-record-meta">
           <small>${esc(formatEventSegment(row, lang))}</small>
-          <h2><a href="${esc(routeHref(`/program/${row.id}`, lang, root))}">${esc(formatAthleteLabel(row, lang))}</a></h2>
-          <p>${tr('时长', 'Duration')} ${fmtTime(row.duration_seconds)}</p>
+          <h2><a href="${esc(programHref)}">${esc(formatAthleteLabel(row, lang))}</a></h2>
+          <p class="motion-record-metrics">${metricItems}</p>
+          ${kindParts ? `<div class="motion-record-kinds">${kindParts}</div>` : ''}
         </div>
         <div class="motion-record-actions">
-          <button class="button secondary" type="button" data-preview="${esc(row.id)}" aria-expanded="false" aria-controls="database-preview-${esc(row.id)}">${tr('在此回放', 'Preview here')}</button>
+          <a class="button primary small" href="${esc(programHref)}">${tr('查看详情', 'View details')}${UI_ICONS.arrow}</a>
+          <button class="button secondary small" type="button" data-preview="${esc(row.id)}" aria-expanded="false" aria-controls="database-preview-${esc(row.id)}">${tr('在此回放', 'Preview here')}</button>
         </div>
         <div class="motion-record-preview" id="database-preview-${esc(row.id)}" data-record-preview="${esc(row.id)}" hidden></div>
-      </article>`
-    )
+      </article>`;
+    })
     .join('');
 }
 
-export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 'all' }) {
+export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 'all' }, preloadMap = {}) {
   const tr = makeTr(lang);
   const q = (state.q || '').trim().toLowerCase();
   const events = catalogEvents(catalog);
@@ -702,23 +770,29 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
       </aside>
       <section class="database-results">
         <div class="search-toolbar">
-          <label class="search-field">${UI_ICONS.search}<input id="database-search" type="search" value="${esc(state.q || '')}" placeholder="${tr('搜索赛事、选手或节目…', 'Search event, athlete or programme…')}" aria-label="${tr('搜索数据库', 'Search database')}"><kbd>/</kbd></label>
+          <label class="search-field">${UI_ICONS.search}<input id="database-search" type="search" value="${esc(state.q || '')}" placeholder="${tr('搜索赛事、选手或节目…', 'Search event, athlete or program…')}" aria-label="${tr('搜索数据库', 'Search database')}"><kbd>/</kbd></label>
           <button id="reset-search" type="button" class="icon-button" aria-label="${tr('清除筛选', 'Clear filters')}">${UI_ICONS.reset}</button>
         </div>
-        <div class="results-heading"><span id="result-count" aria-live="polite">${tr(`${rows.length} 条记录`, `${rows.length} record(s)`)}</span></div>
-        <div id="database-records">${renderDatabaseRecords(rows, lang, root)}</div>
+        <div class="results-heading"><span id="result-count" aria-live="polite">${tr(`${rows.length} 个节目`, rows.length === 1 ? '1 program' : `${rows.length} programs`)}</span></div>
+        <div id="database-records">${renderDatabaseRecords(rows, lang, root, preloadMap)}</div>
       </section>
     </div>
   </div>`;
 }
 
-export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null, overview = null, belowStageHtml = null } = {}) {
+export function renderProgramPage(
+  row,
+  lang,
+  root,
+  { version = null, preloadBytes = 0, downloads = null, overview = null, belowStageHtml = null, catalog = [] } = {}
+) {
   const tr = makeTr(lang);
   const shownVersion = version || row.version;
   return `<article class="wrap replay-page" data-program-article="${esc(row.id)}">
     <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}" data-crumb-db>${tr('比赛数据库', 'Database')}</a><span>/</span><span>${esc(row.event_name)}</span><span>/</span><span data-crumb-segment>${esc(row.segment?.[lang] || '')}</span></div>
     <h1 data-program-title>${esc(formatAthleteLabel(row, lang))}</h1>
     <p class="motion-subtitle" data-program-subtitle>${esc(formatEventSegment(row, lang))} · ${fmtTime(row.duration_seconds)}</p>
+    ${renderProgramSwitcher(catalog, row, lang, root)}
     ${renderPlayerMarkup(row, lang, {
       compact: false,
       root,
@@ -726,6 +800,7 @@ export function renderProgramPage(row, lang, root, { version = null, preloadByte
       downloads,
       belowStage: belowStageHtml ?? renderProgramOverview(row, lang, { version: shownVersion, overview }),
     })}
+    ${renderProgramPager(catalog, row, lang, root)}
   </article>`;
 }
 

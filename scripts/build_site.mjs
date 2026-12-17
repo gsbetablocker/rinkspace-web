@@ -208,8 +208,8 @@ ${head}
 }
 
 function build404Document() {
-  const enHome = SITE_ORIGIN ? `${SITE_ORIGIN}/` : '/';
-  const zhHome = SITE_ORIGIN ? `${SITE_ORIGIN}/zh/` : '/zh/';
+  const enHome = '/';
+  const zhHome = '/zh/';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -361,7 +361,7 @@ async function main() {
         lang,
         meta: pageMeta(route, lang),
         defaultOgImage,
-        bodyHtml: renderDatabasePage(catalog, lang, root),
+        bodyHtml: renderDatabasePage(catalog, lang, root, { q: '', event: 'all' }, preloadMap),
         includeReplayCss: true,
         bootstrap: { catalog, preload: preloadMap },
         scriptKind: 'app',
@@ -416,6 +416,7 @@ async function main() {
           downloads: info?.downloads || null,
           overview: info?.overview || null,
           belowStageHtml,
+          catalog,
         }),
         includeReplayCss: true,
         includeKinematicsCss: true,

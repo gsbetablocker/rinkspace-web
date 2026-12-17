@@ -478,3 +478,24 @@ body[data-page="home"] .home-hero {
     margin-left: 8px;
   }
 }
+/* Prevent fractional-DPR horizontal scrollbars without breaking position:sticky,
+   and keep footer links intact instead of breaking mid-phrase at laptop widths. */
+html,
+body {
+  overflow-x: clip;
+}
+.footer-row {
+  flex-wrap: wrap;
+  padding-block: 18px;
+  gap: 12px 24px;
+}
+.footer-brand,
+.footer-brand > .footer-by,
+.footer-links > a,
+.footer-links > span {
+  white-space: nowrap;
+}
+.footer-links {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}

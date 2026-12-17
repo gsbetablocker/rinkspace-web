@@ -13,7 +13,7 @@ import {
   formatEventSegment,
   makeTr,
   routeHref,
-} from './site-ui.js?v=20261217t';
+} from './site-ui.js?v=20261217v';
 
 const fmtCount = n => Number(n || 0).toLocaleString('en-US');
 const fmtNum = (v, d = 1) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
@@ -1089,17 +1089,11 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     const [sa, sb] = data.stsq_window.t_prog_range;
     ctx.fillStyle = 'rgba(31, 180, 124, 0.08)';
     ctx.fillRect(tx(sa), pt, Math.max(2, tx(sb) - tx(sa)), speedH);
-    ctx.fillStyle = '#158058';
-    ctx.font = '650 9.5px Inter, -apple-system, sans-serif';
-    ctx.fillText(data.stsq_window.code || 'StSq', tx(sa) + 4, pt + speedH - 6);
   }
   for (const sp of data.spins || []) {
     const [sa, sb] = sp.t_prog_range;
     ctx.fillStyle = 'rgba(143, 108, 245, 0.11)';
     ctx.fillRect(tx(sa), pt, Math.max(2, tx(sb) - tx(sa)), speedH);
-    ctx.fillStyle = '#6d48d6';
-    ctx.font = '650 9.5px Inter, -apple-system, sans-serif';
-    ctx.fillText(sp.code, tx(sa) + 3, pt + speedH - 6);
   }
   for (const st of data.segmentation?.stationary_intervals || []) {
     const [sa, sb] = st.t_prog_range;
@@ -1163,7 +1157,8 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.stroke();
   }
 
-  // Technical Jump vertical markers
+  // Technical Jump vertical markers + top-aligned non-overlapping element labels
+  const topLabels = [];
   for (let ji = 0; ji < (data.jump_elements || []).length; ji++) {
     const je = data.jump_elements[ji];
     const x0 = tx(je.t_prog_start_s);
@@ -1176,9 +1171,49 @@ export function drawGlacialTimelineCanvas(canvas, data, state) {
     ctx.moveTo(x0, pt);
     ctx.lineTo(x0, pt + speedH);
     ctx.stroke();
-    ctx.fillStyle = '#b45309';
-    ctx.font = '700 10px Inter, -apple-system, sans-serif';
-    ctx.fillText(je.code, x0 + 3, pt + 12);
+    topLabels.push({ x: x0 + 3, align: 'left', text: je.code, color: '#b45309', bold: true });
+  }
+  if (data.stsq_window) {
+    const [sa, sb] = data.stsq_window.t_prog_range;
+    topLabels.push({
+      x: (tx(sa) + tx(sb)) / 2,
+      align: 'center',
+      text: data.stsq_window.code || 'StSq',
+      color: '#158058',
+      bold: false,
+    });
+  }
+  for (const sp of data.spins || []) {
+    const [sa, sb] = sp.t_prog_range;
+    topLabels.push({
+      x: (tx(sa) + tx(sb)) / 2,
+      align: 'center',
+      text: sp.code,
+      color: '#6d48d6',
+      bold: false,
+    });
+  }
+  topLabels.sort((a, b) => a.x - b.x);
+  const placedTop = [];
+  for (const lb of topLabels) {
+    ctx.font = `${lb.bold ? '700 10px' : '650 9.5px'} Inter, -apple-system, sans-serif`;
+    const tw = ctx.measureText(lb.text).width;
+    const rawX = lb.align === 'center' ? lb.x - tw / 2 : lb.x;
+    const lx = Math.max(pl + 3, Math.min(W - pr - tw - 3, rawX));
+    let rowIdx = 0;
+    while (
+      rowIdx < 2 &&
+      placedTop.some(p => p.row === rowIdx && lx < p.x1 + 5 && lx + tw > p.x0 - 5)
+    ) {
+      rowIdx++;
+    }
+    const ly = pt + 12 + rowIdx * 14;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.fillRect(lx - 2, ly - 9.5, tw + 4, 12.5);
+    ctx.fillStyle = lb.color;
+    ctx.textAlign = 'left';
+    ctx.fillText(lb.text, lx, ly);
+    placedTop.push({ row: rowIdx, x0: lx - 2, x1: lx + tw + 2 });
   }
 
   let bottomY = pt + speedH;
@@ -2199,6 +2234,16 @@ export function renderDetailedReportPage(row, lang, root, rep, glbStats = null) 
       </div>
     </header>
 
+    <nav class="km-report-nav" data-km-report-nav aria-label="${esc(tr('报告章节导航', 'Report sections'))}">
+      <div class="km-pills">
+        <a class="km-pill is-active" href="#pacing">01 · ${tr('概览与节奏', 'Pacing')}</a>
+        <a class="km-pill" href="#rink-map">02 · ${tr('轨迹与时间轴', 'Rink & Timeline')}</a>
+        <a class="km-pill" href="#jumps">03 · ${tr('跳跃动力学', 'Jumps')}</a>
+        <a class="km-pill" href="#spins">04 · ${tr('旋转与定心', 'Spins')}</a>
+        <a class="km-pill" href="#skating-quality">05 · ${tr('滑行与步法', 'Footwork')}</a>
+      </div>
+    </nav>
+
     <p class="ed-note">${tr(
       `单机位重建 · 条件米制 · 行进段含腾空。下肢推断 ${prov.lower_body_inferred_count} 帧，姿态复查 ${prov.geometry_review_count} 帧。原片时钟保持不变，${prov.stream_drop_frames_count} 个疑似异常步附近的速度标为存疑。全程绘制速度，存疑段不参与峰值筛选。T1–T4 表示证据来源与敏感性，尚无统计置信水平。`,
       `Single-camera reconstruction with unverified scale. Moving time includes flights. Inferred legs in ${prov.lower_body_inferred_count} frames and pose review in ${prov.geometry_review_count}. The original clock is unchanged. Speed is continuous. Estimates near ${prov.stream_drop_frames_count} suspect steps are flagged and excluded from peak selection. Tiers describe evidence and sensitivity. Probabilities are uncalibrated.`
@@ -2933,6 +2978,36 @@ export function mountDetailedReportPage(containerEl, rep, { lang = 'en', root = 
       });
     });
     ro.observe(containerEl);
+  }
+
+  const reportNav = containerEl.querySelector('[data-km-report-nav]');
+  if (reportNav) {
+    const navLinks = [...reportNav.querySelectorAll('a[href^="#"]')];
+    const setActiveNav = id => {
+      navLinks.forEach(a => {
+        const active = a.getAttribute('href') === `#${id}`;
+        a.classList.toggle('is-active', active);
+        if (active) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    navLinks.forEach(a => {
+      a.addEventListener('click', () => {
+        const id = a.getAttribute('href')?.slice(1);
+        if (id) setActiveNav(id);
+      });
+    });
+    if (typeof IntersectionObserver !== 'undefined') {
+      const secs = navLinks.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+      const io = new IntersectionObserver(
+        entries => {
+          const hit = entries.filter(en => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+          if (hit?.target?.id) setActiveNav(hit.target.id);
+        },
+        { rootMargin: '-72px 0px -60% 0px', threshold: 0 }
+      );
+      secs.forEach(s => io.observe(s));
+    }
   }
 
   redrawMapAndTl();

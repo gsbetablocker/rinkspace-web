@@ -1,5 +1,5 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261217t';
-import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261217t';
+import { mountReplay, playerMarkup } from './replay.js?v=20261217v';
+import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261217v';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -18,11 +18,13 @@ import {
   renderHeader,
   renderLangSwitcher,
   renderProgramOverview,
+  renderProgramPager,
+  renderProgramSwitcher,
   rootPrefixFor,
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261217t';
+} from './site-ui.js?v=20261217v';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -165,6 +167,10 @@ function updateProgramCopyInPlace(row) {
   if (sub) sub.textContent = `${formatEventSegment(row, lang)} · ${fmtTime(row.duration_seconds)}`;
   const segmentCrumb = main.querySelector('[data-crumb-segment]');
   if (segmentCrumb) segmentCrumb.textContent = row.segment?.[lang] || '';
+  const switcher = main.querySelector('[data-program-switcher]');
+  if (switcher) switcher.outerHTML = renderProgramSwitcher(catalog, row, lang, root);
+  const pager = main.querySelector('[data-program-pager]');
+  if (pager) pager.outerHTML = renderProgramPager(catalog, row, lang, root);
   const overview = main.querySelector('[data-program-overview]');
   if (overview) {
     const params = new URLSearchParams(location.search);
@@ -292,7 +298,12 @@ function renderDatabaseResults() {
     return (databaseState.event === 'all' || databaseState.event === row.event_name) && terms.join(' ').toLowerCase().includes(q);
   });
   const countEl = document.getElementById('result-count');
-  if (countEl) countEl.textContent = tr(`${rows.length} 条记录`, `${rows.length} record(s)`);
+  if (countEl) {
+    countEl.textContent = tr(
+      `${rows.length} 个节目`,
+      rows.length === 1 ? '1 program' : `${rows.length} programs`
+    );
+  }
   document.querySelectorAll('[data-filter]').forEach(el => {
     const active = events.length <= 1 ? true : el.dataset.filter === databaseState.event;
     el.classList.toggle('active', active);
@@ -300,7 +311,7 @@ function renderDatabaseResults() {
   });
   const target = document.getElementById('database-records');
   if (!target) return;
-  target.innerHTML = renderDatabaseRecords(rows, lang, root);
+  target.innerHTML = renderDatabaseRecords(rows, lang, root, preloadMap);
   bindPreviewButtons();
 }
 
@@ -319,12 +330,17 @@ function bindPreviewButtons() {
 }
 
 function openDatabaseReplay(row, restore = {}, triggerBtn = null) {
-  closeDatabaseReplay();
   const record =
     triggerBtn?.closest('.motion-record') ||
     document.querySelector(`.motion-record[data-record-id="${row.id}"]`);
   const panel = record?.querySelector('[data-record-preview]');
   if (!record || !panel) return;
+  const prevTop = record.getBoundingClientRect().top;
+  closeDatabaseReplay();
+  const nextTop = record.getBoundingClientRect().top;
+  if (Math.abs(nextTop - prevTop) > 1) {
+    window.scrollBy({ top: nextTop - prevTop, behavior: 'instant' });
+  }
   const btn = triggerBtn || record.querySelector('[data-preview]');
   const preload = preloadMap[row.id] || null;
   panel.hidden = false;
@@ -342,7 +358,16 @@ function openDatabaseReplay(row, restore = {}, triggerBtn = null) {
     restore,
   });
   panel.dataset.programme = row.id;
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const rect = record.getBoundingClientRect();
+  const pad = 16;
+  if (rect.top < pad) {
+    window.scrollBy({ top: rect.top - pad, behavior: 'smooth' });
+  } else if (rect.bottom > window.innerHeight - pad) {
+    const needed = rect.bottom - (window.innerHeight - pad);
+    const maxDown = Math.max(0, rect.top - pad);
+    const delta = Math.min(needed, maxDown);
+    if (delta > 4) window.scrollBy({ top: delta, behavior: 'smooth' });
+  }
 }
 
 function updateDatabase() {
