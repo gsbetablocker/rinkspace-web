@@ -416,7 +416,6 @@ async function main() {
           downloads: info?.downloads || null,
           overview: info?.overview || null,
           belowStageHtml,
-          catalog,
         }),
         includeReplayCss: true,
         includeKinematicsCss: true,

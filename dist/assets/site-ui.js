@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261217v';
+export const ASSET_VERSION = '20261217w';
 export const PLAYER_BUNDLE_VERSION = '20261217t';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -631,58 +631,6 @@ export function renderHome(catalog, lang, root, preloadBytes = 0, querySuffix = 
   </section>`;
 }
 
-export function sameEventPeers(catalog, row) {
-  if (!Array.isArray(catalog) || !row) return [];
-  const segKey = row.segment?.en || row.segment?.zh || '';
-  const sameSeg = catalog.filter(
-    r => r.event_name === row.event_name && (r.segment?.en || r.segment?.zh || '') === segKey
-  );
-  if (sameSeg.length > 1) return sameSeg;
-  const sameEvent = catalog.filter(r => r.event_name === row.event_name);
-  return sameEvent.length > 1 ? sameEvent : [];
-}
-
-export function renderProgramSwitcher(catalog, row, lang, root) {
-  const peers = sameEventPeers(catalog, row);
-  if (peers.length <= 1) return '';
-  const tr = makeTr(lang);
-  const pills = peers
-    .map(peer => {
-      const name = peer.athlete?.[lang] || peer.athlete_name || peer.id;
-      const code = peer.country ? `<span class="program-switch-code">${esc(peer.country)}</span>` : '';
-      if (peer.id === row.id) {
-        return `<span class="program-switch-pill is-active" aria-current="page">${esc(name)}${code}</span>`;
-      }
-      return `<a class="program-switch-pill" href="${esc(routeHref(`/program/${peer.id}`, lang, root))}">${esc(name)}${code}</a>`;
-    })
-    .join('');
-  return `<nav class="program-switcher" data-program-switcher aria-label="${tr('同场选手切换', 'Switch skater in this event')}">
-    <span class="program-switcher-label">${tr('同场选手', 'Same event')}</span>
-    <div class="program-switcher-list">${pills}</div>
-  </nav>`;
-}
-
-export function renderProgramPager(catalog, row, lang, root) {
-  const peers = sameEventPeers(catalog, row);
-  if (peers.length <= 1) return '';
-  const idx = peers.findIndex(p => p.id === row.id);
-  if (idx < 0) return '';
-  const tr = makeTr(lang);
-  const prev = idx > 0 ? peers[idx - 1] : null;
-  const next = idx < peers.length - 1 ? peers[idx + 1] : null;
-  const prevHtml = prev
-    ? `<a class="program-pager-link is-prev" href="${esc(routeHref(`/program/${prev.id}`, lang, root))}"><span class="program-pager-dir">← ${tr('上一位选手', 'Previous skater')}</span><span class="program-pager-name">${esc(formatAthleteLabel(prev, lang))}</span></a>`
-    : '<span class="program-pager-spacer" aria-hidden="true"></span>';
-  const nextHtml = next
-    ? `<a class="program-pager-link is-next" href="${esc(routeHref(`/program/${next.id}`, lang, root))}"><span class="program-pager-dir">${tr('下一位选手', 'Next skater')} →</span><span class="program-pager-name">${esc(formatAthleteLabel(next, lang))}</span></a>`
-    : '<span class="program-pager-spacer" aria-hidden="true"></span>';
-  return `<nav class="program-pager" data-program-pager aria-label="${tr('相邻节目导航', 'Adjacent programs')}">
-    ${prevHtml}
-    <a class="program-pager-all" href="${esc(routeHref('/database', lang, root))}">${tr('全部节目', 'All programs')}</a>
-    ${nextHtml}
-  </nav>`;
-}
-
 export function renderDatabaseRecords(rows, lang, root, preloadMap = {}) {
   const tr = makeTr(lang);
   if (!rows.length) {
@@ -780,19 +728,13 @@ export function renderDatabasePage(catalog, lang, root, state = { q: '', event: 
   </div>`;
 }
 
-export function renderProgramPage(
-  row,
-  lang,
-  root,
-  { version = null, preloadBytes = 0, downloads = null, overview = null, belowStageHtml = null, catalog = [] } = {}
-) {
+export function renderProgramPage(row, lang, root, { version = null, preloadBytes = 0, downloads = null, overview = null, belowStageHtml = null } = {}) {
   const tr = makeTr(lang);
   const shownVersion = version || row.version;
   return `<article class="wrap replay-page" data-program-article="${esc(row.id)}">
     <div class="breadcrumbs"><a href="${esc(routeHref('/database', lang, root))}" data-crumb-db>${tr('比赛数据库', 'Database')}</a><span>/</span><span>${esc(row.event_name)}</span><span>/</span><span data-crumb-segment>${esc(row.segment?.[lang] || '')}</span></div>
     <h1 data-program-title>${esc(formatAthleteLabel(row, lang))}</h1>
     <p class="motion-subtitle" data-program-subtitle>${esc(formatEventSegment(row, lang))} · ${fmtTime(row.duration_seconds)}</p>
-    ${renderProgramSwitcher(catalog, row, lang, root)}
     ${renderPlayerMarkup(row, lang, {
       compact: false,
       root,
@@ -800,7 +742,6 @@ export function renderProgramPage(
       downloads,
       belowStage: belowStageHtml ?? renderProgramOverview(row, lang, { version: shownVersion, overview }),
     })}
-    ${renderProgramPager(catalog, row, lang, root)}
   </article>`;
 }
 

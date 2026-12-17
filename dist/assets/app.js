@@ -1,5 +1,5 @@
-import { mountReplay, playerMarkup } from './replay.js?v=20261217v';
-import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261217v';
+import { mountReplay, playerMarkup } from './replay.js?v=20261217w';
+import { mountProgramDashboard, renderProgramDashboard } from './kinematics.js?v=20261217w';
 import {
   ASSET_VERSION,
   LANG_STORAGE_KEY,
@@ -18,13 +18,11 @@ import {
   renderHeader,
   renderLangSwitcher,
   renderProgramOverview,
-  renderProgramPager,
-  renderProgramSwitcher,
   rootPrefixFor,
   routeHref,
   routeToRelPath,
   skipLinkText,
-} from './site-ui.js?v=20261217v';
+} from './site-ui.js?v=20261217w';
 
 const docEl = document.documentElement;
 let lang = docEl.dataset.lang === 'zh' ? 'zh' : 'en';
@@ -167,10 +165,6 @@ function updateProgramCopyInPlace(row) {
   if (sub) sub.textContent = `${formatEventSegment(row, lang)} · ${fmtTime(row.duration_seconds)}`;
   const segmentCrumb = main.querySelector('[data-crumb-segment]');
   if (segmentCrumb) segmentCrumb.textContent = row.segment?.[lang] || '';
-  const switcher = main.querySelector('[data-program-switcher]');
-  if (switcher) switcher.outerHTML = renderProgramSwitcher(catalog, row, lang, root);
-  const pager = main.querySelector('[data-program-pager]');
-  if (pager) pager.outerHTML = renderProgramPager(catalog, row, lang, root);
   const overview = main.querySelector('[data-program-overview]');
   if (overview) {
     const params = new URLSearchParams(location.search);
