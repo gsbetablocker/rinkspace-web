@@ -18,11 +18,11 @@
   <meta property="og:url" content="https://rinksciencelab.org/zh/technical/">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="技术架构 — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261216c">
   <link rel="stylesheet" href="../../assets/style.css?v=20261216c">
 </head>
@@ -63,7 +63,7 @@
           <article class="tech-card">
             <span class="tech-step">02</span>
             <h3>相机</h3>
-            <p>按原片的逐帧时间戳，求出转播机位每一刻的摇移、俯仰、变焦和卷帘快门。镜头切换的地方重新开始计算，不做事后拼接。</p>
+            <p>按原片的时间戳，分镜头估计相机朝向和变焦，并在回投时考虑传感器逐行读出的时间差。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">03</span>
@@ -87,17 +87,17 @@
           <article class="stack-card">
             <div class="stack-tags"><span>C++17</span><span>CUDA</span><span>NVIDIA cuDSS</span></div>
             <h3>GPU 稀疏求解</h3>
-            <p>自研的 C++ Levenberg–Marquardt 求解器配合 CUDA 核函数和 NVIDIA cuDSS，投影、求导和稀疏线性求解都在 GPU 上完成，一整套节目可以一起优化。</p>
+            <p>相机优化使用 C++ Levenberg–Marquardt 求解器、CUDA 和 NVIDIA cuDSS。局部姿态修正还使用 CPU 上的约束优化，处理骨段与鞋刀相交等问题。</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
-            <h3>同一套投影代码</h3>
-            <p>Python 负责解码时间戳、准备观测数据、组织拟合和导出网页数据。优化和人工复核用的是同一套投影代码，叠加在原片上看到的结果与三维数据一致。</p>
+            <h3>原片回投复核</h3>
+            <p>按原片整数时间戳将模型投回画面，比较肩、腕、膝、踝与自动读点的位置，并抽查遮挡和快速运动片段。读点可能错侧，像素差也无法直接换算成三维位置误差。</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
             <h3>纯静态网站</h3>
-            <p>网站只加载带校验的静态文件，不需要服务器渲染，也没有视频推流。每次构建都会自动核对文件完整性和逐帧坐标。</p>
+            <p>浏览器从静态文件加载三维回放和分析数据。本次发布核对了文件哈希，并逐帧比较回放和分析文件的关节与刀身参考点。</p>
           </article>
         </div>
       </section>
@@ -118,7 +118,7 @@
             <tbody>
               <tr>
                 <td><strong>冰面轨迹与速度</strong></td>
-                <td>身体重心在冰面上的投影和水平速度。重心由人体模型各部分的体积和冰鞋质量推算，轨迹在镜头切换处保持连续。</td>
+                <td>按身体分段和冰鞋的质量假设估算质心，显示其冰面投影和平滑后的水平速度。切镜处用连续运动模型衔接。</td>
               </tr>
               <tr>
                 <td><strong>选手与冰鞋</strong></td>

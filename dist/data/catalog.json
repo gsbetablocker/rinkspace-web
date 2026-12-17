@@ -38,10 +38,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "6ff0e7a9acce",
-    "manifest": "./programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/manifest.json",
-    "poster": "./programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/poster.webp",
-    "cover": "./programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp",
+    "version": "deb1e895b4aa",
+    "manifest": "./programs/okada-mei-ankara-2026-sp/deb1e895b4aa/manifest.json",
+    "poster": "./programs/okada-mei-ankara-2026-sp/deb1e895b4aa/poster.webp",
+    "cover": "./programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp",
     "country": "JPN",
     "category": {
       "zh": "青年组女子单人滑",
@@ -143,10 +143,10 @@
       "num": 50,
       "den": 1
     },
-    "version": "277f5d510a48",
-    "manifest": "./programs/jin-shuxian-ankara-2026-sp/277f5d510a48/manifest.json",
-    "poster": "./programs/jin-shuxian-ankara-2026-sp/277f5d510a48/poster.webp",
-    "cover": "./programs/jin-shuxian-ankara-2026-sp/277f5d510a48/cover.webp",
+    "version": "b2241dd2e72f",
+    "manifest": "./programs/jin-shuxian-ankara-2026-sp/b2241dd2e72f/manifest.json",
+    "poster": "./programs/jin-shuxian-ankara-2026-sp/b2241dd2e72f/poster.webp",
+    "cover": "./programs/jin-shuxian-ankara-2026-sp/b2241dd2e72f/cover.webp",
     "country": "CHN",
     "category": {
       "zh": "青年组女子单人滑",

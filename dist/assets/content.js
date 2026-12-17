@@ -235,6 +235,14 @@ export function renderEditorial(route, tr, ctx = {}) {
           'T1–T4 表示证据来源与敏感性。所有原片观测都参与还原，原片复核与导出回读只能检查同源拟合和数据一致性。尚无独立三维真值标定绝对误差或统计覆盖率。较大的姿态修正、双靴出画和未判定的左右身份需结合原画查看。',
           'T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.'
         )}</p>
+        <p class="ed-note">${tr(
+          '本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，871 帧标记姿态复查，两类可重叠。1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。',
+          'Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 871 a pose-review flag. The flags may overlap. The geometry check sampled the models every millisecond. Source exposures are 20 milliseconds apart.'
+        )}</p>
+        <p class="ed-note">${tr(
+          '将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 21 次落在可见区间内，11 次偏出至多一帧，1 次偏出约 25 毫秒。窗口围绕模型时刻选取，结果只供本批片段复查。',
+          'An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 21 visible windows, up to one frame outside 11, and about 25 ms outside one. Clips were selected around model times, so this comparison describes only these clips.'
+        )}</p>
       </section>
 
       <div class="page-bottom-link">
@@ -273,8 +281,8 @@ export function renderEditorial(route, tr, ctx = {}) {
             <span class="tech-step">02</span>
             <h3>${tr('相机', 'The camera')}</h3>
             <p>${tr(
-              '按原片的逐帧时间戳，求出转播机位每一刻的摇移、俯仰、变焦和卷帘快门。镜头切换的地方重新开始计算，不做事后拼接。',
-              'Using the video’s own frame timestamps, the solver recovers the broadcast camera’s pan, tilt, zoom and rolling shutter at every moment. Each camera cut starts a fresh segment instead of being stitched over.'
+              '按原片的时间戳，分镜头估计相机朝向和变焦，并在回投时考虑传感器逐行读出的时间差。',
+              'We estimate camera orientation and zoom per shot using the original timestamps. Reprojection accounts for the time it takes the sensor to read successive rows.'
             )}</p>
           </article>
           <article class="tech-card">
@@ -306,24 +314,24 @@ export function renderEditorial(route, tr, ctx = {}) {
             <div class="stack-tags"><span>C++17</span><span>CUDA</span><span>NVIDIA cuDSS</span></div>
             <h3>${tr('GPU 稀疏求解', 'Sparse solving on the GPU')}</h3>
             <p>${tr(
-              '自研的 C++ Levenberg–Marquardt 求解器配合 CUDA 核函数和 NVIDIA cuDSS，投影、求导和稀疏线性求解都在 GPU 上完成，一整套节目可以一起优化。',
-              'A custom C++ Levenberg–Marquardt solver with CUDA kernels and NVIDIA cuDSS keeps projection, derivatives and sparse linear solves on the GPU, so a whole program can be optimized at once.'
+              '相机优化使用 C++ Levenberg–Marquardt 求解器、CUDA 和 NVIDIA cuDSS。局部姿态修正还使用 CPU 上的约束优化，处理骨段与鞋刀相交等问题。',
+              'Camera fitting uses a C++ Levenberg–Marquardt solver, CUDA and NVIDIA cuDSS. Local pose corrections also use constrained optimization on the CPU to resolve intersections involving limbs and skates.'
             )}</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
-            <h3>${tr('同一套投影代码', 'One projection code path')}</h3>
+            <h3>${tr('原片回投复核', 'Source reprojection checks')}</h3>
             <p>${tr(
-              'Python 负责解码时间戳、准备观测数据、组织拟合和导出网页数据。优化和人工复核用的是同一套投影代码，叠加在原片上看到的结果与三维数据一致。',
-              'Python handles timestamp decoding, observation prep, fitting and web export. Optimization and visual review share the same projection code, so what you see overlaid on the video matches the 3D data.'
+              '按原片整数时间戳将模型投回画面，比较肩、腕、膝、踝与自动读点的位置，并抽查遮挡和快速运动片段。读点可能错侧，像素差也无法直接换算成三维位置误差。',
+              'We reproject the model at the original integer timestamps, compare shoulders, wrists, knees and ankles with automated detections, and inspect selected occlusions and fast motion. Detections can swap sides. Pixel differences alone cannot determine 3D position errors.'
             )}</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
             <h3>${tr('纯静态网站', 'A fully static site')}</h3>
             <p>${tr(
-              '网站只加载带校验的静态文件，不需要服务器渲染，也没有视频推流。每次构建都会自动核对文件完整性和逐帧坐标。',
-              'The site serves checksummed static files only, with no server rendering and no video streaming. Every build re-checks file integrity and per-frame coordinates.'
+              '浏览器从静态文件加载三维回放和分析数据。本次发布核对了文件哈希，并逐帧比较回放和分析文件的关节与刀身参考点。',
+              'The browser loads static replay and analysis files. For this release we checked file hashes and compared joint and blade reference points in the two files at every exposure.'
             )}</p>
           </article>
         </div>
@@ -346,8 +354,8 @@ export function renderEditorial(route, tr, ctx = {}) {
               <tr>
                 <td><strong>${tr('冰面轨迹与速度', 'Ice path & speed')}</strong></td>
                 <td>${tr(
-                  '身体重心在冰面上的投影和水平速度。重心由人体模型各部分的体积和冰鞋质量推算，轨迹在镜头切换处保持连续。',
-                  'The body’s center of mass projected onto the ice, and its horizontal speed. The center of mass is computed from the body model’s segment volumes and the skates, and the path stays continuous across camera cuts.'
+                  '按身体分段和冰鞋的质量假设估算质心，显示其冰面投影和平滑后的水平速度。切镜处用连续运动模型衔接。',
+                  'The path and smoothed horizontal speed use an estimated center of mass based on assumed body segment and skate masses. A continuous motion model bridges camera cuts.'
                 )}</td>
               </tr>
               <tr>

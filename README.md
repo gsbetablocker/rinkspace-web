@@ -8,9 +8,9 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 
 | 选手 | 节目 ID | 版本 | 源登记 | 源时钟与镜头 |
 | --- | --- | --- | --- | --- |
-| 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `6ff0e7a9acce` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1217.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
+| 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `deb1e895b4aa` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1217.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
 | 高娜妍 (KOR) | `ko-nayeon-ankara-2026-sp` | `b12f65f1fa95` | `events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1217.json` | 50 fps，8,382 帧，S02–S10（原片 0:20.800–3:08.420） |
-| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `277f5d510a48` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1217.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
+| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `b2241dd2e72f` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1217.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
 | 金晨曦 (CHN) | `jin-chenxi-ankara-2026-sp` | `65800a56b843` | `events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1217.json` | 50 fps，8,555 帧，S01–S20（原片 0:27.040–3:18.120） |
 | Stefania Gladki (FRA) | `gladki-stefania-ankara-2026-sp` | `2e10cceb6061` | `events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1217.json` | 50 fps，8,476 帧，S02–S10（原片 0:36.240–3:25.740） |
 

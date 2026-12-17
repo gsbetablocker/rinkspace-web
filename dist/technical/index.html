@@ -18,11 +18,11 @@
   <meta property="og:url" content="https://rinksciencelab.org/technical/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
+  <meta property="og:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Technical Architecture — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="How RinkSpace recovers a 3D rink, the camera in every frame, the skater’s pose and both blades from a single broadcast camera, and the GPU solver behind it.">
-  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/6ff0e7a9acce/cover.webp">
+  <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/deb1e895b4aa/cover.webp">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261216c">
   <link rel="stylesheet" href="../assets/style.css?v=20261216c">
 </head>
@@ -63,7 +63,7 @@
           <article class="tech-card">
             <span class="tech-step">02</span>
             <h3>The camera</h3>
-            <p>Using the video’s own frame timestamps, the solver recovers the broadcast camera’s pan, tilt, zoom and rolling shutter at every moment. Each camera cut starts a fresh segment instead of being stitched over.</p>
+            <p>We estimate camera orientation and zoom per shot using the original timestamps. Reprojection accounts for the time it takes the sensor to read successive rows.</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">03</span>
@@ -87,17 +87,17 @@
           <article class="stack-card">
             <div class="stack-tags"><span>C++17</span><span>CUDA</span><span>NVIDIA cuDSS</span></div>
             <h3>Sparse solving on the GPU</h3>
-            <p>A custom C++ Levenberg–Marquardt solver with CUDA kernels and NVIDIA cuDSS keeps projection, derivatives and sparse linear solves on the GPU, so a whole program can be optimized at once.</p>
+            <p>Camera fitting uses a C++ Levenberg–Marquardt solver, CUDA and NVIDIA cuDSS. Local pose corrections also use constrained optimization on the CPU to resolve intersections involving limbs and skates.</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
-            <h3>One projection code path</h3>
-            <p>Python handles timestamp decoding, observation prep, fitting and web export. Optimization and visual review share the same projection code, so what you see overlaid on the video matches the 3D data.</p>
+            <h3>Source reprojection checks</h3>
+            <p>We reproject the model at the original integer timestamps, compare shoulders, wrists, knees and ankles with automated detections, and inspect selected occlusions and fast motion. Detections can swap sides. Pixel differences alone cannot determine 3D position errors.</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
             <h3>A fully static site</h3>
-            <p>The site serves checksummed static files only, with no server rendering and no video streaming. Every build re-checks file integrity and per-frame coordinates.</p>
+            <p>The browser loads static replay and analysis files. For this release we checked file hashes and compared joint and blade reference points in the two files at every exposure.</p>
           </article>
         </div>
       </section>
@@ -118,7 +118,7 @@
             <tbody>
               <tr>
                 <td><strong>Ice path & speed</strong></td>
-                <td>The body’s center of mass projected onto the ice, and its horizontal speed. The center of mass is computed from the body model’s segment volumes and the skates, and the path stays continuous across camera cuts.</td>
+                <td>The path and smoothed horizontal speed use an estimated center of mass based on assumed body segment and skate masses. A continuous motion model bridges camera cuts.</td>
               </tr>
               <tr>
                 <td><strong>Skater & skates</strong></td>
