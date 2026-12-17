@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261217w';
+export const ASSET_VERSION = '20261217x';
 export const PLAYER_BUNDLE_VERSION = '20261217t';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -119,6 +119,13 @@ export function routeHref(route, lang = 'en', root = './') {
 
 export function assetHref(relPath, root = './') {
   return root + String(relPath || '').replace(/^\.\//, '');
+}
+
+export function coverHref(relPath, root = './') {
+  const clean = String(relPath || '').replace(/^\.\//, '');
+  if (!clean) return '';
+  const sep = clean.includes('?') ? '&' : '?';
+  return `${root}${clean}${sep}v=${ASSET_VERSION}`;
 }
 
 const svg = (body, size = 20) =>
@@ -392,7 +399,7 @@ export function renderPlayerMarkup(row, lang, { compact = false, root = './', pr
   const views = ['follow', 'full', 'top', 'side'];
   const viewLabels = [tr('跟随', 'Follow'), tr('全场', 'Rink'), tr('俯视', 'Top'), tr('侧视', 'Side')];
   const defaultViewLabel = viewLabels[views.indexOf(DEFAULT_VIEW)];
-  const posterSrc = assetHref(row.cover || row.poster, root);
+  const posterSrc = coverHref(row.cover || row.poster, root);
   const programHref = routeHref(`/program/${row.id}`, lang, root);
   const sizeHint = preloadBytes > 0 ? `${fmtMB(preloadBytes)} MB` : '';
 
@@ -640,29 +647,20 @@ export function renderDatabaseRecords(rows, lang, root, preloadMap = {}) {
     .map(row => {
       const programHref = routeHref(`/program/${row.id}`, lang, root);
       const overview = preloadMap?.[row.id]?.overview || null;
-      const stats = overview?.stats || null;
       const kinds = overview?.kinds || {};
       const kindParts = ['jump', 'spin', 'seq', 'other']
         .filter(k => kinds[k])
         .map(k => `<span class="is-${k}"><i aria-hidden="true"></i>${esc(elementKindLabel(k, lang))} ${kinds[k]}</span>`)
         .join('');
-      const metricItems = [
-        `<span>${tr('时长', 'Duration')} <strong>${fmtTime(row.duration_seconds)}</strong></span>`,
-        ...(stats
-          ? [
-              `<span>${tr('峰值', 'Peak')} <strong>≈${stats.peakKmh.toFixed(1)}</strong> km/h</span>`,
-              `<span>${tr('均速', 'Avg')} <strong>≈${stats.meanKmh.toFixed(1)}</strong> km/h</span>`,
-              `<span>${tr('距离', 'Dist.')} <strong>≈${Math.round(stats.distanceM)}</strong> ${tr('米', 'm')}</span>`,
-            ]
-          : []),
-      ].join('');
       return `<article class="motion-record" data-record-id="${esc(row.id)}">
-        <a class="motion-cover" href="${esc(programHref)}"><img src="${esc(assetHref(row.cover || row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
+        <a class="motion-cover" href="${esc(programHref)}"><img src="${esc(coverHref(row.cover || row.poster, root))}" alt="${esc(formatAthleteLabel(row, lang))}" loading="lazy" decoding="async"></a>
         <div class="motion-record-meta">
           <small>${esc(formatEventSegment(row, lang))}</small>
           <h2><a href="${esc(programHref)}">${esc(formatAthleteLabel(row, lang))}</a></h2>
-          <p class="motion-record-metrics">${metricItems}</p>
-          ${kindParts ? `<div class="motion-record-kinds">${kindParts}</div>` : ''}
+          <div class="motion-record-kinds">
+            <span class="motion-record-dur">${tr('时长', 'Duration')} <strong>${fmtTime(row.duration_seconds)}</strong></span>
+            ${kindParts}
+          </div>
         </div>
         <div class="motion-record-actions">
           <a class="button primary small" href="${esc(programHref)}">${tr('查看详情', 'View details')}${UI_ICONS.arrow}</a>

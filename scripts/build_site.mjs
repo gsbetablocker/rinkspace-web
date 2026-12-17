@@ -12,6 +12,7 @@ import {
   PLAYER_BUNDLE_VERSION,
   SITE_DEFAULT_ORIGIN,
   assetHref,
+  coverHref,
   elementKind,
   esc,
   makeTr,
@@ -116,7 +117,7 @@ function buildHeadTags({
   lines.push(`  <link rel="icon" type="image/svg+xml" href="${esc(assetHref(`assets/favicon.svg?v=${ASSET_VERSION}`, root))}">`);
   if (preloadPoster) {
     lines.push(
-      `  <link rel="preload" as="image" href="${esc(assetHref(preloadPoster, root))}" fetchpriority="high">`
+      `  <link rel="preload" as="image" href="${esc(coverHref(preloadPoster, root))}" fetchpriority="high">`
     );
   }
   if (preloadPlayerBundle) {
@@ -377,6 +378,7 @@ async function main() {
       const bodyHtml = renderEditorial(route, tr, {
         routeHref: r => routeHref(r, lang, root),
         assetHref: p => assetHref(p, root),
+        coverHref: p => coverHref(p, root),
         rinkSpaceMark: renderRinkSpaceMark,
       });
       const html = buildDocument({

@@ -3,6 +3,7 @@ import {
   DEFAULT_VIEW,
   PLAYER_BUNDLE_VERSION,
   PLAYER_ICONS as ICONS,
+  coverHref,
   creditsNote,
   elementKind,
   elementKindLabel,
@@ -14,7 +15,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261217w';
+} from './site-ui.js?v=20261217x';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -773,7 +774,7 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     const poster = find('.motion-poster');
     if (poster) {
       poster.alt = tr('节目冰面滑行路线预览图', 'Top-down skating route preview');
-      poster.src = new URL(row.cover || row.poster, siteBase).href;
+      poster.src = new URL(coverHref(row.cover || row.poster, './'), siteBase).href;
     }
     canvas.setAttribute(
       'aria-label',

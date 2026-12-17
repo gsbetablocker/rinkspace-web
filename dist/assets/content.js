@@ -2,7 +2,7 @@ const REPO = 'https://github.com/gsbetablocker/RinkSpace';
 const DOC = path => `${REPO}/blob/rebuild/${path}`;
 // Featured RinkSpace program linked from the editorial pages.
 const FEATURED_PROGRAM = '/program/okada-mei-ankara-2026-sp';
-const FEATURED_COVER = 'programs/okada-mei-ankara-2026-sp/b30704a0b485/cover.webp';
+const FEATURED_COVER = 'programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/cover.webp';
 // Split headline copy on `|` into no-wrap phrases so Chinese titles break between words only.
 const phrases = text => (text.includes('|') ? text.split('|').map(p => `<span class="nw">${p}</span>`).join('') : text);
 
@@ -17,6 +17,7 @@ const phrases = text => (text.includes('|') ? text.split('|').map(p => `<span cl
 export function renderEditorial(route, tr, ctx = {}) {
   const link = ctx.routeHref || (r => `#${r}`);
   const asset = ctx.assetHref || (p => `./${String(p).replace(/^\.\//, '')}`);
+  const cover = ctx.coverHref || asset;
   const rinkSpaceMark = ctx.rinkSpaceMark || (() => 'RinkSpace');
   const ext = (href, text) => `<a class="inline-link" href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
   const replayHref = link(FEATURED_PROGRAM);
@@ -473,7 +474,7 @@ export function renderEditorial(route, tr, ctx = {}) {
           </div>
         </div>
         <a class="about-project-art" href="${replayHref}" aria-label="${tr('打开 RinkSpace 三维回放', 'Open the RinkSpace 3D replay')}">
-          <img src="${asset(FEATURED_COVER)}" alt="${tr('RinkSpace 节目滑行路线插图', 'Illustrated skating route from a RinkSpace program')}" loading="lazy" decoding="async">
+          <img src="${cover(FEATURED_COVER)}" alt="${tr('RinkSpace 节目滑行路线插图', 'Illustrated skating route from a RinkSpace program')}" loading="lazy" decoding="async">
         </a>
       </section>
 
