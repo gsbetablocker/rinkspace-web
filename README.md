@@ -54,6 +54,7 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 
 - `scripts/build_site.mjs` 根据 `dist/data/catalog.json` 与共享模板 `dist/assets/site-ui.js` / `dist/assets/content.js` 预渲染英文根路径（`/`）与中文路径（`/zh/`）的全部静态 HTML 页面与 `404.html`；`npm run check:site` 校验所有静态页的多语言元数据、资源相对路径与预渲染结构。
 - `web/replay-scene.js` 实现场景、相机、流式进度加载与人体动画。修改后运行 `npm run build` 更新浏览器包与静态页面。Three.js 许可见 [three-LICENSE.txt](dist/assets/three-LICENSE.txt)，人体素模 NAVER Anny 许可与改动说明见 [anny-LICENSE.txt](dist/assets/anny-LICENSE.txt)。
+- WebGL 回放统一使用「夜场滑出」训练服配色。着色器按人体静止姿态的局部坐标绘制衣片与滚边，随骨骼变形。服装仅作示意，不代表选手的实际比赛服。无需加载服装模型或贴图，回放数据与分析结果保持原样。
 - 播放器冰场为通用模板（`web/rink-template.js`，默认 60 × 30 m、圆角 R 8.5 m，原点在中圈），不再读取场馆重建的场地线；干净白冰、中圈 RinkScience Lab 标志、夜场灯光与看台均由程序生成。「冰面参考线」图层按 IIHF 标准位置示意，非场馆实测。清单可选填 `rink_template: { length_m, width_m, corner_radius_m }` 覆盖模板尺寸；`rink.*.glb` 仅作研究存档，播放器不再下载。
 - `scripts/render_poster.py` 用同一模板和分析数据中的 `model_com` 重绘原始质心轨迹图 `poster.webp`：`python scripts/render_poster.py dist/programs/<id>/<version>/manifest.json`。该图如实绘制未平滑的质心轨迹，随清单归档保存。
 - `scripts/render_cover.py` 生成目录卡片、播放器载入占位背景与社交分享用的插画版封面 `cover.webp`（目录记录的 `cover` 字段）：轨迹约 0.4 秒平滑、旋转收为圆环标记、跳跃在质心高度峰值处加点、步法着色，颜色与播放器时间轴一致。仅作展示，不用于测量：`python scripts/render_cover.py dist/programs/<id>/<version>/manifest.json`。

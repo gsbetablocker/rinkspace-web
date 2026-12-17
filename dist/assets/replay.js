@@ -14,7 +14,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261217r';
+} from './site-ui.js?v=20261217s';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];

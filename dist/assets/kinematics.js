@@ -13,7 +13,7 @@ import {
   formatEventSegment,
   makeTr,
   routeHref,
-} from './site-ui.js?v=20261217r';
+} from './site-ui.js?v=20261217s';
 
 const fmtCount = n => Number(n || 0).toLocaleString('en-US');
 const fmtNum = (v, d = 1) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');

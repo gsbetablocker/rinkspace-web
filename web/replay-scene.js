@@ -106,28 +106,71 @@ function applyDualQuaternionSkinning(shader) {
     .replace('#include <skinning_vertex>', DQS_VERTEX_GLSL);
 }
 
-function createStudioBodyMaterial() {
+// Night Glide, as in the Double Axel film. Work in the unposed Anny mesh's XY
+// plane so the suit follows the skinned surface, including crossed arms and legs.
+const SUIT_COLOR_GLSL = /* glsl */`
+  vec3 shell = vec3(0.51, 0.655, 0.79);
+  vec3 suit = vec3(0.016, 0.065, 0.138);
+  vec3 sleeve = vec3(0.047, 0.194, 0.343);
+  vec3 trim = vec3(0.07, 0.70, 0.88);
+  float x = abs(vSuitXY.x);
+  float y = vSuitXY.y;
+  float cuff = x - 0.557;
+  // Raise the cut outside the neck so the trim never crosses the shoulders.
+  float neck = y - 0.422 - 0.032 * smoothstep(0.06, 0.11, x);
+  float panel = y - (0.227 + x * 0.51 - 0.066 * smoothstep(0.185, 0.39, x));
+  vec3 fabric = mix(suit, sleeve, smoothstep(-0.003, 0.003, panel));
+  fabric = mix(fabric, trim, suitBand(panel - 0.012, 0.0045));
+  fabric = mix(fabric, trim, suitBand(cuff + 0.010, 0.0035));
+  fabric = mix(fabric, shell, smoothstep(-0.002, 0.002, max(cuff, neck)));
+  fabric = mix(fabric, trim, suitBand(neck + 0.012, 0.0035));
+  fabric = mix(fabric, sleeve, suitBand(y + 0.651, 0.011));
+  diffuseColor.rgb = mix(fabric, trim, suitBand(y + 0.672, 0.0045));
+`;
+
+function createStudioBodyMaterial(bounds) {
+  // Match the reference arm span, crown and ankle distances (metres from
+  // the pelvis). glTF supplies these bounds once, before animation starts.
+  const scale = vector(1, 1, 1);
+  if (bounds && bounds.max.x > bounds.min.x && bounds.max.y > 0 && bounds.min.y < 0) {
+    scale.set(1.4423 / (bounds.max.x - bounds.min.x), 0.6533 / bounds.max.y, -0.7679 / bounds.min.y);
+  }
   const mat = new THREE.MeshPhysicalMaterial({
-    color: 0x76889b,
-    roughness: 0.37,
-    metalness: 0.22,
-    clearcoat: 0.26,
+    roughness: 0.46,
+    metalness: 0.13,
+    clearcoat: 0.12,
     clearcoatRoughness: 0.30,
-    sheen: 0.38,
+    sheen: 0.23,
     sheenRoughness: 0.44,
     sheenColor: new THREE.Color(0xbce8ff),
-    envMapIntensity: 1.12,
+    envMapIntensity: 0.78,
   });
-  mat.customProgramCacheKey = () => 'rinkspace-studio-ceramic-dqs-v2';
+  mat.customProgramCacheKey = () => 'rinkspace-night-glide-dqs-v1';
   mat.onBeforeCompile = shader => {
     applyDualQuaternionSkinning(shader);
+    shader.uniforms.suitScale = { value: scale };
+    shader.vertexShader = 'uniform vec3 suitScale;\nvarying vec2 vSuitXY;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      /* glsl */`
+      #include <begin_vertex>
+      vSuitXY = position.xy * vec2(suitScale.x, position.y < 0.0 ? suitScale.z : suitScale.y);
+      `
+    );
+    shader.fragmentShader = /* glsl */`
+      varying vec2 vSuitXY;
+      // Filter narrow stripes to avoid sparkling at rink-wide zoom levels.
+      float suitBand(float d, float halfWidth) {
+        float pixel = max(0.003, fwidth(d));
+        return clamp(0.5 + (halfWidth - abs(d)) / pixel, 0.0, min(1.0, 2.0 * halfWidth / pixel));
+      }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', SUIT_COLOR_GLSL);
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       /* glsl */`
       float studioNV = saturate(dot(geometryNormal, geometryViewDir));
       float studioRim = pow(1.0 - studioNV, 2.65);
       float studioUpMask = 0.52 + 0.48 * clamp(geometryNormal.y * 0.5 + 0.5, 0.0, 1.0);
-      vec3 studioRimCol = vec3(0.46, 0.90, 1.00) * studioRim * studioUpMask * 0.68;
+      vec3 studioRimCol = vec3(0.46, 0.90, 1.00) * studioRim * studioUpMask * 0.44;
       float studioWrap = pow(saturate(1.0 - studioNV * 0.72), 1.5) * 0.026;
       outgoingLight += studioRimCol + diffuseColor.rgb * studioWrap;
       #include <opaque_fragment>
@@ -808,7 +851,7 @@ class ReplayScene {
       motion.scene.getObjectByName('blade_mesh_0') || motion.scene.getObjectByName('blade_mesh_1')
     );
     const context = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-    const studioBodyMat = context ? createStudioBodyMaterial() : null;
+    let studioBodyMat;
     const dqsDepthMat = context ? createDqsDepthMaterial() : null;
     const bootUpperMat = context
       ? new THREE.MeshPhysicalMaterial({
@@ -837,7 +880,8 @@ class ReplayScene {
       if (obj.name.startsWith('body_')) this.bodyPieces.push(obj);
       if (obj.isSkinnedMesh) {
         obj.frustumCulled = false;
-        if (studioBodyMat && obj.name.startsWith('body_')) {
+        if (context && obj.name.startsWith('body_')) {
+          studioBodyMat ??= createStudioBodyMaterial(obj.geometry.boundingBox);
           obj.material?.dispose?.();
           obj.material = studioBodyMat;
           obj.customDepthMaterial = dqsDepthMat;
