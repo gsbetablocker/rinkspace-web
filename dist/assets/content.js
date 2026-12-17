@@ -236,8 +236,8 @@ export function renderEditorial(route, tr, ctx = {}) {
           'T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.'
         )}</p>
         <p class="ed-note">${tr(
-          '本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，871 帧标记姿态复查，两类可重叠。1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。',
-          'Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 871 a pose-review flag. The flags may overlap. The geometry check sampled the models every millisecond. Source exposures are 20 milliseconds apart.'
+          '本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，873 帧标记姿态复查，两类可重叠。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。',
+          'Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 873 a pose-review flag. The flags may overlap. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.'
         )}</p>
         <p class="ed-note">${tr(
           '将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 21 次落在可见区间内，11 次偏出至多一帧，1 次偏出约 25 毫秒。窗口围绕模型时刻选取，结果只供本批片段复查。',
@@ -297,8 +297,8 @@ export function renderEditorial(route, tr, ctx = {}) {
             <span class="tech-step">04</span>
             <h3>${tr('浏览器', 'Your browser')}</h3>
             <p>${tr(
-              '网页使用简化人体与重建鞋面，按原片曝光播放。逐帧读回关节和刀身参考点，另以 1 毫秒网格检查原生模型与网页插值的双鞋、部分骨轴和冰面。采样间隙、软组织和三维绝对位置仍有限制。',
-              'The player uses a simplified body and reconstructed boots at source exposures. We read back joints and blade references, then sample the native and interpolated web models every millisecond for skate, selected limb-axis and ice conflicts. Sub-sample contacts, soft tissue and absolute 3D positions remain uncertain.'
+              '网页使用简化人体与重建鞋面，按原片曝光播放。逐帧读回关节和刀身参考点，另以 0.1 毫秒网格检查原生模型与网页插值的双鞋、部分骨轴和冰面。采样间隙、软组织和三维绝对位置仍有限制。',
+              'The player uses a simplified body and reconstructed boots at source exposures. We read back joints and blade references, then sample the native and interpolated web models every 0.1 ms for skate, selected limb-axis and ice conflicts. Sub-sample contacts, soft tissue and absolute 3D positions remain uncertain.'
             )}</p>
           </article>
         </div>
