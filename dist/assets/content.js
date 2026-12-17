@@ -120,7 +120,7 @@ export function renderEditorial(route, tr, ctx = {}) {
         <div class="guide-callout">
           <strong>${tr('连跳（如 3F+3T）如何阅读：', 'Reading combination jumps (such as 3F+3T):')}</strong>
           ${tr(
-            '两段腾空分别计算，中间保留冰上衔接。进速取起跳前 0.45 至 0.12 秒，连跳衔接较短时缩短窗口。出速取落冰后 0.05 至 0.32 秒内连续单足滑出段。合格样本不足时，标为“均速·存疑”的读数包含对应时间窗内的全部估计，可能包含换脚或蹬冰，不计算保持率。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。',
+            '两段腾空分别计算，中间保留冰上连接。进速取起跳前 0.45 至 0.12 秒，连跳连接较短时缩短窗口。出速取落冰后 0.05 至 0.32 秒内连续单足滑出段。合格样本不足时，标为“均速·存疑”的读数包含对应时间窗内的全部估计，可能包含换脚或蹬冰，不计算保持率。下载报告中的 5、10、15、20 毫米结果可用来检查时刻和时长对阈值的敏感性。',
             'Each flight is computed separately, with the transition retained. Entry averages 0.45 to 0.12 s before takeoff, shortened for a close combination. Exit uses continuous one-foot flow 0.05 to 0.32 s after landing. With too few usable samples, “window avg · review” includes the full window, possibly a step or push. Retention is then omitted. The report data include 5, 10, 15 and 20 mm scenarios for timing sensitivity.'
           )}
         </div>

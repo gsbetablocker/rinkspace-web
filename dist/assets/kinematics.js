@@ -13,7 +13,7 @@ import {
   formatEventSegment,
   makeTr,
   routeHref,
-} from './site-ui.js?v=20261217x';
+} from './site-ui.js?v=20261217y';
 
 const fmtCount = n => Number(n || 0).toLocaleString('en-US');
 const fmtNum = (v, d = 1) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
@@ -297,12 +297,12 @@ export function renderCompactJumpTabHtml(je, lang, root = './') {
         <small>${tr(`首跳起跳至次跳落冰总跨距 ${fmtNum(je.end_to_end_span_m, 2)} m`, `End-to-end span ${fmtNum(je.end_to_end_span_m, 2)} m`)}</small>
       </div>
       <div class="km-mini-tile">
-        <span>${tr('冰上衔接时长 / 滑距', 'On-ice transition')}</span>
+        <span>${tr('冰上连接时长 / 滑距', 'On-ice transition')}</span>
         <strong>${fmtNum(je.transition_duration_s, 2)} s</strong>
         <small>${tr(`连跳中间滑行 ${fmtNum(je.transition_glide_distance_m, 2)} m · 总滞空 ${fmtNum(je.total_air_time_s, 2)} s`, `${fmtNum(je.transition_glide_distance_m, 2)} m glide · ${fmtNum(je.total_air_time_s, 2)} s total air`)}</small>
       </div>
       <div class="km-mini-tile">
-        <span>${tr('进速 → 衔接 → 滑出速度链', 'Entry → Transition → Exit speed')}</span>
+        <span>${tr('进速 → 连接 → 滑出速度链', 'Entry → Transition → Exit speed')}</span>
         <strong>${esc(chainStr)}</strong>
         <small>${sc.retention_pct ? tr(`连跳整体速度保持率 ${fmtNum(sc.retention_pct, 0)}%`, `Overall speed retention ${fmtNum(sc.retention_pct, 0)}%`) : ''}</small>
       </div>
@@ -1856,12 +1856,12 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
           <small>${tr(`首跳起跳至次跳落冰直线跨距 ${fmtNum(je.end_to_end_span_m, 2)} m（轨迹弧长 ${fmtNum(je.total_arc_distance_m, 2)} m）`, `End-to-end span ${fmtNum(je.end_to_end_span_m, 2)} m (arc ${fmtNum(je.total_arc_distance_m, 2)} m)`)}</small>
         </div>
         <div class="km-mini-tile">
-          <span>${tr('冰上衔接时长与滑行距离', 'On-ice combo transition')}</span>
+          <span>${tr('冰上连接时长与滑行距离', 'On-ice combo transition')}</span>
           <strong>${fmtNum(je.transition_duration_s, 2)} s · ${fmtNum(je.transition_glide_distance_m, 2)} m</strong>
           <small>${tr(`两跳合计滞空时长 ${fmtNum(je.total_air_time_s, 3)} s`, `Combined flight time ${fmtNum(je.total_air_time_s, 3)} s`)}</small>
         </div>
         <div class="km-mini-tile">
-          <span>${tr('三段水平速度链（进速 → 衔接 → 滑出）', '3-stage speed chain (Entry → Mid → Exit)')}</span>
+          <span>${tr('三段水平速度链（进速 → 连接 → 滑出）', '3-stage speed chain (Entry → Mid → Exit)')}</span>
           <strong>${jumpFlowReading(sc, 'entry', tr)} → ${fmtNum(sc.transition_kmh, 1)} → ${jumpFlowReading(sc, 'exit', tr)} km/h</strong>
           <small>${sc.retention_pct ? tr(`整体滑出速度保持率 ${fmtNum(sc.retention_pct, 1)}%`, `Overall exit speed retention ${fmtNum(sc.retention_pct, 1)}%`) : ''}</small>
         </div>
@@ -1925,17 +1925,18 @@ export function renderDetailedJumpTabHtml(je, jumpsById, rowId, lang, root) {
         <div class="km-part-box">
           <div class="km-part-head"><span>${tr('进出滑速与助滑准备', 'Entry–Exit Speed & Setup')}</span>${renderTierBadge(m.entry_exit_speed?.tier, lang, root)}</div>
           <div class="km-kpi-val"><strong>${jumpFlowReading(m.entry_exit_speed, 'entry', tr)} → ${jumpFlowReading(m.entry_exit_speed, 'exit', tr)}</strong><span class="km-kpi-unit">km/h</span></div>
-          <div class="km-kpi-note">${
-            m.entry_exit_speed?.value !== null
+          <div class="km-kpi-note">${[
+            m.entry_exit_speed?.value != null
               ? tr(`落冰速度保持率 ${fmtNum(m.entry_exit_speed?.value, 1)}%`, `Speed retention ${fmtNum(m.entry_exit_speed?.value, 1)}%`)
-              : ''
-          }${
+              : '',
             comboTr
-              ? tr(` · 连跳前跳落冰后衔接 ${fmtNum(comboTr, 2)} s`, ` · ${fmtNum(comboTr, 2)} s combo transition`)
+              ? tr(`连跳前跳落冰后连接 ${fmtNum(comboTr, 2)} s`, `${fmtNum(comboTr, 2)} s combo transition`)
               : prepVal !== null && prepVal !== undefined
-                ? tr(` · 稳态进跳助滑 ${fmtNum(prepVal, 2)} s`, ` · ${fmtNum(prepVal, 2)} s steady approach`)
-                : ''
-          }</div>
+                ? tr(`稳态进跳助滑 ${fmtNum(prepVal, 2)} s`, `${fmtNum(prepVal, 2)} s steady approach`)
+                : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}</div>
           ${m.prep_telegraphing_time?.value != null ? `<small>${tr('助滑','Setup')} ${renderTierBadge(m.prep_telegraphing_time.tier, lang, root)}</small>` : ''}
         </div>
 
