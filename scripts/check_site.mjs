@@ -196,6 +196,21 @@ async function main() {
       }
     }
 
+    const analyticsDisabled =
+      process.env.CF_WEB_ANALYTICS_TOKEN === '0' || process.env.CF_WEB_ANALYTICS_TOKEN === '';
+    if (analyticsDisabled) {
+      assert.ok(
+        !html.includes('static.cloudflareinsights.com/beacon.min.js'),
+        `${page.rel}: unexpected Cloudflare Web Analytics script`
+      );
+    } else {
+      assert.match(
+        html,
+        /<script\s+type="module"\s+src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js"\s+data-cf-beacon='\{"token":"[^"]+"\}'>/,
+        `${page.rel}: missing Cloudflare Web Analytics beacon`
+      );
+    }
+
     await checkRelativeRefs(html, abs);
   }
 

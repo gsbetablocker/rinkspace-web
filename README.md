@@ -84,4 +84,4 @@ node scripts/check_replays.mjs
 2. 在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
 3. 每次准备发布时，在 **Actions → Deploy GitHub Pages → Run workflow** 选择 `main`。工作流会校验节目数据，然后部署 `dist/`。发布仅由手动操作触发。
 
-所有资源路径均相对站点入口，适用于仓库子路径。站点默认允许搜索收录（`index,follow`，并自动生成 `dist/robots.txt` 与 `dist/sitemap.xml`；如需临时屏蔽收录，可在构建时设置 `SITE_INDEXABLE=0`）。首次上线的操作见 [GitHub Pages 发布设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
+所有资源路径均相对站点入口，适用于仓库子路径。站点默认允许搜索收录（`index,follow`，并自动生成 `dist/robots.txt` 与 `dist/sitemap.xml`；如需临时屏蔽收录，可在构建时设置 `SITE_INDEXABLE=0`），并默认在静态页面注入 Cloudflare Web Analytics 统计脚本（构建时设置 `CF_WEB_ANALYTICS_TOKEN=0` 可关闭，或设置为新 token 覆盖）。首次上线的操作见 [GitHub Pages 发布设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。

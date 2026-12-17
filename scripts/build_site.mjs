@@ -40,8 +40,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const SITE_ORIGIN = (process.env.SITE_URL ?? SITE_DEFAULT_ORIGIN).replace(/\/+$/, '');
 const ROBOTS_META = process.env.SITE_INDEXABLE === '0' ? 'noindex,nofollow' : 'index,follow';
+const CF_WEB_ANALYTICS_DEFAULT_TOKEN = 'b0b9e85189974ff6b7e5c7a61c08c233';
+const CF_WEB_ANALYTICS_TOKEN =
+  process.env.CF_WEB_ANALYTICS_TOKEN === '0'
+    ? ''
+    : (process.env.CF_WEB_ANALYTICS_TOKEN ?? CF_WEB_ANALYTICS_DEFAULT_TOKEN).trim();
 
 const safeJson = obj => JSON.stringify(obj).replace(/</g, '\\u003c');
+
+function buildAnalyticsTag(token) {
+  if (!token) return '';
+  const config = JSON.stringify({ token }).replace(/</g, '\\u003c').replace(/'/g, '\\u0027');
+  return `\n  <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script><!-- End Cloudflare Web Analytics -->`;
+}
 
 const ROOT_LANG_REDIRECT_SCRIPT = `(function(){var h=location.hash;if(h&&h.indexOf('#/')===0)return;var q=new URLSearchParams(location.search),ql=q.get('lang');if(ql==='en'||ql==='zh'){try{localStorage.setItem('rinkscience-language',ql);}catch(e){}q.delete('lang');var s=q.toString();if(ql==='zh'){location.replace('./zh/'+(s?'?'+s:'')+h);return;}history.replaceState(null,'',location.pathname+(s?'?'+s:'')+h);return;}var ref='';try{if(document.referrer){var u=new URL(document.referrer);if(u.origin===location.origin)ref=u.pathname;}}catch(e){}if(/\\/zh(\\/|$)/.test(ref)){try{localStorage.setItem('rinkscience-language','en');}catch(e){}return;}var saved=null;try{saved=localStorage.getItem('rinkscience-language');}catch(e){}if(saved==='en')return;if(saved==='zh'){location.replace('./zh/'+location.search+h);return;}var langs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<langs.length;i++){var code=String(langs[i]||'').toLowerCase();if(/^zh(\\b|-|_)/.test(code)){location.replace('./zh/'+location.search+h);return;}if(/^en(\\b|-|_)/.test(code))return;}})();`;
 
@@ -178,6 +189,7 @@ function buildDocument({
   const headerMarkup = includeHeader
     ? `\n  <header id="site-header">${renderHeader(route, lang, root)}</header>`
     : '';
+  const analyticsTag = buildAnalyticsTag(CF_WEB_ANALYTICS_TOKEN);
 
   return `<!doctype html>
 <html lang="${htmlLang}" data-lang="${lang}" data-root="${esc(root)}" data-route="${esc(route)}" data-page="${esc(pageType)}">
@@ -189,7 +201,7 @@ ${head}
   <main id="main" tabindex="-1" data-prerendered="true">${bodyHtml}</main>
   <footer id="site-footer">${renderFooter(lang, root)}</footer>
   <div id="toast" role="status" aria-live="polite"></div>${bootstrapTag}${reportTag}
-  <script type="module" src="${esc(assetHref(scriptFile, root))}"></script>
+  <script type="module" src="${esc(assetHref(scriptFile, root))}"></script>${analyticsTag}
 </body>
 </html>
 `;
@@ -515,7 +527,9 @@ async function main() {
     generated.push('robots.txt');
   }
 
-  console.log(`Generated ${generated.length} static HTML pages (origin: ${SITE_ORIGIN || 'relative-only'}, robots: ${ROBOTS_META}):`);
+  console.log(
+    `Generated ${generated.length} static HTML pages (origin: ${SITE_ORIGIN || 'relative-only'}, robots: ${ROBOTS_META}, analytics: ${CF_WEB_ANALYTICS_TOKEN ? 'cloudflare' : 'off'}):`
+  );
   for (const file of generated) console.log(`  - dist/${file.replace(/\\/g, '/')}`);
 }
 
