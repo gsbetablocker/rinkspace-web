@@ -12,7 +12,8 @@ Matches the Light-Glacial 2D rink visualization in ``dist/assets/kinematics.js``
 * purple spin center rings with collision-avoided ISU code pills (``FCSp``, ``LSp``, ``CCoSp``);
 * amber technical jump span arrows (takeoff dot -> landing arrow) with code pills (``3F+3T``, ``2A``, ``3Lz``).
 
-Output: ``cover.webp`` next to the manifest. Not used for any measurement.
+Output: ``cover.webp`` (960x480) plus ``share.png`` (1200x630 Open Graph / X card) next to the
+manifest. Pass ``--share-only`` to regenerate just ``share.png``. Not used for any measurement.
 """
 from __future__ import annotations
 
@@ -246,10 +247,19 @@ def _extract_cover_data(com: np.ndarray, manifest: dict, report: dict | None):
     return xs[idx], ys[idx], speed_kmh[idx], phase[idx], spins, jump_elements, resolve_rink(manifest)
 
 
-def draw_cover(com: np.ndarray, manifest: dict, out: Path, report: dict | None = None) -> None:
+def draw_cover(
+    com: np.ndarray,
+    manifest: dict,
+    out: Path,
+    report: dict | None = None,
+    canvas_size: tuple[int, int] = (W, H),
+    out_size: tuple[int, int] | None = None,
+) -> None:
+    """Draw the cover on a ``canvas_size`` layout grid (stroke widths are tuned for 960 px wide)
+    and save it at ``out_size`` (defaults to ``canvas_size``). Format follows ``out``'s suffix."""
     disp_x, disp_y, speed_kmh, phase, spins, jump_elements, (L, B, cr) = _extract_cover_data(com, manifest, report)
 
-    W_hi, H_hi = W * SS, H * SS
+    W_hi, H_hi = canvas_size[0] * SS, canvas_size[1] * SS
     pad_x = 28.0 * SS
     pad_y = 20.0 * SS
     sc = min((W_hi - 2.0 * pad_x) / L, (H_hi - 2.0 * pad_y) / B)
@@ -377,12 +387,21 @@ def draw_cover(com: np.ndarray, manifest: dict, out: Path, report: dict | None =
     cd = ImageDraw.Draw(canvas, "RGBA")
     cd.line(rink_pts + [rink_pts[0]], fill=RINK_BORDER, width=max(1, int(round(2.6 * SS))), joint="curve")
 
-    img = canvas.resize((W, H), Image.LANCZOS)
-    img.save(out, quality=90, method=6)
+    img = canvas.resize(out_size or canvas_size, Image.LANCZOS)
+    if Path(out).suffix.lower() == ".png":
+        img.save(out, optimize=True)
+    else:
+        img.save(out, quality=90, method=6)
 
 
-def cover_from_manifest(manifest_path: Path) -> Path:
-    manifest_path = Path(manifest_path).resolve()
+# Social share card: 1200x630 PNG (1.91:1, the Open Graph / X summary_large_image standard).
+# Laid out on a 960x504 grid so strokes and pills keep the cover's proportions, then upscaled
+# from the supersampled canvas. PNG keeps it readable by crawlers that reject WebP.
+SHARE_SIZE = (1200, 630)
+SHARE_GRID = (960, 504)
+
+
+def _load_cover_inputs(manifest_path: Path):
     manifest = json.loads(manifest_path.read_text(encoding="utf8"))
     info = manifest["analysis"]
     data = np.fromfile(manifest_path.parent / info["path"], dtype="<f4").reshape(info["shape"])
@@ -392,13 +411,32 @@ def cover_from_manifest(manifest_path: Path) -> Path:
         rep_path = manifest_path.parent / manifest["report"]["path"]
         if rep_path.exists():
             report = json.loads(rep_path.read_text(encoding="utf8"))
+    return com, manifest, report
+
+
+def share_card_from_manifest(manifest_path: Path) -> Path:
+    manifest_path = Path(manifest_path).resolve()
+    com, manifest, report = _load_cover_inputs(manifest_path)
+    out = manifest_path.parent / "share.png"
+    draw_cover(com, manifest, out, report=report, canvas_size=SHARE_GRID, out_size=SHARE_SIZE)
+    return out
+
+
+def cover_from_manifest(manifest_path: Path, share_card: bool = True) -> Path:
+    manifest_path = Path(manifest_path).resolve()
+    com, manifest, report = _load_cover_inputs(manifest_path)
     out = manifest_path.parent / "cover.webp"
     draw_cover(com, manifest, out, report=report)
+    if share_card:
+        share_card_from_manifest(manifest_path)
     return out
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    share_only = "--share-only" in args
+    args = [a for a in args if a != "--share-only"]
+    if not args:
         sys.exit(__doc__)
-    for arg in sys.argv[1:]:
-        print(cover_from_manifest(Path(arg)))
+    for arg in args:
+        print(share_card_from_manifest(Path(arg)) if share_only else cover_from_manifest(Path(arg)))

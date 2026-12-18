@@ -4,6 +4,8 @@
  * and dist/data/catalog.json while preserving relative paths for subpaths
  * and emitting absolute canonical/hreflang/Open Graph tags for production.
  */
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +51,33 @@ const CF_WEB_ANALYTICS_TOKEN =
 
 const safeJson = obj => JSON.stringify(obj).replace(/</g, '\\u003c');
 
+// Social crawlers (X, Facebook, LinkedIn, Google) cache share images by URL, so a cover that is
+// re-rendered in place keeps showing the stale image. Append a content hash to bust those caches.
+const ogImageHashCache = new Map();
+function ogImageVersion(relPath) {
+  if (!ogImageHashCache.has(relPath)) {
+    let hash = '';
+    try {
+      hash = createHash('sha256').update(readFileSync(path.join(DIST_DIR, relPath))).digest('hex').slice(0, 12);
+    } catch {
+      hash = '';
+    }
+    ogImageHashCache.set(relPath, hash);
+  }
+  return ogImageHashCache.get(relPath);
+}
+
+// Prefer the dedicated 1200x630 PNG share card rendered next to a programme cover.
+const SHARE_CARD = { file: 'share.png', width: 1200, height: 630, type: 'image/png' };
+function resolveOgImage(relPath) {
+  if (!relPath) return null;
+  const shareRel = path.posix.join(path.posix.dirname(relPath), SHARE_CARD.file);
+  if (existsSync(path.join(DIST_DIR, shareRel))) {
+    return { path: shareRel, width: SHARE_CARD.width, height: SHARE_CARD.height, type: SHARE_CARD.type };
+  }
+  return { path: relPath };
+}
+
 function buildAnalyticsTag(token) {
   if (!token) return '';
   const config = JSON.stringify({ token }).replace(/</g, '\\u003c').replace(/'/g, '\\u0027');
@@ -75,8 +104,11 @@ function buildHeadTags({
   const enAbs = htmlOrigin ? `${htmlOrigin}/${routeToRelPath(route, 'en')}` : '';
   const zhAbs = htmlOrigin ? `${htmlOrigin}/${routeToRelPath(route, 'zh')}` : '';
   const canonicalAbs = lang === 'zh' ? zhAbs : enAbs;
-  const ogImgPath = String(meta.ogImage || defaultOgImage || '').replace(/^\.\//, '');
-  const ogImgAbs = htmlOrigin && ogImgPath ? `${htmlOrigin}/${ogImgPath}` : '';
+  const ogImg = resolveOgImage(String(meta.ogImage || defaultOgImage || '').replace(/^\.\//, ''));
+  const ogImgVersion = ogImg ? ogImageVersion(ogImg.path) : '';
+  const ogImgAbs = htmlOrigin && ogImg
+    ? `${htmlOrigin}/${ogImg.path}${ogImgVersion ? `?v=${ogImgVersion}` : ''}`
+    : '';
 
   const lines = [
     '  <meta charset="UTF-8">',
@@ -105,6 +137,10 @@ function buildHeadTags({
     lines.push(`  <meta property="og:locale:alternate" content="${lang === 'zh' ? 'en_US' : 'zh_CN'}">`);
     if (ogImgAbs) {
       lines.push(`  <meta property="og:image" content="${esc(ogImgAbs)}">`);
+      if (ogImg.type) lines.push(`  <meta property="og:image:type" content="${esc(ogImg.type)}">`);
+      if (ogImg.width) lines.push(`  <meta property="og:image:width" content="${ogImg.width}">`);
+      if (ogImg.height) lines.push(`  <meta property="og:image:height" content="${ogImg.height}">`);
+      lines.push(`  <meta property="og:image:alt" content="${esc(meta.title)}">`);
     }
     lines.push('  <meta name="twitter:card" content="summary_large_image">');
     lines.push(`  <meta name="twitter:title" content="${esc(meta.title)}">`);
