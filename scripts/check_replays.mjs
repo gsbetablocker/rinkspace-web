@@ -29,6 +29,7 @@ function checkSpeedChart(report) {
     const reading = speedReadout(tl, i, zh => zh);
     assert.match(reading, /[0-9] km\/h/);
     assert.equal(reading.includes('存疑'), tl.speed_review[i]);
+    assert.doesNotMatch(speedReadout(tl, i, zh => zh, true), /存疑/);
   }
   for (const jump of report.jumps.filter(x => x.category === 'scored_jump')) {
     const flow = jump.metrics.entry_exit_speed;
@@ -45,7 +46,10 @@ function checkSpeedChart(report) {
       const full = renderDetailedJumpTabHtml(group, byId, report.programme_id, lang, './');
       const chain = group.speed_chain_kmh;
       const fallback = chain.exit_kmh == null || chain.entry_kmh == null;
-      assert.equal(compact.includes(marker), fallback);
+      // The compact dashboard is fan-facing: it shows the window average plainly,
+      // and review markers live only in the full report.
+      assert.equal(compact.includes(marker), false);
+      if (fallback) assert.match(compact, /[0-9]/);
       const includesFallback = group.part_ids.some(id => {
         const flow = byId.get(id).metrics.entry_exit_speed;
         return flow.entry_kmh == null || flow.exit_kmh == null;
