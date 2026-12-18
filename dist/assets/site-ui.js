@@ -4,7 +4,7 @@
  */
 
 export const SITE_DEFAULT_ORIGIN = 'https://rinksciencelab.org';
-export const ASSET_VERSION = '20261217y';
+export const ASSET_VERSION = '20261218c';
 export const PLAYER_BUNDLE_VERSION = '20261217t';
 export const LANG_STORAGE_KEY = 'rinkscience-language';
 
@@ -291,8 +291,8 @@ export function pageMeta(route, lang, row = null) {
     return {
       title: tr('关于 RinkScience Lab', 'About RinkScience Lab'),
       description: tr(
-        'RinkScience Lab 是由花样滑冰爱好者发起的独立非营利研究机构，致力于推动花滑视觉分析与 AI 研究的开源透明，让更多人看懂花样滑冰。',
-        'RinkScience Lab is an independent, non-commercial, not-for-profit research lab founded by figure skating fans, advancing open visual and AI research so more people can understand figure skating.'
+        'RinkScience Lab 是由花样滑冰爱好者发起的独立非商业研究机构，致力于推动花滑视觉分析与 AI 研究的开源透明，让更多人看懂花样滑冰。',
+        'RinkScience Lab is an independent, non-commercial research lab founded by figure skating fans, advancing open visual and AI research so more people can understand figure skating.'
       ),
     };
   }
@@ -391,6 +391,10 @@ export function renderFooter(lang, root) {
       <a href="${esc(routeHref('/about', lang, root))}#licensing">${tr('许可与致谢', 'Credits & licenses')}</a>
       <span>© 2026 RinkScience Lab</span>
     </div>
+    <p class="footer-privacy">${tr(
+      '本站使用 Cloudflare Web Analytics 统计访问量，不使用 Cookie，也不追踪个人。',
+      'We count visits with Cloudflare Web Analytics, which uses no cookies and does not track individuals.'
+    )}</p>
   </div>`;
 }
 

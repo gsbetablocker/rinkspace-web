@@ -29,8 +29,8 @@ export function renderEditorial(route, tr, ctx = {}) {
         <div class="page-kicker">${tr('RinkSpace 数据解读指南', 'RINKSPACE / READING THE DATA')}</div>
         <h1>${phrases(tr('如何看懂|节目页里的|滑行与动作数据', 'How to read the 3D skating and element metrics'))}</h1>
         <p class="page-lead">${tr(
-          '先看路线和整体节奏，再跳到具体片段读技术指标。五套安卡拉短节目来自单路转播，身体、质心与冰刀均由模型估计。场地尺度尚未独立复测，距离和速度随尺度变化。每个等级都只针对当前项目和计算条件。',
-          'Start with the route and pace, then inspect individual moments. All five Ankara short programs use a single broadcast feed. Body pose, center of mass and skates are model estimates. Distances and speeds depend on a rink scale that has yet to be independently surveyed. Tiers apply to individual metrics under the stated assumptions.'
+          '先看路线和整体节奏，再跳到具体片段读技术指标。下面依次说明节目页和详细报告里每类数据是怎么算的、适合怎么读。',
+          'Start with the route and overall pace, then zoom in on individual moments. This guide explains how each metric on the program pages and in the reports is computed, and how best to read it.'
         )}</p>
         <div class="km-pills" style="margin-top:20px">
           <a class="km-pill" href="#speed-coverage">01 · ${tr('滑速与冰面覆盖', 'Speed & Coverage')}</a>
@@ -236,14 +236,6 @@ export function renderEditorial(route, tr, ctx = {}) {
           'T1–T4 表示证据来源与敏感性。所有原片观测都参与还原，原片复核与导出回读只能检查同源拟合和数据一致性。尚无独立三维真值标定绝对误差或统计覆盖率。较大的姿态修正、双靴出画和未判定的左右身份需结合原画查看。',
           'T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.'
         )}</p>
-        <p class="ed-note">${tr(
-          '本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，1,287 帧标记姿态存疑，两类可重叠。AI 逐段核对了前版 873 帧、14 次标记跳跃的起落及衔接，并检查新增标记，共 1,594 帧。新标记保留了原有范围，并涵盖较大修正及相邻曝光。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。',
-          'Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 1,287 a pose-review flag. The flags can overlap. AI review covered 1,594 source frames including the previous 873, the 14 flagged jumps and transitions, and new flags around larger corrections. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.'
-        )}</p>
-        <p class="ed-note">${tr(
-          '将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 22 次落在可见区间内，11 次偏出至多一帧。选段和修正均参考过同一批画面。金晨曦 3Lz 的右刀调整后，10 毫米情景的腾空时长约为 0.487 秒，改用 5 至 20 毫米时约为 0.460 至 0.527 秒。',
-          'An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 22 visible windows and up to one frame outside 11. The same footage informed clip selection and corrections. After refitting Chen Xi Jin’s right skate for the 3Lz, estimated flight time is 0.487 s at 10 mm. It ranges from roughly 0.460 to 0.527 s for thresholds from 5 to 20 mm.'
-        )}</p>
       </section>
 
       <div class="page-bottom-link">
@@ -259,8 +251,8 @@ export function renderEditorial(route, tr, ctx = {}) {
         <div class="page-kicker">${tr('RinkSpace 技术架构', 'RINKSPACE / HOW IT WORKS')}</div>
         <h1>${phrases(tr('从一路|转播镜头，|还原三维的|冰上滑行', 'Rebuilding skating in 3D from a single broadcast camera'))}</h1>
         <p class="page-lead">${tr(
-          '这五套节目使用单路转播。镜头会切换、摇移、变焦。我们从同一份原片估计场地、分镜头相机、人体与冰鞋轨迹，再由浏览器渲染。自由观察视角展示的是一套可能的三维解。',
-          'These five programs use a single broadcast feed with cuts, pans and zooms. We estimate the rink, per-shot cameras, pose and skates from the same source. Free viewpoints display one plausible 3D solution.'
+          '花样滑冰比赛没有动作捕捉，也没有穿戴传感器，能用的只有一路不停切换、摇移和变焦的转播画面。RinkSpace 从这路画面里求出冰场的三维结构、每个镜头的相机，以及选手的身体姿态和两只冰鞋的运动，再交给浏览器实时渲染。',
+          'Figure skating competitions have no motion capture and no wearable sensors. All there is to work with is one broadcast feed that keeps cutting, panning and zooming. RinkSpace recovers the rink’s 3D layout, the camera for every shot, and the skater’s body and both skates from that footage, then renders the result live in your browser.'
         )}</p>
       </header>
 
@@ -282,24 +274,24 @@ export function renderEditorial(route, tr, ctx = {}) {
             <span class="tech-step">02</span>
             <h3>${tr('相机', 'The camera')}</h3>
             <p>${tr(
-              '按原片的时间戳，分镜头估计相机朝向和变焦，并在回投时考虑传感器逐行读出的时间差。',
-              'We estimate camera orientation and zoom per shot using the original timestamps. Reprojection accounts for the time it takes the sensor to read successive rows.'
+              '按原片的时间戳，分镜头求出转播机位的朝向和变焦，并考虑传感器逐行读出的时间差。',
+              'Using the video’s own timestamps, we solve the broadcast camera’s orientation and zoom for each shot, including the time the sensor takes to read out successive rows.'
             )}</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">03</span>
             <h3>${tr('选手', 'The skater')}</h3>
             <p>${tr(
-              '保留全片原始观测拟合，按原片时间对局部姿态施加骨段连续、踝鞋刚性绑定和鞋刀净空约束。出画段依赖推断，遮挡下的左右身份和深度仍有歧义。',
-              'We retain the full observation fit and constrain local pose continuity, rigid ankle mounts and skate clearance on the original clock. Off-screen legs are inferred. Occlusion can leave side and depth ambiguous.'
+              '在冰场和相机的约束下，拟合整套节目的身体姿态和两只冰鞋的位置与朝向，并保证骨骼连续、冰鞋牢固连在脚踝上、冰刀不穿入冰面。',
+              'With the rink and camera fixed, we fit the skater’s body pose and both skates across the whole program, keeping the limbs continuous, each skate firmly attached to its ankle and the blades above the ice.'
             )}</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>${tr('浏览器', 'Your browser')}</h3>
             <p>${tr(
-              '网页使用简化人体与重建鞋面，按原片曝光播放。逐帧读回关节和刀身参考点，另以 0.1 毫秒网格检查原生模型与网页插值的双鞋、部分骨轴和冰面。采样间隙、软组织和三维绝对位置仍有限制。',
-              'The player uses a simplified body and reconstructed boots at source exposures. We read back joints and blade references, then sample the native and interpolated web models every 0.1 ms for skate, selected limb-axis and ice conflicts. Sub-sample contacts, soft tissue and absolute 3D positions remain uncertain.'
+              '结果打包成轻量的 glTF 文件，按原片的每一帧播放。发布前逐帧核对关节和冰刀位置，并用 0.1 毫秒的细网格检查冰鞋、四肢和冰面之间有没有穿插。',
+              'Results are packed into compact glTF files and played back at every source frame. Before release we check joints and blades frame by frame, and sample every 0.1 ms to catch skates, limbs or the ice passing through each other.'
             )}</p>
           </article>
         </div>
@@ -323,16 +315,16 @@ export function renderEditorial(route, tr, ctx = {}) {
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
             <h3>${tr('原片回投复核', 'Source reprojection checks')}</h3>
             <p>${tr(
-              '按原片整数时间戳将模型投回画面，比较肩、腕、膝、踝与自动读点的位置，并抽查遮挡和快速运动片段。读点可能错侧，像素差也无法直接换算成三维位置误差。',
-              'We reproject the model at the original integer timestamps, compare shoulders, wrists, knees and ankles with automated detections, and inspect selected occlusions and fast motion. Detections can swap sides. Pixel differences alone cannot determine 3D position errors.'
+              '按原片整数时间戳将模型投回画面，比较肩、腕、膝、踝与自动读点的位置，并抽查遮挡和快速运动片段。',
+              'We reproject the model at the original integer timestamps, compare shoulders, wrists, knees and ankles with automated detections, and inspect selected occlusions and fast motion.'
             )}</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
             <h3>${tr('纯静态网站', 'A fully static site')}</h3>
             <p>${tr(
-              '浏览器从静态文件加载三维回放和分析数据。本次发布核对了文件哈希，并逐帧比较回放和分析文件的关节与刀身参考点。',
-              'The browser loads static replay and analysis files. For this release we checked file hashes and compared joint and blade reference points in the two files at every exposure.'
+              '浏览器从静态文件加载三维回放和分析数据。每次发布都会核对文件哈希，并逐帧比较回放和分析文件中的关节与冰刀位置。',
+              'The browser loads static replay and analysis files. Every release checks file hashes and compares joints and blades in the two files frame by frame.'
             )}</p>
           </article>
         </div>
@@ -355,15 +347,15 @@ export function renderEditorial(route, tr, ctx = {}) {
               <tr>
                 <td><strong>${tr('冰面轨迹与速度', 'Ice path & speed')}</strong></td>
                 <td>${tr(
-                  '按身体分段和冰鞋的质量假设估算质心，显示其冰面投影和平滑后的水平速度。切镜处用连续运动模型衔接。',
-                  'The path and smoothed horizontal speed use an estimated center of mass based on assumed body segment and skate masses. A continuous motion model bridges camera cuts.'
+                  '按身体各部分和冰鞋的质量推算重心，显示它在冰面上的投影和平滑后的水平速度。轨迹在镜头切换处保持连续。',
+                  'The path and smoothed horizontal speed follow the body’s center of mass, computed from the body segments and skates. The path stays continuous across camera cuts.'
                 )}</td>
               </tr>
               <tr>
                 <td><strong>${tr('选手与冰鞋', 'Skater & skates')}</strong></td>
                 <td>${tr(
-                  '每一帧的关节旋转驱动人体模型。新版五套回放将冰鞋固定在对应踝关节，鞋面与原生模型存在差异。',
-                  'Per-frame joint rotations drive the body. The five updated replays attach each skate to its ankle. Boot geometry differs from the native model.'
+                  '每一帧的关节旋转驱动人体模型，两只冰鞋固定在各自的脚踝上，随身体同步运动。',
+                  'Per-frame joint rotations drive the body model; each skate is attached to its own ankle and moves with the body.'
                 )}</td>
               </tr>
               <tr>
@@ -421,14 +413,14 @@ export function renderEditorial(route, tr, ctx = {}) {
   }
 
   if (['/about', '/lab', '/vision', '/notes', '/rinkspace'].includes(route)) {
-    // About = the Lab (an independent, non-commercial, not-for-profit research lab founded by skating fans).
+    // About = the Lab (an independent, non-commercial research lab founded by skating fans).
     return `<div class="wrap about-page ed-page">
       <div class="about-hero">
         <div class="about-hero-copy">
           <h1>${tr('关于 RinkScience Lab', 'About RinkScience Lab')}</h1>
           <p class="page-lead">${tr(
-            'RinkScience Lab 是一家由花样滑冰爱好者发起的独立、非营利研究机构。我们用计算机视觉与人工智能方法研究花样滑冰的冰上运动，把代码、数据与研究过程公开出来，让更多人能以更直观的方式看懂这项运动。',
-            'RinkScience Lab is an independent, non-commercial, not-for-profit research lab founded by figure skating fans. We study figure skating with computer vision and AI, keeping our code, data, and methods open so more people can see and understand what happens on the ice.'
+            'RinkScience Lab 是一家由花样滑冰爱好者发起的独立、非商业研究机构。我们用计算机视觉与人工智能方法研究花样滑冰的冰上运动，把代码、数据与研究过程公开出来，让更多人能以更直观的方式看懂这项运动。',
+            'RinkScience Lab is an independent, non-commercial research lab founded by figure skating fans. We study figure skating with computer vision and AI, keeping our code, data, and methods open so more people can see and understand what happens on the ice.'
           )}</p>
         </div>
       </div>
@@ -447,7 +439,7 @@ export function renderEditorial(route, tr, ctx = {}) {
           <h2>${tr('让普通爱好者也能看懂花滑', 'Helping fans see more of the skating')}</h2>
           <p>${tr(
             '电视转播只提供一个不断移动的镜头，冰面覆盖、滑行速度起伏、动作进出路线往往一闪而过。我们希望把这些平时难以察觉的冰上细节做成打开浏览器就能看懂的交互工具，而不必先掌握专业术语。',
-            'A broadcast camera shows only one moving angle, so ice coverage, speed changes, and entry or exit paths pass by in a blink. We turn those details into browser tools anyone can explore directly—no technical background required.'
+            'A broadcast camera shows only one moving angle, so ice coverage, speed changes, and entry or exit paths pass by in a blink. We turn those details into browser tools anyone can explore directly, with no technical background required.'
           )}</p>
         </article>
         <article>

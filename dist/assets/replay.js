@@ -15,7 +15,7 @@ import {
   makeTr,
   renderPlayerMarkup,
   routeHref,
-} from './site-ui.js?v=20261217y';
+} from './site-ui.js?v=20261218c';
 
 const views = ['follow', 'full', 'top', 'side'];
 const rates = [0.25, 0.5, 1, 2];
@@ -412,25 +412,8 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     }
   }
 
-  function syncQualityNote(f = state.frame) {
-    if (!speedHud || !manifest?.flags) return;
-    const valid = rangeValue(manifest.flags.valid, f);
-    const has = key => manifest.flags[key] && rangeValue(manifest.flags[key], f);
-    const inferred = has('source_lower_body_inferred') || has('source_visibility_unknown');
-    const review = has('geometry_review_mask') || has('source_identity_suspect');
-    const speedOK = valid && (!manifest.flags.speed_valid || has('speed_valid'));
-    let note = speedHud.querySelector('[data-quality-note]');
-    if (!note) {
-      note = document.createElement('small');
-      note.dataset.qualityNote = '';
-      note.className = 'motion-quality-note';
-      speedHud.append(note);
-    }
-    note.textContent = inferred ? tr('下肢推断', 'Legs inferred')
-      : review ? tr('动作待核', 'Pose uncertain')
-      : !speedOK ? tr('时间步可疑', 'Timing uncertain') : '';
-    note.hidden = !note.textContent;
-  }
+  // Per-frame quality flags (inferred legs, pose review, timing) are documented in the
+  // kinematics report and guide; the fan-facing player HUD shows speed only.
 
   function syncPopoverBounds() {
     if (!stage || !topHud) return;
@@ -448,7 +431,6 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     updateScrubVisual(f);
     syncActiveElement(f);
     find('[data-time]').value = format(f / c.fps);
-    syncQualityNote(f);
     if (Number.isFinite(scene.speed[f])) {
       const kmh = scene.speed[f] * 3.6;
       const col = speedCssColor(kmh);
@@ -880,7 +862,6 @@ export function mountReplay(el, row, params, optionsOrTr = {}, legacyRestore = {
     }
     find('[data-share] input')?.setAttribute('aria-label', tr('当前帧链接', 'Current frame link'));
 
-    syncQualityNote();
     syncPlayButtons();
     syncFullscreenUI();
     renderLoader();

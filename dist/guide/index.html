@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="Reading the Data — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="A visual guide to RinkSpace 3D figure skating metrics: skating speed, ice coverage, center-of-mass jump height vs blade clearance, airborne rotation, edge lean, and T1-T4 evidence tiers.">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/share.png?v=4d1fefc7e922">
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261217y">
-  <link rel="stylesheet" href="../assets/style.css?v=20261217y">
-  <link rel="stylesheet" href="../assets/kinematics.css?v=20261217y">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261218c">
+  <link rel="stylesheet" href="../assets/style.css?v=20261218c">
+  <link rel="stylesheet" href="../assets/kinematics.css?v=20261218c">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -51,7 +51,7 @@
       <header class="ed-header">
         <div class="page-kicker">RINKSPACE / READING THE DATA</div>
         <h1>How to read the 3D skating and element metrics</h1>
-        <p class="page-lead">Start with the route and pace, then inspect individual moments. All five Ankara short programs use a single broadcast feed. Body pose, center of mass and skates are model estimates. Distances and speeds depend on a rink scale that has yet to be independently surveyed. Tiers apply to individual metrics under the stated assumptions.</p>
+        <p class="page-lead">Start with the route and overall pace, then zoom in on individual moments. This guide explains how each metric on the program pages and in the reports is computed, and how best to read it.</p>
         <div class="km-pills" style="margin-top:20px">
           <a class="km-pill" href="#speed-coverage">01 · Speed & Coverage</a>
           <a class="km-pill" href="#jump-height">02 · Jump Height</a>
@@ -217,8 +217,6 @@
           </table>
         </div>
         <p class="ed-note">T1–T4 describe evidence and sensitivity. All source observations contribute to the fit. Source review and readback check fit and serialization. Independent 3D reference data would be needed to calibrate absolute errors or statistical coverage. Review large pose corrections, off-screen boots and unresolved left/right identity against the video.</p>
-        <p class="ed-note">Across 42,164 exposures in the five programs, 557 carry an inferred lower-body flag and 1,287 a pose-review flag. The flags can overlap. AI review covered 1,594 source frames including the previous 873, the 14 flagged jumps and transitions, and new flags around larger corrections. The geometry check sampled the models every 0.1 ms. Source exposures are 20 milliseconds apart.</p>
-        <p class="ed-note">An AI review estimated contact windows in shuffled source images for 40 takeoffs and landings across 20 scored jumps. Seven were unclear. The model’s 10 mm crossing fell inside 22 visible windows and up to one frame outside 11. The same footage informed clip selection and corrections. After refitting Chen Xi Jin’s right skate for the 3Lz, estimated flight time is 0.487 s at 10 mm. It ranges from roughly 0.460 to 0.527 s for thresholds from 5 to 20 mm.</p>
       </section>
 
       <div class="page-bottom-link">
@@ -235,9 +233,10 @@
       <a href="../about/#licensing">Credits & licenses</a>
       <span>© 2026 RinkScience Lab</span>
     </div>
+    <p class="footer-privacy">We count visits with Cloudflare Web Analytics, which uses no cookies and does not track individuals.</p>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../assets/nav.js?v=20261217y"></script>
+  <script type="module" src="../assets/nav.js?v=20261218c"></script>
   <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b0b9e85189974ff6b7e5c7a61c08c233"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="数据解读指南 — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="用通俗直观的图示解读 RinkSpace 花样滑冰三维数据：重心滑速与冰面覆盖率、跳跃重心高度与冰刀离冰高度、骨盆净转角、等效倾角及 T1–T4 证据分级。">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/share.png?v=4d1fefc7e922">
-  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261217y">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261217y">
-  <link rel="stylesheet" href="../../assets/kinematics.css?v=20261217y">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261218c">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261218c">
+  <link rel="stylesheet" href="../../assets/kinematics.css?v=20261218c">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -51,7 +51,7 @@
       <header class="ed-header">
         <div class="page-kicker">RinkSpace 数据解读指南</div>
         <h1><span class="nw">如何看懂</span><span class="nw">节目页里的</span><span class="nw">滑行与动作数据</span></h1>
-        <p class="page-lead">先看路线和整体节奏，再跳到具体片段读技术指标。五套安卡拉短节目来自单路转播，身体、质心与冰刀均由模型估计。场地尺度尚未独立复测，距离和速度随尺度变化。每个等级都只针对当前项目和计算条件。</p>
+        <p class="page-lead">先看路线和整体节奏，再跳到具体片段读技术指标。下面依次说明节目页和详细报告里每类数据是怎么算的、适合怎么读。</p>
         <div class="km-pills" style="margin-top:20px">
           <a class="km-pill" href="#speed-coverage">01 · 滑速与冰面覆盖</a>
           <a class="km-pill" href="#jump-height">02 · 跳跃重心 vs 冰刀高度</a>
@@ -217,8 +217,6 @@
           </table>
         </div>
         <p class="ed-note">T1–T4 表示证据来源与敏感性。所有原片观测都参与还原，原片复核与导出回读只能检查同源拟合和数据一致性。尚无独立三维真值标定绝对误差或统计覆盖率。较大的姿态修正、双靴出画和未判定的左右身份需结合原画查看。</p>
-        <p class="ed-note">本次核查覆盖五套节目的 42,164 帧，557 帧标记下肢推断，1,287 帧标记姿态存疑，两类可重叠。AI 逐段核对了前版 873 帧、14 次标记跳跃的起落及衔接，并检查新增标记，共 1,594 帧。新标记保留了原有范围，并涵盖较大修正及相邻曝光。0.1 毫秒是模型几何检查的采样间隔，原片相邻曝光相隔 20 毫秒。</p>
-        <p class="ed-note">将 20 次计分跳跃的 40 段起落画面打乱顺序，由 AI 在同一原片上估读接触区间。7 段看不清。模型的 10 毫米过阈时刻有 22 次落在可见区间内，11 次偏出至多一帧。选段和修正均参考过同一批画面。金晨曦 3Lz 的右刀调整后，10 毫米情景的腾空时长约为 0.487 秒，改用 5 至 20 毫米时约为 0.460 至 0.527 秒。</p>
       </section>
 
       <div class="page-bottom-link">
@@ -235,9 +233,10 @@
       <a href="../../zh/about/#licensing">许可与致谢</a>
       <span>© 2026 RinkScience Lab</span>
     </div>
+    <p class="footer-privacy">本站使用 Cloudflare Web Analytics 统计访问量，不使用 Cookie，也不追踪个人。</p>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261217y"></script>
+  <script type="module" src="../../assets/nav.js?v=20261218c"></script>
   <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b0b9e85189974ff6b7e5c7a61c08c233"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

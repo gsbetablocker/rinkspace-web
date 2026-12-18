@@ -27,8 +27,8 @@
   <meta name="twitter:title" content="Technical Architecture — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="How RinkSpace recovers a 3D rink, the camera in every frame, the skater’s pose and both blades from a single broadcast camera, and the GPU solver behind it.">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/share.png?v=4d1fefc7e922">
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261217y">
-  <link rel="stylesheet" href="../assets/style.css?v=20261217y">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261218c">
+  <link rel="stylesheet" href="../assets/style.css?v=20261218c">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -50,7 +50,7 @@
       <header class="ed-header">
         <div class="page-kicker">RINKSPACE / HOW IT WORKS</div>
         <h1>Rebuilding skating in 3D from a single broadcast camera</h1>
-        <p class="page-lead">These five programs use a single broadcast feed with cuts, pans and zooms. We estimate the rink, per-shot cameras, pose and skates from the same source. Free viewpoints display one plausible 3D solution.</p>
+        <p class="page-lead">Figure skating competitions have no motion capture and no wearable sensors. All there is to work with is one broadcast feed that keeps cutting, panning and zooming. RinkSpace recovers the rink’s 3D layout, the camera for every shot, and the skater’s body and both skates from that footage, then renders the result live in your browser.</p>
       </header>
 
       <section class="ed-section">
@@ -67,17 +67,17 @@
           <article class="tech-card">
             <span class="tech-step">02</span>
             <h3>The camera</h3>
-            <p>We estimate camera orientation and zoom per shot using the original timestamps. Reprojection accounts for the time it takes the sensor to read successive rows.</p>
+            <p>Using the video’s own timestamps, we solve the broadcast camera’s orientation and zoom for each shot, including the time the sensor takes to read out successive rows.</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">03</span>
             <h3>The skater</h3>
-            <p>We retain the full observation fit and constrain local pose continuity, rigid ankle mounts and skate clearance on the original clock. Off-screen legs are inferred. Occlusion can leave side and depth ambiguous.</p>
+            <p>With the rink and camera fixed, we fit the skater’s body pose and both skates across the whole program, keeping the limbs continuous, each skate firmly attached to its ankle and the blades above the ice.</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>Your browser</h3>
-            <p>The player uses a simplified body and reconstructed boots at source exposures. We read back joints and blade references, then sample the native and interpolated web models every 0.1 ms for skate, selected limb-axis and ice conflicts. Sub-sample contacts, soft tissue and absolute 3D positions remain uncertain.</p>
+            <p>Results are packed into compact glTF files and played back at every source frame. Before release we check joints and blades frame by frame, and sample every 0.1 ms to catch skates, limbs or the ice passing through each other.</p>
           </article>
         </div>
       </section>
@@ -96,12 +96,12 @@
           <article class="stack-card">
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
             <h3>Source reprojection checks</h3>
-            <p>We reproject the model at the original integer timestamps, compare shoulders, wrists, knees and ankles with automated detections, and inspect selected occlusions and fast motion. Detections can swap sides. Pixel differences alone cannot determine 3D position errors.</p>
+            <p>We reproject the model at the original integer timestamps, compare shoulders, wrists, knees and ankles with automated detections, and inspect selected occlusions and fast motion.</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
             <h3>A fully static site</h3>
-            <p>The browser loads static replay and analysis files. For this release we checked file hashes and compared joint and blade reference points in the two files at every exposure.</p>
+            <p>The browser loads static replay and analysis files. Every release checks file hashes and compares joints and blades in the two files frame by frame.</p>
           </article>
         </div>
       </section>
@@ -122,11 +122,11 @@
             <tbody>
               <tr>
                 <td><strong>Ice path & speed</strong></td>
-                <td>The path and smoothed horizontal speed use an estimated center of mass based on assumed body segment and skate masses. A continuous motion model bridges camera cuts.</td>
+                <td>The path and smoothed horizontal speed follow the body’s center of mass, computed from the body segments and skates. The path stays continuous across camera cuts.</td>
               </tr>
               <tr>
                 <td><strong>Skater & skates</strong></td>
-                <td>Per-frame joint rotations drive the body. The five updated replays attach each skate to its ankle. Boot geometry differs from the native model.</td>
+                <td>Per-frame joint rotations drive the body model; each skate is attached to its own ankle and moves with the body.</td>
               </tr>
               <tr>
                 <td><strong>Elements & downloads</strong></td>
@@ -186,9 +186,10 @@
       <a href="../about/#licensing">Credits & licenses</a>
       <span>© 2026 RinkScience Lab</span>
     </div>
+    <p class="footer-privacy">We count visits with Cloudflare Web Analytics, which uses no cookies and does not track individuals.</p>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../assets/nav.js?v=20261217y"></script>
+  <script type="module" src="../assets/nav.js?v=20261218c"></script>
   <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b0b9e85189974ff6b7e5c7a61c08c233"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

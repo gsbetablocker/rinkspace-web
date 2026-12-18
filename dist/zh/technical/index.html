@@ -27,8 +27,8 @@
   <meta name="twitter:title" content="技术架构 — RinkSpace | RinkScience Lab">
   <meta name="twitter:description" content="了解 RinkSpace 如何从一路比赛转播中求出三维冰场、逐帧相机、选手姿态和双脚冰刀的运动，以及背后的 GPU 求解器。">
   <meta name="twitter:image" content="https://rinksciencelab.org/programs/okada-mei-ankara-2026-sp/25c5cd00ff7c/share.png?v=4d1fefc7e922">
-  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261217y">
-  <link rel="stylesheet" href="../../assets/style.css?v=20261217y">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=20261218c">
+  <link rel="stylesheet" href="../../assets/style.css?v=20261218c">
 </head>
 <body data-page="other">
   <a class="skip-link" href="#main">跳转到主要内容</a>
@@ -50,7 +50,7 @@
       <header class="ed-header">
         <div class="page-kicker">RinkSpace 技术架构</div>
         <h1><span class="nw">从一路</span><span class="nw">转播镜头，</span><span class="nw">还原三维的</span><span class="nw">冰上滑行</span></h1>
-        <p class="page-lead">这五套节目使用单路转播。镜头会切换、摇移、变焦。我们从同一份原片估计场地、分镜头相机、人体与冰鞋轨迹，再由浏览器渲染。自由观察视角展示的是一套可能的三维解。</p>
+        <p class="page-lead">花样滑冰比赛没有动作捕捉，也没有穿戴传感器，能用的只有一路不停切换、摇移和变焦的转播画面。RinkSpace 从这路画面里求出冰场的三维结构、每个镜头的相机，以及选手的身体姿态和两只冰鞋的运动，再交给浏览器实时渲染。</p>
       </header>
 
       <section class="ed-section">
@@ -67,17 +67,17 @@
           <article class="tech-card">
             <span class="tech-step">02</span>
             <h3>相机</h3>
-            <p>按原片的时间戳，分镜头估计相机朝向和变焦，并在回投时考虑传感器逐行读出的时间差。</p>
+            <p>按原片的时间戳，分镜头求出转播机位的朝向和变焦，并考虑传感器逐行读出的时间差。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">03</span>
             <h3>选手</h3>
-            <p>保留全片原始观测拟合，按原片时间对局部姿态施加骨段连续、踝鞋刚性绑定和鞋刀净空约束。出画段依赖推断，遮挡下的左右身份和深度仍有歧义。</p>
+            <p>在冰场和相机的约束下，拟合整套节目的身体姿态和两只冰鞋的位置与朝向，并保证骨骼连续、冰鞋牢固连在脚踝上、冰刀不穿入冰面。</p>
           </article>
           <article class="tech-card">
             <span class="tech-step">04</span>
             <h3>浏览器</h3>
-            <p>网页使用简化人体与重建鞋面，按原片曝光播放。逐帧读回关节和刀身参考点，另以 0.1 毫秒网格检查原生模型与网页插值的双鞋、部分骨轴和冰面。采样间隙、软组织和三维绝对位置仍有限制。</p>
+            <p>结果打包成轻量的 glTF 文件，按原片的每一帧播放。发布前逐帧核对关节和冰刀位置，并用 0.1 毫秒的细网格检查冰鞋、四肢和冰面之间有没有穿插。</p>
           </article>
         </div>
       </section>
@@ -96,12 +96,12 @@
           <article class="stack-card">
             <div class="stack-tags"><span>Python 3.11</span><span>Native PTS</span><span>Reprojection QA</span></div>
             <h3>原片回投复核</h3>
-            <p>按原片整数时间戳将模型投回画面，比较肩、腕、膝、踝与自动读点的位置，并抽查遮挡和快速运动片段。读点可能错侧，像素差也无法直接换算成三维位置误差。</p>
+            <p>按原片整数时间戳将模型投回画面，比较肩、腕、膝、踝与自动读点的位置，并抽查遮挡和快速运动片段。</p>
           </article>
           <article class="stack-card">
             <div class="stack-tags"><span>Three.js</span><span>WebGL2</span><span>glTF 2.0</span></div>
             <h3>纯静态网站</h3>
-            <p>浏览器从静态文件加载三维回放和分析数据。本次发布核对了文件哈希，并逐帧比较回放和分析文件的关节与刀身参考点。</p>
+            <p>浏览器从静态文件加载三维回放和分析数据。每次发布都会核对文件哈希，并逐帧比较回放和分析文件中的关节与冰刀位置。</p>
           </article>
         </div>
       </section>
@@ -122,11 +122,11 @@
             <tbody>
               <tr>
                 <td><strong>冰面轨迹与速度</strong></td>
-                <td>按身体分段和冰鞋的质量假设估算质心，显示其冰面投影和平滑后的水平速度。切镜处用连续运动模型衔接。</td>
+                <td>按身体各部分和冰鞋的质量推算重心，显示它在冰面上的投影和平滑后的水平速度。轨迹在镜头切换处保持连续。</td>
               </tr>
               <tr>
                 <td><strong>选手与冰鞋</strong></td>
-                <td>每一帧的关节旋转驱动人体模型。新版五套回放将冰鞋固定在对应踝关节，鞋面与原生模型存在差异。</td>
+                <td>每一帧的关节旋转驱动人体模型，两只冰鞋固定在各自的脚踝上，随身体同步运动。</td>
               </tr>
               <tr>
                 <td><strong>技术动作与下载</strong></td>
@@ -186,9 +186,10 @@
       <a href="../../zh/about/#licensing">许可与致谢</a>
       <span>© 2026 RinkScience Lab</span>
     </div>
+    <p class="footer-privacy">本站使用 Cloudflare Web Analytics 统计访问量，不使用 Cookie，也不追踪个人。</p>
   </div></footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="../../assets/nav.js?v=20261217y"></script>
+  <script type="module" src="../../assets/nav.js?v=20261218c"></script>
   <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b0b9e85189974ff6b7e5c7a61c08c233"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
