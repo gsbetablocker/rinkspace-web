@@ -10,7 +10,7 @@ RinkSpace 的双语花样滑冰节目资料库。首页、目录的「在此回�
 | --- | --- | --- | --- | --- |
 | 冈田芽衣 (JPN) | `okada-mei-ankara-2026-sp` | `25c5cd00ff7c` | `events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1217b.json` | 50 fps，8,329 帧，S01–S09（原片 0:22.120–3:08.680） |
 | 高娜妍 (KOR) | `ko-nayeon-ankara-2026-sp` | `75bd2c0d8bdb` | `events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1217b.json` | 50 fps，8,382 帧，S02–S10（原片 0:20.800–3:08.420） |
-| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `442be0589802` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1217b.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
+| 金书贤 (CHN) | `jin-shuxian-ankara-2026-sp` | `52fea94d7a4f` | `events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1219.json` | 50 fps，8,422 帧，S01–S24（原片 0:32.300–3:20.720） |
 | 金晨曦 (CHN) | `jin-chenxi-ankara-2026-sp` | `ebb16917d38c` | `events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1217b.json` | 50 fps，8,555 帧，S01–S20（原片 0:27.040–3:18.120） |
 | Stefania Gladki (FRA) | `gladki-stefania-ankara-2026-sp` | `d85468f84b52` | `events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1217b.json` | 50 fps，8,476 帧，S02–S10（原片 0:36.240–3:25.740） |
 
@@ -70,7 +70,7 @@ python scripts/validate_public_release.py schema/demo.manifest.json
 ```sh
 python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/okada_mei_sp/body_provisional_final_1217b.json
 python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/nayeon_ko_sp/body_provisional_final_1217b.json
-python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1217b.json
+python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/jin_shuxian_sp/body_provisional_final_1219.json
 python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/chen_xi_jin_sp/body_provisional_final_1217b.json
 python scripts/export_web_replay.py ../RinkSpace/events/ankara_2026/programmes/stefania_gladki_sp/body_provisional_final_1217b.json
 node scripts/check_replays.mjs
